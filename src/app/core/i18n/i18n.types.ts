@@ -27,6 +27,22 @@ export interface Dict {
   // Application-specific keys (add below in both en.ts and pl.ts):
   dataset: string;
   options: string;
+  introOpen: string;
+  entry: {
+    lookTitle: string;
+    lookKinds: { light: string; dark: string };
+    lookNames: { light: string; dark: string };
+    lookNotes: { light: string; dark: string };
+    lookPick: string;
+    lookChange: string;
+    scroll: string;
+    skip: string;
+    outline: string;
+    cta: string;
+    prev: string;
+    next: string;
+    close: string;
+  };
   compare: string;
   compareNone: string;
   compareHint: string;
@@ -67,6 +83,18 @@ export interface Dict {
   layerRovers: string;
   layerLanders: string;
   layerRegions: string;
+  objRoverActive: string;
+  objLanderPast: string;
+  objLanded: string;
+  objSite: string;
+  objNow: string;
+  objEnded: string;
+  objYears: string;
+  objDays: string;
+  objPhotos: string;
+  objCredit: string;
+  objZoom: string;
+  objMission: string;
   regionOpen: string;
   species: string;
   speciesNames: { h2o: string; co2: string; dust: string };

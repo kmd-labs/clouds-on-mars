@@ -101,3 +101,19 @@
   z-index: 20;
 }
 
+
+// While the entry (look choice and story) is open, only the globe stays on screen, not interactive
+.viewport--entry {
+  .header,
+  .dock-wrap,
+  app-region-card,
+  app-object-card {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.28s ease, visibility 0.28s;
+  }
+
+  .stage {
+    pointer-events: none;
+  }
+}

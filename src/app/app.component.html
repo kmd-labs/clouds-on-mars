@@ -1,6 +1,6 @@
 @let t = i18n.t();
 
-<main class="viewport">
+<main class="viewport" [class.viewport--entry]="state.entry() !== null">
   <app-splash (revealed)="splash.finish()"></app-splash>
 
   <!-- Top HUD: Left Logotype + Language, Right View Switcher -->
@@ -21,6 +21,17 @@
           [appTooltip]="t.settingsTitle"
           (btnClick)="openSettings()">
           <lucide-icon [img]="settingsIcon" [size]="16" aria-hidden="true"></lucide-icon>
+        </app-button>
+      </div>
+      <div class="header__settings glass-panel">
+        <app-button
+          variant="ghost"
+          [size]="bp.mobileLandscape() ? 'sm' : 'md'"
+          [iconOnly]="true"
+          [ariaLabel]="t.introOpen"
+          [appTooltip]="t.introOpen"
+          (btnClick)="openIntro()">
+          <lucide-icon [img]="introIcon" [size]="16" aria-hidden="true"></lucide-icon>
         </app-button>
       </div>
     </div>
@@ -63,11 +74,16 @@
   </section>
 
   <app-region-card></app-region-card>
+  <app-object-card></app-object-card>
 
   <!-- Bottom Dock: timeline, playback, layers, legend -->
   <footer class="dock-wrap">
     <app-dock></app-dock>
   </footer>
+
+  @if (state.entry() !== null) {
+    <app-entry></app-entry>
+  }
 
   <app-popup [closeAriaLabel]="t.close"></app-popup>
   <app-tooltip [closeAriaLabel]="t.close"></app-tooltip>

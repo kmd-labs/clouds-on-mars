@@ -1,0 +1,65 @@
+@let t = i18n.t();
+@if (item(); as it) {
+  <aside class="object-card glass-panel" [attr.aria-label]="it.name">
+    <header class="oc__head">
+      <div>
+        <span class="oc__kind" [class.oc__kind--active]="!!it.rover">
+          {{ it.rover ? t.objRoverActive : t.objLanderPast }}
+        </span>
+        <h2 class="oc__name">{{ it.name }}</h2>
+        <p class="oc__sub">{{ it.info.agency }} · <span class="mono">{{ coords() }}</span></p>
+      </div>
+      <app-button variant="ghost" size="sm" [iconOnly]="true" [ariaLabel]="t.close" [appTooltip]="t.close" (btnClick)="close()">
+        <lucide-icon [img]="icons.X" [size]="15" aria-hidden="true"></lucide-icon>
+      </app-button>
+    </header>
+
+    <dl class="oc__facts">
+      <dt>{{ t.objLanded }}</dt>
+      <dd>{{ date(it.info.landed) }}</dd>
+      <dt>{{ t.objSite }}</dt>
+      <dd>{{ it.info.site[lang()] }}</dd>
+      @if (it.rover; as rv) {
+        <dt>{{ t.objNow }}</dt>
+        <dd>{{ t.solShort }} {{ rv.sol }} · {{ rv.distKm.toFixed(1) }} km {{ t.driven }}</dd>
+      } @else if (it.info.ended) {
+        <dt>{{ t.objEnded }}</dt>
+        <dd>{{ date(it.info.ended) }} ({{ years(it.info.landed, it.info.ended) }})</dd>
+      }
+    </dl>
+
+    <p class="oc__about">{{ it.info.about[lang()] }}</p>
+
+    @if (it.rover?.photos?.length) {
+      <div class="oc__photos-head">
+        <lucide-icon [img]="icons.Camera" [size]="13" aria-hidden="true"></lucide-icon>
+        <span>{{ t.objPhotos }}</span>
+      </div>
+      <ul class="oc__photos">
+        @for (p of it.rover!.photos!; track p.url) {
+          <li>
+            <a [href]="p.link" target="_blank" rel="noopener" [attr.aria-label]="p.camera + ', ' + t.solShort + ' ' + p.sol">
+              <img [src]="p.thumb" [alt]="p.camera + ', ' + t.solShort + ' ' + p.sol" loading="lazy" referrerpolicy="no-referrer" />
+              <span class="oc__photo-cap">
+                <b>{{ p.camera }}</b>
+                <span>{{ t.solShort }} {{ p.sol }} · {{ date(p.date, false) }}</span>
+              </span>
+            </a>
+          </li>
+        }
+      </ul>
+      <p class="oc__credit">{{ t.objCredit }}</p>
+    }
+
+    <footer class="oc__actions">
+      <app-button variant="ghost" size="sm" (btnClick)="zoom()">
+        <lucide-icon [img]="icons.Crosshair" [size]="14" aria-hidden="true"></lucide-icon>
+        <span>{{ t.objZoom }}</span>
+      </app-button>
+      <a class="oc__link" [href]="it.info.url" target="_blank" rel="noopener">
+        {{ t.objMission }}
+        <lucide-icon [img]="icons.ExternalLink" [size]="12" aria-hidden="true"></lucide-icon>
+      </a>
+    </footer>
+  </aside>
+}

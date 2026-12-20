@@ -52,6 +52,21 @@ export class MarsStateService {
   readonly view = signal<View>('globe');
   /** Split-screen comparison: dataset shown right of the divider (null = off), divider position 0..1. */
   readonly compareId = signal<string | null>(null);
+  /** The entry screen: the choice of look, then the story; null once the map is on screen. */
+  readonly entry = signal<'look' | 'intro' | null>(null);
+  /** The entry has been passed once in this visit, so it may be closed without choosing. */
+  readonly entryDone = signal(false);
+  /** Width (px) of a panel covering the left of the stage, so the globe can shift right of it. */
+  readonly stageInsetLeft = signal(0);
+
+  /** Rover or lander whose info card is open (id from core/constants/objects.ts). */
+  readonly selected = signal<string | null>(null);
+  /** Ask the globe to fly the camera to a site (the nonce lets the same site be requested twice). */
+  readonly flyRequest = signal<{ lat: number; lon: number; altitude: number; nonce: number } | null>(null);
+
+  flyTo(lat: number, lon: number, altitude: number): void {
+    this.flyRequest.set({ lat, lon, altitude, nonce: Date.now() });
+  }
   readonly split = signal(0.5);
   /** Index of the frame whose textures are on the globe (playback waits for it). */
   readonly shownIndex = signal(-1);

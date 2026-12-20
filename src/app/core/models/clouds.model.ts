@@ -103,6 +103,17 @@ export interface Rover {
   distKm: number;
   updated: string;
   track: [number, number][];
+  /** Latest raw images (3 cameras), hot-linked from mars.nasa.gov. */
+  photos?: RoverPhoto[];
+}
+
+export interface RoverPhoto {
+  url: string;
+  thumb: string;
+  camera: string;
+  sol: number;
+  date: string;
+  link: string;
 }
 
 export interface RoversSnapshot {

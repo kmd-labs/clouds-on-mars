@@ -1,6 +1,6 @@
 import { Component, HostListener, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { LucideAngularModule, Settings, Satellite, Archive, Globe, Mountain } from 'lucide-angular';
+import { LucideAngularModule, Settings, Satellite, Archive, Globe, Mountain, BookOpenText } from 'lucide-angular';
 import {
   BrandComponent,
   ButtonComponent,
@@ -23,6 +23,8 @@ import { Lang } from './core/i18n/i18n.types';
 import { GlobeComponent } from './components/globe/globe.component';
 import { DockComponent } from './components/dock/dock.component';
 import { RegionCardComponent } from './components/region-card/region-card.component';
+import { ObjectCardComponent } from './components/object-card/object-card.component';
+import { EntryComponent, THEME_KEY } from './components/entry/entry.component';
 import { REGIONS } from './core/constants/regions';
 import { DEFAULT_START, View } from './core/services/mars-state.service';
 import { UrlStateService } from './core/services/url-state.service';
@@ -45,7 +47,9 @@ import { MarsStateService } from './core/services/mars-state.service';
     TooltipDirective,
     GlobeComponent,
     DockComponent,
-    RegionCardComponent
+    RegionCardComponent,
+    ObjectCardComponent,
+    EntryComponent
   ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss'
@@ -60,6 +64,7 @@ export class AppComponent {
   readonly theme = inject(ThemeService);
 
   readonly settingsIcon = Settings;
+  readonly introIcon = BookOpenText;
   readonly state = inject(MarsStateService);
   private readonly clouds = inject(CloudsDataService);
   private readonly rovers = inject(RoversService);
@@ -72,7 +77,7 @@ export class AppComponent {
     void this.start();
     void this.rovers.load();
     try {
-      const saved = localStorage.getItem('mars-clouds.theme');
+      const saved = localStorage.getItem(THEME_KEY);
       if (saved === 'dark' || saved === 'light') this.theme.setMode(saved);
     } catch {}
   }
@@ -81,6 +86,8 @@ export class AppComponent {
 
   private async start(): Promise<void> {
     const fresh = !location.hash;
+    // A fresh visit starts at the entry (look, then the story); a shared link opens the map directly
+    if (fresh) this.state.entry.set('look');
     const wanted = this.url.restore();
     await this.clouds.init();
     const idx = this.clouds.index();
@@ -89,11 +96,17 @@ export class AppComponent {
     const id = has(wanted.dataset) ? wanted.dataset! : has(DEFAULT_START.dataset) ? DEFAULT_START.dataset : idx?.default;
     const date = wanted.date ?? (id === DEFAULT_START.dataset ? DEFAULT_START.date : null);
     if (id) await this.state.selectDataset(id, date);
-    if (fresh && DEFAULT_START.autoplay) this.state.togglePlay();
+    if (fresh && DEFAULT_START.autoplay && this.state.entry() === null) this.state.togglePlay();
     if (wanted.compare && wanted.compare !== id && idx?.datasets.some(d => d.id === wanted.compare)) {
       await this.state.selectCompare(wanted.compare);
     }
     this.url.track();
+  }
+
+  /** Reopen the story (the look is kept; it can be changed from the story's toolbar). */
+  openIntro(): void {
+    this.state.playing.set(false);
+    this.state.entry.set('intro');
   }
 
   /** Keyboard: space play/pause, arrows day (shift = week), Home/End, G globe, 1-4 regions. */
@@ -102,9 +115,14 @@ export class AppComponent {
     const el = e.target as HTMLElement | null;
     const tag = el?.tagName;
     // Leave typing, buttons/switches (space/enter activate them) and the timeline's own range input alone
+    if (this.state.entry() !== null) return;
     if (e.ctrlKey || e.metaKey || e.altKey || tag === 'INPUT' || tag === 'TEXTAREA' || el?.isContentEditable || this.isPopupOpen()) return;
     const onControl = tag === 'BUTTON' || el?.getAttribute('role') === 'switch' || el?.getAttribute('role') === 'radio';
     switch (e.key) {
+      case 'Escape':
+        if (!this.state.selected()) return;
+        this.state.selected.set(null);
+        break;
       case ' ':
         if (onControl) return;
         this.state.togglePlay();
@@ -151,7 +169,7 @@ export class AppComponent {
         activeLang: this.i18n.lang(),
         onThemeChange: (mode: 'light' | 'dark') => {
           try {
-            localStorage.setItem('mars-clouds.theme', mode);
+            localStorage.setItem(THEME_KEY, mode);
           } catch {}
         },
         onLangChange: (lang: string) => this.i18n.setLang(lang as Lang)

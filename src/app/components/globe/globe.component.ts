@@ -177,6 +177,17 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
 
     effect(() => this.applyLook());
 
+    // The intro's story panel covers the left of the stage: re-centre the globe / map beside it
+    effect(() => {
+      this.state.stageInsetLeft();
+      if (this.renderer) this.ngZone.runOutsideAngular(() => this.handleResize());
+    });
+
+    effect(() => {
+      const f = this.state.flyRequest();
+      if (f && this.renderer && !this.region) this.flyTo(f.lat, f.lon, f.altitude);
+    });
+
     // Recompose the comparison dataset's day when anything it depends on changes
     effect(() => {
       const i = this.state.frameIndex();
@@ -849,10 +860,16 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         this.trackGroup.add(line);
       }
       const title = `${rv.name} · ${t.solShort} ${rv.sol} · ${rv.distKm.toFixed(1)} km ${t.driven}`;
-      this.addMarker('rover', rv.name, title, rv.lat, rv.lon, !layers.rovers);
+      this.addMarker('rover', rv.name, title, rv.lat, rv.lon, !layers.rovers, () => {
+        this.flyTo(rv.lat, rv.lon, 0.9);
+        this.ngZone.run(() => this.state.selected.set(rv.id));
+      });
     }
     for (const l of LANDERS) {
-      this.addMarker('lander', l.name, `${l.name} · ${l.agency} · ${l.year}`, l.lat, l.lon, !layers.landers);
+      this.addMarker('lander', l.name, `${l.name} · ${l.agency} · ${l.year}`, l.lat, l.lon, !layers.landers, () => {
+        this.flyTo(l.lat, l.lon, 3.2);
+        this.ngZone.run(() => this.state.selected.set(l.id));
+      });
     }
     // Regional views: clicking the label opens that region's flat map
     const lang = this.i18n.lang() === 'pl' ? 'pl' : 'en';
@@ -1044,6 +1061,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
 
   private setView(view: string): void {
     const region = REGIONS.find(r => r.id === view) ?? null;
+    if (region) this.ngZone.run(() => this.state.selected.set(null));
     const wasMap = !!this.region;
     this.region = region;
     const map = !!region;
@@ -1068,7 +1086,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   private usableRect(w: number, h: number): { l: number; t: number; r: number; b: number } {
     const dock = document.querySelector('.dock-wrap')?.getBoundingClientRect();
     const card = document.querySelector('.region-card')?.getBoundingClientRect();
-    let l = 16;
+    let l = 16 + (isAtMost('mobile') ? 0 : this.state.stageInsetLeft());
     let t = 76;
     const r = w - 16;
     const b = dock && dock.top > h * 0.35 ? dock.top - 12 : h - 16;
@@ -1246,7 +1264,9 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
 
   /** Shift the rendered globe up so the bottom dock covers less of it (rotation still pivots on the planet). */
   private applyViewOffset(w: number, h: number): void {
-    this.camera.setViewOffset(w, h, 0, Math.round(h * (isAtMost('mobile') ? 0.14 : 0.09)), w, h);
+    // A panel over the left of the stage (the intro story) pushes the globe right of it
+    const inset = isAtMost('mobile') ? 0 : this.state.stageInsetLeft();
+    this.camera.setViewOffset(w, h, Math.round(-inset / 2), Math.round(h * (isAtMost('mobile') ? 0.14 : 0.09)), w, h);
     this.camera.updateProjectionMatrix();
   }
 }

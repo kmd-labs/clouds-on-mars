@@ -1,0 +1,143 @@
+@let t = i18n.t();
+@let e = t.entry;
+@let l = lang();
+
+<div
+  #dialog
+  class="entry entry--{{ step() }}"
+  [class.entry--dark]="current() === 'dark'"
+  [class.entry--leaving]="leaving()"
+  [style.--split]="split() + '%'"
+  [style.--relief]="'url(assets/textures/mars/relief-2048.jpg)'"
+  role="dialog"
+  aria-modal="true"
+  [attr.aria-label]="step() === 'look' ? e.lookTitle : parts[0].title[l]"
+  tabindex="-1">
+  <!-- Step 1, the look: the planet on paper (left) and at midnight (right), each half one button -->
+  @if (step() === 'look') {
+    <div class="looks" aria-hidden="true">
+      <div class="looks__side looks__side--light"><i class="planet"></i></div>
+      <div class="looks__side looks__side--dark"><i class="planet planet--night"></i></div>
+      <i class="looks__divider"></i>
+    </div>
+    <div class="halves">
+      @for (lk of looks; track lk) {
+        <button
+          type="button"
+          class="half half--{{ lk }}"
+          [attr.aria-label]="e.lookNames[lk] + ' — ' + e.lookNotes[lk]"
+          [attr.aria-current]="current() === lk && state.entryDone() ? 'true' : null"
+          (mouseenter)="lean.set(lk)"
+          (mouseleave)="lean.set(null)"
+          (focus)="lean.set(lk)"
+          (blur)="lean.set(null)"
+          (click)="pick(lk)">
+          <span class="half__body">
+            <span class="half__kind">{{ e.lookKinds[lk] }}</span>
+            <span class="half__name">{{ e.lookNames[lk] }}</span>
+            <span class="half__note">{{ e.lookNotes[lk] }}</span>
+            <span class="half__cta">
+              <span>{{ e.lookPick }}</span>
+              <lucide-icon [img]="icons.ArrowRight" [size]="15" aria-hidden="true"></lucide-icon>
+            </span>
+          </span>
+        </button>
+      }
+    </div>
+    <p class="looks__title">{{ e.lookTitle }}</p>
+  }
+
+  <!-- Step 2, the story: one scrolling panel beside the live globe -->
+  @if (step() === 'intro') {
+    <section #story class="story" (scroll)="onScroll()">
+      @for (p of parts; track p.id; let i = $index) {
+        <article class="part glass-panel" [class.part--hero]="i === 0" [class.part--on]="index() === i" role="group" [attr.aria-label]="p.title[l]">
+          <p class="part__kicker">
+            @if (i > 0) {
+              <span class="part__no">{{ i }} / {{ parts.length - 1 }}</span>
+            }
+            {{ p.kicker[l] }}
+          </p>
+          @if (i === 0) {
+            <h1 class="part__title" tabindex="-1">{{ p.title[l] }}</h1>
+          } @else {
+            <h2 class="part__title" tabindex="-1">{{ p.title[l] }}</h2>
+          }
+          @for (para of p.text[l]; track $index) {
+            <p [class.part__lead]="i === 0 && $index === 0">{{ para }}</p>
+          }
+          @if (p.fact; as f) {
+            <p class="fact"><b>{{ f.value }}</b><span>{{ f.label[l] }}</span></p>
+          }
+          @if (p.points) {
+            <ul class="points">
+              @for (pt of p.points[l]; track pt[0]) {
+                <li><b>{{ pt[0] }}</b><span>{{ pt[1] }}</span></li>
+              }
+            </ul>
+          }
+
+          @if (i === 0) {
+            <div class="part__foot">
+              <button type="button" class="btn-primary" (click)="jump(1)">
+                <span>{{ e.scroll }}</span>
+                <lucide-icon [img]="icons.ChevronDown" [size]="16" aria-hidden="true"></lucide-icon>
+              </button>
+              <button type="button" class="btn-link" (click)="enter()">{{ e.skip }}</button>
+            </div>
+            <nav class="outline" [attr.aria-label]="e.outline">
+              <p class="outline__title">{{ e.outline }}</p>
+              <ol>
+                @for (q of parts.slice(1); track q.id; let k = $index) {
+                  <li>
+                    <button type="button" (click)="jump(k + 1)"><span class="outline__no">{{ k + 1 }}</span>{{ q.kicker[l] }}</button>
+                  </li>
+                }
+              </ol>
+            </nav>
+          }
+          @if (i === parts.length - 1) {
+            <button type="button" class="btn-primary btn-primary--cta" (click)="enter()">
+              <span>{{ e.cta }}</span>
+              <lucide-icon [img]="icons.ArrowRight" [size]="16" aria-hidden="true"></lucide-icon>
+            </button>
+          }
+        </article>
+      }
+    </section>
+
+    <div class="story-bar" aria-hidden="true"><i [style.transform]="'scaleX(' + progress() + ')'"></i></div>
+    <nav class="story-nav" [attr.aria-label]="e.outline">
+      <button type="button" [disabled]="index() <= 0" [attr.aria-label]="e.prev" [title]="e.prev" (click)="stepBy(-1)">
+        <lucide-icon [img]="icons.ChevronUp" [size]="18" aria-hidden="true"></lucide-icon>
+      </button>
+      <button type="button" [disabled]="index() >= parts.length - 1" [attr.aria-label]="e.next" [title]="e.next" (click)="stepBy(1)">
+        <lucide-icon [img]="icons.ChevronDown" [size]="18" aria-hidden="true"></lucide-icon>
+      </button>
+    </nav>
+  }
+
+  <!-- Logotype, back to the looks, language and (once allowed) close -->
+  <div class="entry__bar">
+    <img class="entry__logo" [src]="logo()" alt="KMD" width="72" height="20" />
+    <div class="entry__tools">
+      @if (step() !== 'look') {
+        <button type="button" class="entry__round" [attr.aria-label]="e.lookChange" [title]="e.lookChange" (click)="toLooks()">
+          <lucide-icon [img]="icons.Palette" [size]="16" aria-hidden="true"></lucide-icon>
+        </button>
+      }
+      <div class="entry__langs" role="group" [attr.aria-label]="t.changeLanguage">
+        @for (o of i18n.langs; track o) {
+          <button type="button" class="entry__lang" [class.entry__lang--on]="i18n.lang() === o" [attr.aria-pressed]="i18n.lang() === o" [lang]="o" (click)="setLang(o)">
+            {{ o.toUpperCase() }}
+          </button>
+        }
+      </div>
+      @if (closable()) {
+        <button type="button" class="entry__round" [attr.aria-label]="e.close" [title]="e.close" (click)="close()">
+          <lucide-icon [img]="icons.X" [size]="16" aria-hidden="true"></lucide-icon>
+        </button>
+      }
+    </div>
+  </div>
+</div>
