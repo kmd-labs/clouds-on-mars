@@ -268,8 +268,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
 
     this.camera = new THREE.PerspectiveCamera(40, w / (h || 1), 0.005, 800);
     this.applyViewOffset(w, h);
-    // Start over Tharsis / Valles Marineris, slightly from the north
-    this.camera.position.copy(this.latLonToVec(18, -75, this.fitDistance(w / (h || 1))));
+    // Start over Tharsis, framing all four regional views (Olympus, Alba, Arsia, Thaumasia)
+    this.camera.position.copy(this.latLonToVec(10, -105, this.fitDistance(w / (h || 1))));
 
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.enableDamping = true;

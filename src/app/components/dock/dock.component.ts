@@ -53,7 +53,7 @@ export class DockComponent {
   }
 
   /** Settings are grouped in tabs so the dock stays one row tall. */
-  readonly tab = signal<'data' | 'look' | 'layers'>('data');
+  readonly tab = signal<'data' | 'look' | 'layers'>('look');
   readonly tabOptions = computed<SwitcherOption<'data' | 'look' | 'layers'>[]>(() => {
     const t = this.i18n.t();
     return [

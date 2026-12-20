@@ -300,5 +300,7 @@ if (exi.length && iuvs.length) {
 
 const order = ['mix-2025', 'mix-uv-2025', 'exi-2025', 'mcs-2025', 'iuvs-2025', 'marci-my36'];
 manifest.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
-fs.writeFileSync(path.join(OUT, 'index.json'), JSON.stringify({ generated: new Date().toISOString(), default: manifest[0]?.id, datasets: manifest }, null, 1));
+// The app opens the MARCI archive by default (aphelion season); the recent merged data stays first in the list
+const defaultId = manifest.some(m => m.id === 'marci-my36') ? 'marci-my36' : manifest[0]?.id;
+fs.writeFileSync(path.join(OUT, 'index.json'), JSON.stringify({ generated: new Date().toISOString(), default: defaultId, datasets: manifest }, null, 1));
 console.log(`index: ${manifest.map(m => m.id).join(', ')}`);

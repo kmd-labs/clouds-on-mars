@@ -28,6 +28,9 @@ export const SPEEDS = [2, 6, 15] as const;
 /** Rolling-window lengths offered for gap mode A. */
 export const WINDOWS = [3, 5, 7] as const;
 
+/** What a visitor sees first (no state in the URL): MARCI MY36 in the aphelion cloud-belt season. */
+export const DEFAULT_START = { dataset: 'marci-my36', date: '2021-07-05', autoplay: true } as const;
+
 /**
  * UI state: dataset, selected day, playback, gap mode and layer switches.
  * The globe's render loop drives playback through `tick(dt)` ("the globe owns the clock").
@@ -39,8 +42,8 @@ export class MarsStateService {
   readonly datasetId = signal<string | null>(null);
   readonly frameIndex = signal(0);
   readonly playing = signal(false);
-  readonly speed = signal<number>(SPEEDS[1]);
-  readonly style = signal<CloudStyle>('natural');
+  readonly speed = signal<number>(SPEEDS[0]);
+  readonly style = signal<CloudStyle>('bands');
   readonly gapMode = signal<GapMode>('A');
   readonly windowDays = signal<number>(WINDOWS[1]);
   readonly layers = signal<Layers>({ clouds: true, caps: true, regions: true, rovers: true, landers: true });

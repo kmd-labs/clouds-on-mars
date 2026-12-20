@@ -24,7 +24,7 @@ import { GlobeComponent } from './components/globe/globe.component';
 import { DockComponent } from './components/dock/dock.component';
 import { RegionCardComponent } from './components/region-card/region-card.component';
 import { REGIONS } from './core/constants/regions';
-import { View } from './core/services/mars-state.service';
+import { DEFAULT_START, View } from './core/services/mars-state.service';
 import { UrlStateService } from './core/services/url-state.service';
 import { CloudsDataService } from './core/services/clouds-data.service';
 import { RoversService } from './core/services/rovers.service';
@@ -80,11 +80,16 @@ export class AppComponent {
   private readonly url = inject(UrlStateService);
 
   private async start(): Promise<void> {
+    const fresh = !location.hash;
     const wanted = this.url.restore();
     await this.clouds.init();
     const idx = this.clouds.index();
-    const id = idx?.datasets.some(d => d.id === wanted.dataset) ? wanted.dataset! : idx?.default;
-    if (id) await this.state.selectDataset(id, wanted.date);
+    const has = (d: string | null) => !!d && !!idx?.datasets.some(x => x.id === d);
+    // A shared link opens exactly what it names; a fresh visit opens the default start view
+    const id = has(wanted.dataset) ? wanted.dataset! : has(DEFAULT_START.dataset) ? DEFAULT_START.dataset : idx?.default;
+    const date = wanted.date ?? (id === DEFAULT_START.dataset ? DEFAULT_START.date : null);
+    if (id) await this.state.selectDataset(id, date);
+    if (fresh && DEFAULT_START.autoplay) this.state.togglePlay();
     if (wanted.compare && wanted.compare !== id && idx?.datasets.some(d => d.id === wanted.compare)) {
       await this.state.selectCompare(wanted.compare);
     }
