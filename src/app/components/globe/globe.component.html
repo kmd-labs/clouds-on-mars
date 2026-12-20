@@ -2,3 +2,24 @@
 <div #markersRef class="markers"></div>
 <!-- Regional map overlay: graticule, region frame, landmarks, scale bar (drawn by GlobeComponent) -->
 <svg #overlayRef class="map-overlay" aria-hidden="true" style="display: none"></svg>
+
+<!-- Split-screen comparison: current dataset left, comparison dataset right of the divider -->
+@if (compareOn()) {
+  <div class="split" [style.--split]="splitPct() + '%'">
+    <span class="split__name split__name--left">{{ leftName() }}</span>
+    <span class="split__name split__name--right">{{ rightName() }}</span>
+    <div
+      class="split__handle"
+      role="slider"
+      tabindex="0"
+      aria-orientation="horizontal"
+      [attr.aria-valuenow]="splitPct() | number: '1.0-0'"
+      aria-valuemin="5"
+      aria-valuemax="95"
+      [attr.aria-label]="leftName() + ' | ' + rightName()"
+      (pointerdown)="startSplitDrag($event)"
+      (keydown)="nudgeSplit($event)">
+      <span class="split__grip" aria-hidden="true">⟨ ⟩</span>
+    </div>
+  </div>
+}

@@ -3,7 +3,7 @@ import { ClimatologyBin, ClimatologyIndex, DatasetMeta, DatasetsIndex, Frame } f
 
 const DATA_DIR = 'assets/data/';
 /** Decoded chunks kept in memory (32 frames x 2-3 planes x 259 kB each). */
-const MAX_CHUNKS = 5;
+const MAX_CHUNKS = 8;
 
 /** gunzip unless the server already inflated it (GitHub Pages serves .gz as-is; dev servers may not). */
 async function fetchBytes(url: string): Promise<Uint8Array> {
@@ -26,6 +26,8 @@ export class CloudsDataService {
   readonly status = signal<'idle' | 'loading' | 'ready' | 'error'>('idle');
   readonly frames = computed(() => this.meta()?.frames ?? []);
   readonly climIndex = signal<ClimatologyIndex | null>(null);
+  /** Second dataset for the split-screen comparison (null = off). */
+  readonly compareMeta = signal<DatasetMeta | null>(null);
 
   private chunks = new Map<string, Promise<Uint8Array>>();
   private lru: string[] = [];
@@ -54,8 +56,6 @@ export class CloudsDataService {
       if (!r.ok) throw new Error(`${id}/meta.json: HTTP ${r.status}`);
       const meta = (await r.json()) as DatasetMeta;
       if (!meta.frames.length) throw new Error('no frames');
-      this.chunks.clear();
-      this.lru = [];
       this.meta.set(meta);
       this.status.set('ready');
     } catch (e) {
@@ -64,9 +64,45 @@ export class CloudsDataService {
     }
   }
 
+  /** Load (or clear) the comparison dataset. */
+  async selectCompare(id: string | null): Promise<void> {
+    if (!id) {
+      this.compareMeta.set(null);
+      return;
+    }
+    try {
+      const r = await fetch(`${DATA_DIR}datasets/${id}/meta.json`);
+      if (!r.ok) throw new Error(`${id}/meta.json: HTTP ${r.status}`);
+      this.compareMeta.set((await r.json()) as DatasetMeta);
+    } catch (e) {
+      console.error(e);
+      this.compareMeta.set(null);
+    }
+  }
+
+  /** Frame index in `meta` on the same UTC day as `date` (or within a day), else -1. */
+  indexForDate(meta: DatasetMeta, date: string): number {
+    const t = Date.parse(date.slice(0, 10));
+    let best = -1;
+    let bestD = 1.01 * 86400000;
+    meta.frames.forEach((f, i) => {
+      const d = Math.abs(Date.parse(f.date.slice(0, 10)) - t);
+      if (d < bestD) {
+        bestD = d;
+        best = i;
+      }
+    });
+    return best;
+  }
+
   /** Decoded frame `index` of the selected dataset; also warms the next chunk. */
-  async frame(index: number): Promise<Frame | null> {
+  frame(index: number): Promise<Frame | null> {
     const meta = this.meta();
+    return meta ? this.frameOf(meta, index) : Promise.resolve(null);
+  }
+
+  /** Decoded frame `index` of any loaded dataset. */
+  async frameOf(meta: DatasetMeta, index: number): Promise<Frame | null> {
     const info = meta?.frames[index];
     if (!meta || !info) return null;
     const bin = await this.chunk(meta, info.chunk);

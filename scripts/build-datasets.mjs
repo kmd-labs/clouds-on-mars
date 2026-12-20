@@ -6,6 +6,7 @@
  *   exi-2025    Hope EXI 320 nm cloud index, Nov-Dec 2025
  *   mcs-2025    MRO MCS infrared water-ice + dust columns and CO2 cloud-forming index, Nov-Dec 2025
  *   iuvs-2025   MAVEN IUVS mid-UV cloud index, the last month of the mission (Nov 6 - Dec 5, 2025)
+ *   mix-uv-2025 Mix UV: EXI + IUVS (same mid-UV physics), IUVS quantile-mapped onto the EXI scale
  *   mix-2025    merged cloud index: EXI where it saw the surface that day, else MCS mapped onto the EXI
  *               scale by quantile matching over the whole period; dust and CO2 index from MCS
  *
@@ -177,22 +178,33 @@ finish(
   mcs
 );
 
-// Quantile mapping MCS ice -> EXI index (distributions over the whole period, |lat| < 70)
-if (exi.length && mcs.length) {
-  const exiVals = [];
-  for (const d of exi) for (let i = 40 * W; i < N - 40 * W; i += 5) if (Number.isFinite(d.value[i])) exiVals.push(d.value[i]);
-  const exiSorted = Float32Array.from(exiVals).sort();
-  const Q = 200;
-  const qMcs = Array.from({ length: Q + 1 }, (_, k) => percentile(mcsSorted, k / Q));
-  const qExi = Array.from({ length: Q + 1 }, (_, k) => percentile(exiSorted, k / Q));
-  const mapIce = v => {
+/** Sorted sample of a dataset's values over |lat| < 70 (every 5th cell). */
+function sortedValues(days, field = 'value') {
+  const vals = [];
+  for (const d of days) for (let i = 40 * W; i < N - 40 * W; i += 5) if (Number.isFinite(d[field]?.[i])) vals.push(d[field][i]);
+  return Float32Array.from(vals).sort();
+}
+
+/** Quantile mapping: a value's percentile in `from` becomes the same percentile of `to`. */
+function quantileMap(fromSorted, toSorted, Q = 200) {
+  const qa = Array.from({ length: Q + 1 }, (_, k) => percentile(fromSorted, k / Q));
+  const qb = Array.from({ length: Q + 1 }, (_, k) => percentile(toSorted, k / Q));
+  return v => {
     if (!Number.isFinite(v)) return NaN;
     let k = 0;
-    while (k < Q && qMcs[k + 1] <= v) k++;
-    if (k >= Q) return qExi[Q];
-    const t = (v - qMcs[k]) / Math.max(1e-9, qMcs[k + 1] - qMcs[k]);
-    return qExi[k] + t * (qExi[k + 1] - qExi[k]);
+    while (k < Q && qa[k + 1] <= v) k++;
+    if (k >= Q) return qb[Q];
+    const t = (v - qa[k]) / Math.max(1e-9, qa[k + 1] - qa[k]);
+    return qb[k] + t * (qb[k + 1] - qb[k]);
   };
+}
+
+const share = n => +(n / N).toFixed(3);
+const exiSorted = exi.length ? sortedValues(exi) : null;
+
+// Merged EXI + MCS: EXI where it observed, else MCS mapped onto the EXI scale
+if (exi.length && mcs.length) {
+  const mapIce = quantileMap(mcsSorted, exiSorted);
   const byDate = new Map();
   for (const d of mcs) byDate.set(d.date, { mcs: d });
   for (const d of exi) byDate.set(d.date, { ...(byDate.get(d.date) ?? {}), exi: d });
@@ -216,7 +228,7 @@ if (exi.length && mcs.length) {
       value,
       dust: m?.dust,
       co2: m?.co2,
-      extra: { exiShare: +(fromExi / N).toFixed(3), mcsShare: +(fromMcs / N).toFixed(3) }
+      extra: { shares: { EXI: share(fromExi), MCS: share(fromMcs) } }
     };
   });
   finish(
@@ -242,7 +254,51 @@ if (exi.length && mcs.length) {
   );
 }
 
-const order = ['mix-2025', 'exi-2025', 'mcs-2025', 'iuvs-2025', 'marci-my36'];
+// Mix UV: Hope EXI + MAVEN IUVS, the same physics (mid-UV brightness of ice). IUVS is quantile-mapped onto
+// the EXI scale; where both observed a cell the two are averaged, weighted toward EXI's finer pixels.
+if (exi.length && iuvs.length) {
+  const mapIuvs = quantileMap(sortedValues(iuvs), exiSorted);
+  const byDate = new Map();
+  for (const d of exi) byDate.set(d.date, { exi: d });
+  for (const d of iuvs) byDate.set(d.date, { ...(byDate.get(d.date) ?? {}), iuvs: d });
+  const mixUv = [...byDate.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, { exi: e, iuvs: v }]) => {
+      const value = new Float32Array(N).fill(NaN);
+      let fromExi = 0;
+      let fromIuvs = 0;
+      for (let i = 0; i < N; i++) {
+        const a = e ? e.value[i] : NaN;
+        const b = v ? mapIuvs(v.value[i]) : NaN;
+        const ha = Number.isFinite(a);
+        const hb = Number.isFinite(b);
+        if (ha && hb) value[i] = 0.65 * a + 0.35 * b;
+        else if (ha) value[i] = a;
+        else if (hb) value[i] = b;
+        if (ha) fromExi++;
+        if (hb) fromIuvs++;
+      }
+      return {
+        date,
+        ls: (e ?? v).ls,
+        my: (e ?? v).my,
+        value,
+        extra: { shares: { EXI: share(fromExi), IUVS: share(fromIuvs) } }
+      };
+    });
+  finish(
+    {
+      id: 'mix-uv-2025',
+      group: 'recent',
+      title: 'Mix UV · Hope EXI + MAVEN IUVS · Nov–Dec 2025',
+      sources: ['exi', 'iuvs'],
+      encoding: { scale: 0.005, unit: 'UV cloud index (EXI + IUVS)', displayMax: 1, kind: 'index' }
+    },
+    mixUv
+  );
+}
+
+const order = ['mix-2025', 'mix-uv-2025', 'exi-2025', 'mcs-2025', 'iuvs-2025', 'marci-my36'];
 manifest.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
 fs.writeFileSync(path.join(OUT, 'index.json'), JSON.stringify({ generated: new Date().toISOString(), default: manifest[0]?.id, datasets: manifest }, null, 1));
 console.log(`index: ${manifest.map(m => m.id).join(', ')}`);

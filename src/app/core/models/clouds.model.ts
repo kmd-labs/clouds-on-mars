@@ -61,8 +61,8 @@ export interface FrameInfo {
   slot: number;
   images?: number;
   profiles?: number;
-  exiShare?: number;
-  mcsShare?: number;
+  /** Merged datasets: share of the globe each source filled that day (0..1), by source label. */
+  shares?: Record<string, number>;
 }
 
 /** One decoded day: Uint8 planes of width*height (row 0 = north, col 0 = 180° W). */

@@ -27,6 +27,9 @@ export interface Dict {
   // Application-specific keys (add below in both en.ts and pl.ts):
   dataset: string;
   options: string;
+  compare: string;
+  compareNone: string;
+  compareHint: string;
   datasetShort: Record<string, string>;
   datasetDesc: Record<string, string>;
   tabs: { data: string; look: string; layers: string };
@@ -86,7 +89,6 @@ export interface Dict {
   coverage: string;
   coverageHint: string;
   mean: string;
-  mixShares: string;
   earth: string;
   mars: string;
   loading: string;

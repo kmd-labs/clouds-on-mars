@@ -1,7 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { LucideAngularModule, Pause, Play, ChevronLeft, ChevronRight, BookOpen, Database, SlidersHorizontal, Info, Loader } from 'lucide-angular';
+import { LucideAngularModule, Pause, Play, ChevronLeft, ChevronRight, BookOpen, Database, SlidersHorizontal, Info, Loader, Columns2 } from 'lucide-angular';
 import {
   ButtonComponent,
+  DropdownComponent,
+  DropdownOption,
   PopupService,
   SwitcherComponent,
   SwitcherOption,
@@ -21,7 +23,7 @@ import { SourcesBrowserComponent } from '../sources-browser/sources-browser.comp
 @Component({
   selector: 'app-dock',
   standalone: true,
-  imports: [LucideAngularModule, ButtonComponent, SwitcherComponent, ToggleComponent, TooltipDirective, DualTimelineComponent],
+  imports: [LucideAngularModule, ButtonComponent, DropdownComponent, SwitcherComponent, ToggleComponent, TooltipDirective, DualTimelineComponent],
   templateUrl: './dock.component.html',
   styleUrl: './dock.component.scss'
 })
@@ -32,7 +34,23 @@ export class DockComponent {
   readonly bp = inject(BreakpointService);
   private readonly popup = inject(PopupService);
 
-  readonly icons = { Pause, Play, ChevronLeft, ChevronRight, BookOpen, Database, SlidersHorizontal, Info, Loader };
+  readonly icons = { Pause, Play, ChevronLeft, ChevronRight, BookOpen, Database, SlidersHorizontal, Info, Loader, Columns2 };
+
+  /** Split-screen comparison: any other dataset, or off. */
+  readonly compareOptions = computed<DropdownOption<string>[]>(() => {
+    const t = this.i18n.t();
+    const current = this.state.datasetId();
+    return [
+      { value: '', label: t.compareNone },
+      ...(this.data.index()?.datasets ?? [])
+        .filter(d => d.id !== current)
+        .map(d => ({ value: d.id, label: t.datasetShort[d.id] ?? d.title, description: t.datasetDesc[d.id] }))
+    ];
+  });
+
+  setCompare(id: string): void {
+    void this.state.selectCompare(id || null);
+  }
 
   /** Settings are grouped in tabs so the dock stays one row tall. */
   readonly tab = signal<'data' | 'look' | 'layers'>('data');
@@ -122,10 +140,11 @@ export class DockComponent {
     const t = this.i18n.t();
     if (!f || !meta) return null;
     const earth = new Intl.DateTimeFormat(t.htmlLang, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(f.date));
-    const mixShares =
-      f.exiShare !== undefined && f.mcsShare !== undefined
-        ? t.mixShares.replace('{exi}', `${Math.round(f.exiShare * 100)}%`).replace('{mcs}', `${Math.round(f.mcsShare * 100)}%`)
-        : null;
+    const mixShares = f.shares
+      ? Object.entries(f.shares)
+          .map(([k, v]) => `${k} ${Math.round(v * 100)}%`)
+          .join(' · ')
+      : null;
     return {
       earth,
       mars: `${t.marsYear} ${f.my} · Ls ${f.ls.toFixed(1)}° · ${t.northernPrefix} ${t.seasons[northernSeason(f.ls)]}`,

@@ -178,6 +178,10 @@
     font-weight: 500;
   }
 
+  &__compare {
+    min-width: 170px;
+  }
+
   &__layers {
     display: flex;
     gap: 4px 14px;

@@ -9,6 +9,7 @@
 import {
   AfterViewInit,
   Component,
+  computed,
   ElementRef,
   NgZone,
   OnDestroy,
@@ -16,6 +17,7 @@ import {
   effect,
   inject
 } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
@@ -27,7 +29,7 @@ import { MarsStateService } from '../../core/services/mars-state.service';
 import { RoversService } from '../../core/services/rovers.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { LANDERS } from '../../core/constants/landers';
-import { Frame } from '../../core/models/clouds.model';
+import { DatasetMeta, Frame } from '../../core/models/clouds.model';
 import { CLIMATOLOGY_MODES, compose } from '../../core/utils/compose';
 import { BASEMAPS, STYLES } from '../../core/services/mars-state.service';
 
@@ -49,6 +51,7 @@ const FADE_S = 0.22;
 @Component({
   selector: 'app-globe',
   standalone: true,
+  imports: [DecimalPipe],
   templateUrl: './globe.component.html',
   styleUrl: './globe.component.scss'
 })
@@ -85,6 +88,9 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   /** Polar cap textures crossfaded A -> B: R = cap fraction, G = 10-day edge change (128 = none). */
   private capA?: THREE.DataTexture;
   private capB?: THREE.DataTexture;
+  /** Comparison dataset's day (right of the divider), same layout as texA/texB. */
+  private compTex?: THREE.DataTexture;
+  private compareSeq = 0;
   private fade = 1;
   /** Bumped by every frame request so a slow (older) request never overwrites a newer one. */
   private requestSeq = 0;
@@ -114,6 +120,45 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   private readonly camDir = new THREE.Vector3();
   private readonly onResize = () => this.handleResize();
 
+  // ---- split-screen comparison (template)
+  readonly compareOn = computed(() => !!this.data.compareMeta());
+  readonly splitPct = computed(() => this.state.split() * 100);
+  readonly leftName = computed(() => {
+    const id = this.state.datasetId();
+    return id ? (this.i18n.t().datasetShort[id] ?? id) : '';
+  });
+  readonly rightName = computed(() => {
+    const id = this.data.compareMeta()?.id;
+    return id ? (this.i18n.t().datasetShort[id] ?? id) : '';
+  });
+
+  /** Drag the divider (pointer capture keeps it smooth outside the handle). */
+  startSplitDrag(e: PointerEvent): void {
+    const host = (e.currentTarget as HTMLElement).parentElement!;
+    const handle = e.currentTarget as HTMLElement;
+    handle.setPointerCapture(e.pointerId);
+    const move = (ev: PointerEvent) => {
+      const r = host.getBoundingClientRect();
+      this.state.split.set(Math.max(0.05, Math.min(0.95, (ev.clientX - r.left) / r.width)));
+    };
+    const up = () => {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', up);
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', up);
+    e.preventDefault();
+    e.stopPropagation();
+  }
+
+  /** Keyboard: arrows move the divider by 2%. */
+  nudgeSplit(e: KeyboardEvent): void {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    this.state.split.update(v => Math.max(0.05, Math.min(0.95, v + (e.key === 'ArrowLeft' ? -0.02 : 0.02))));
+    e.preventDefault();
+    e.stopPropagation();
+  }
+
   constructor() {
     effect(() => {
       this.theme.mode();
@@ -131,6 +176,17 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     });
 
     effect(() => this.applyLook());
+
+    // Recompose the comparison dataset's day when anything it depends on changes
+    effect(() => {
+      const i = this.state.frameIndex();
+      this.state.gapMode();
+      this.state.windowDays();
+      this.state.species();
+      this.data.meta();
+      const cmp = this.data.compareMeta();
+      if (this.renderer) void this.showCompare(i, cmp);
+    });
 
     effect(() => {
       const view = this.state.view();
@@ -290,6 +346,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.texB = this.dataTexture();
     this.capA = this.dataTexture();
     this.capB = this.dataTexture();
+    this.compTex = this.dataTexture();
 
     this.marsMat = new THREE.ShaderMaterial({
       uniforms: {
@@ -459,6 +516,9 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         uShowClouds: { value: 1 },
         uSpecies: { value: 0 },
         uPalette: { value: 0 },
+        uFrameC: { value: this.compTex },
+        uCompare: { value: 0 },
+        uSplitPx: { value: 0 },
         uHasData: { value: 0 },
         uNearFade: { value: 1 },
         uSunDir: { value: this.sunDir }
@@ -479,6 +539,9 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         uniform float uShowClouds;
         uniform float uSpecies; // 0 water ice, 1 CO2 conditions, 2 dust
         uniform float uPalette; // 0 natural, 1 ice, 2 viridis, 3 cividis, 4 bands
+        uniform sampler2D uFrameC; // comparison dataset (right of the divider)
+        uniform float uCompare;
+        uniform float uSplitPx;   // divider position in drawing-buffer pixels
         uniform float uHasData;
         uniform float uNearFade;
         uniform vec3 uSunDir;
@@ -553,7 +616,14 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         void main() {
           if (uHasData < 0.5 || uShowClouds < 0.5) discard;
           vec2 duv = vec2(vUv.x, 1.0 - vUv.y);
-          vec3 c = sampleField(uFrameA, uFrameB, duv);
+          bool right = uCompare > 0.5 && gl_FragCoord.x > uSplitPx;
+          vec3 c;
+          if (right) {
+            vec4 tc = texture2D(uFrameC, duv);
+            c = vec3(tc.g > 0.01 ? tc.r / tc.g * 1.275 : 0.0, tc.g, tc.g > 0.01 ? tc.a / tc.g : 0.0);
+          } else {
+            c = sampleField(uFrameA, uFrameB, duv);
+          }
           float x = c.x, valid = c.y, q = c.z;
           // Quality 1 = seen that day; older or interpolated fills fade, model fills (< 0.35) are stippled
           float fresh = mix(0.42, 1.0, smoothstep(0.25, 1.0, q));
@@ -702,6 +772,48 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     }
     if (this.marsMat) this.marsMat.uniforms['uFade'].value = this.fade;
     this.ngZone.run(() => this.state.shownIndex.set(index));
+  }
+
+  /** Compose the comparison dataset's matching day into compTex (no crossfade). */
+  private async showCompare(index: number, cmp: DatasetMeta | null): Promise<void> {
+    const seq = ++this.compareSeq;
+    if (!this.cloudMat) return;
+    if (!cmp) {
+      this.cloudMat.uniforms['uCompare'].value = 0;
+      return;
+    }
+    const date = this.data.meta()?.frames[index]?.date;
+    const ci = date ? this.data.indexForDate(cmp, date) : -1;
+    const out = this.compTex!;
+    const px = out.image.data as Uint8Array;
+    if (ci < 0) {
+      // No observation that day: an all-empty texture shows the "no data" veil on the right
+      px.fill(0);
+      out.needsUpdate = true;
+      this.cloudMat.uniforms['uCompare'].value = 1;
+      return;
+    }
+    const mode = this.state.gapMode();
+    const windowDays = this.state.windowDays();
+    const species = this.state.species();
+    try {
+      const want = mode === 'A' ? windowDays : 1;
+      const idx = Array.from({ length: want }, (_, k) => ci - k).filter(i => i >= 0);
+      const frames = (await Promise.all(idx.map(i => this.data.frameOf(cmp, i)))).filter((f): f is Frame => !!f);
+      const clim = CLIMATOLOGY_MODES.includes(mode) && species === 'h2o' ? await this.data.climatology(cmp.frames[ci].ls) : null;
+      if (seq !== this.compareSeq || !frames.length) return;
+      compose({ meta: cmp, species, mode, windowDays, frames, clim }, px, new Uint8Array(px.length));
+      out.needsUpdate = true;
+      this.cloudMat.uniforms['uCompare'].value = 1;
+    } catch (e) {
+      console.warn('Could not load comparison frame', e);
+    }
+  }
+
+  /** Divider position for the shader, in drawing-buffer pixels. */
+  private updateSplit(): void {
+    if (!this.cloudMat) return;
+    this.cloudMat.uniforms['uSplitPx'].value = this.state.split() * this.renderer.domElement.width;
   }
 
   // ------------------------------------------------------------------ rovers & landers
@@ -876,6 +988,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     }
     if (this.fade >= 1) this.state.tick(dt);
 
+    this.updateSplit();
     this.renderer.render(this.scene, this.camera);
     this.updateMarkers();
   };
@@ -1033,6 +1146,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       for (const m of [this.marsMat, this.cloudMat]) if (m) m.uniforms['uFade'].value = this.fade;
     }
     if (this.fade >= 1) this.state.tick(dt);
+    this.updateSplit();
     this.renderer.render(this.scene, this.orthoCam);
     this.updateOverlay();
   }

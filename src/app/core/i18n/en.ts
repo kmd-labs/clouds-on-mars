@@ -23,8 +23,12 @@ export const EN: Dict = {
   // Application-specific keys:
   dataset: 'Dataset',
   options: 'Options',
+  compare: 'Compare',
+  compareNone: 'Off',
+  compareHint: 'Split the screen: the chosen dataset on the same day appears right of a draggable divider',
   datasetShort: {
     'mix-2025': 'Merged EXI + MCS',
+    'mix-uv-2025': 'Mix UV: EXI + IUVS',
     'exi-2025': 'Hope EXI',
     'mcs-2025': 'MRO MCS',
     'iuvs-2025': 'MAVEN IUVS',
@@ -32,6 +36,7 @@ export const EN: Dict = {
   },
   datasetDesc: {
     'mix-2025': 'UV images where available, infrared elsewhere; plus CO₂ and dust',
+    'mix-uv-2025': 'Two UV cameras, the same physics: more of the planet each day',
     'exi-2025': 'UV full-disk camera of the UAE Hope orbiter',
     'mcs-2025': 'Infrared limb sounder: water ice, CO₂ conditions, dust',
     'iuvs-2025': 'Last month of the MAVEN mission (preview)',
@@ -115,7 +120,6 @@ export const EN: Dict = {
   coverage: 'Observed',
   coverageHint: 'Share of the planet observed on this day (before gap filling)',
   mean: 'Mean',
-  mixShares: 'EXI {exi} · MCS {mcs}',
   earth: 'Earth',
   mars: 'Mars',
   loading: 'Loading maps…',

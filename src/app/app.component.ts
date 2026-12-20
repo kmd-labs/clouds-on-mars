@@ -85,6 +85,9 @@ export class AppComponent {
     const idx = this.clouds.index();
     const id = idx?.datasets.some(d => d.id === wanted.dataset) ? wanted.dataset! : idx?.default;
     if (id) await this.state.selectDataset(id, wanted.date);
+    if (wanted.compare && wanted.compare !== id && idx?.datasets.some(d => d.id === wanted.compare)) {
+      await this.state.selectCompare(wanted.compare);
+    }
     this.url.track();
   }
 

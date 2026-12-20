@@ -23,8 +23,12 @@ export const PL: Dict = {
   // Application-specific keys:
   dataset: 'Zbiór danych',
   options: 'Opcje',
+  compare: 'Porównaj',
+  compareNone: 'Wyłączone',
+  compareHint: 'Podziel ekran: wybrany zbiór z tego samego dnia pojawi się po prawej od przesuwanej linii',
   datasetShort: {
     'mix-2025': 'Mix EXI + MCS',
+    'mix-uv-2025': 'Mix UV: EXI + IUVS',
     'exi-2025': 'Hope EXI',
     'mcs-2025': 'MRO MCS',
     'iuvs-2025': 'MAVEN IUVS',
@@ -32,6 +36,7 @@ export const PL: Dict = {
   },
   datasetDesc: {
     'mix-2025': 'Zdjęcia UV tam, gdzie są, a resztę podczerwień; do tego CO₂ i pył',
+    'mix-uv-2025': 'Dwie kamery UV, ta sama fizyka: więcej planety każdego dnia',
     'exi-2025': 'Kamera UV całej tarczy na orbiterze Hope (ZEA)',
     'mcs-2025': 'Sonda podczerwieni patrząca na horyzont: lód wodny, warunki CO₂, pył',
     'iuvs-2025': 'Ostatni miesiąc misji MAVEN (poglądowo)',
@@ -115,7 +120,6 @@ export const PL: Dict = {
   coverage: 'Pokrycie',
   coverageHint: 'Część planety zaobserwowana tego dnia (przed uzupełnieniem luk)',
   mean: 'Średnio',
-  mixShares: 'EXI {exi} · MCS {mcs}',
   earth: 'Ziemia',
   mars: 'Mars',
   loading: 'Wczytywanie map…',

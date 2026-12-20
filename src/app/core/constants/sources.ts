@@ -40,7 +40,7 @@ export const SOURCES: DataSource[] = [
     },
     access: { en: 'Free EMM SDC account', pl: 'Darmowe konto EMM SDC' },
     url: 'https://sdc.emiratesmarsmission.ae/',
-    datasets: ['mix-2025', 'exi-2025']
+    datasets: ['mix-2025', 'mix-uv-2025', 'exi-2025']
   },
   {
     id: 'mcs',
@@ -142,7 +142,7 @@ export const SOURCES: DataSource[] = [
     },
     access: { en: 'Open (PDS Atmospheres)', pl: 'Otwarte (PDS Atmospheres)' },
     url: 'https://atmos.nmsu.edu/data_and_services/atmospheres_data/MAVEN/maven_iuvs.html',
-    datasets: ['iuvs-2025']
+    datasets: ['mix-uv-2025', 'iuvs-2025']
   },
   {
     id: 'tianwen',

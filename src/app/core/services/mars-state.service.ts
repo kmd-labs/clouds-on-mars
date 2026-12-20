@@ -47,6 +47,9 @@ export class MarsStateService {
   readonly species = signal<Species>('h2o');
   readonly basemap = signal<Basemap>('red');
   readonly view = signal<View>('globe');
+  /** Split-screen comparison: dataset shown right of the divider (null = off), divider position 0..1. */
+  readonly compareId = signal<string | null>(null);
+  readonly split = signal(0.5);
   /** Index of the frame whose textures are on the globe (playback waits for it). */
   readonly shownIndex = signal(-1);
 
@@ -77,6 +80,11 @@ export class MarsStateService {
       idx = frames.reduce((best, f, i) => (Math.abs(Date.parse(f.date) - t) < Math.abs(Date.parse(frames[best].date) - t) ? i : best), 0);
     }
     this.frameIndex.set(Math.max(0, idx));
+  }
+
+  async selectCompare(id: string | null): Promise<void> {
+    this.compareId.set(id);
+    await this.data.selectCompare(id);
   }
 
   setLayer(key: keyof Layers, on: boolean): void {
