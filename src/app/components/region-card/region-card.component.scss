@@ -22,7 +22,7 @@
   gap: 6px;
   padding: 10px 14px 12px;
   color: color("text-main");
-  max-height: calc(100dvh - 380px);
+  max-height: max(180px, calc(100dvh - 76px - var(--dock-inset, 304px) - 12px));
   overflow-y: auto;
   @include custom-scrollbar;
 
@@ -129,4 +129,37 @@
 
 .mono {
   font-family: var(--font-family-mono);
+}
+
+.rc__cov {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 12px;
+  background: color("surface-muted");
+
+  .rc__label {
+    margin: 0;
+  }
+}
+
+.rc__cov-none {
+  font-weight: 600;
+  color: color("text-main");
+}
+
+.rc__cov-bar {
+  display: block;
+  height: 5px;
+  border-radius: 3px;
+  background: color("line");
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    background: color("accent");
+  }
 }

@@ -7,7 +7,15 @@
 @if (compareOn()) {
   <div class="split" [style.--split]="splitPct() + '%'">
     <span class="split__name split__name--left">{{ leftName() }}</span>
-    <span class="split__name split__name--right">{{ rightName() }}</span>
+    <span class="split__name split__name--right">
+      @if (pinMode()) {
+        <button type="button" class="split__pin" [disabled]="!pinPrevOk()" [attr.aria-label]="pinLabels().prev" [title]="pinLabels().prev" (click)="stepPin(-1, $event)">‹</button>
+      }
+      <span aria-live="polite">{{ rightName() }}</span>
+      @if (pinMode()) {
+        <button type="button" class="split__pin" [disabled]="!pinNextOk()" [attr.aria-label]="pinLabels().next" [title]="pinLabels().next" (click)="stepPin(1, $event)">›</button>
+      }
+    </span>
     <div
       class="split__handle"
       role="slider"

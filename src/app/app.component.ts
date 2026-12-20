@@ -25,7 +25,7 @@ import { DockComponent } from './components/dock/dock.component';
 import { RegionCardComponent } from './components/region-card/region-card.component';
 import { ObjectCardComponent } from './components/object-card/object-card.component';
 import { EntryComponent, THEME_KEY } from './components/entry/entry.component';
-import { REGIONS } from './core/constants/regions';
+import { REGIONS, regionName } from './core/constants/regions';
 import { DEFAULT_START, View } from './core/services/mars-state.service';
 import { UrlStateService } from './core/services/url-state.service';
 import { CloudsDataService } from './core/services/clouds-data.service';
@@ -80,7 +80,7 @@ export class AppComponent {
     afterNextRender(() => {
       const dock = document.querySelector<HTMLElement>('.dock-wrap');
       if (!dock || typeof ResizeObserver === 'undefined') return;
-      new ResizeObserver(() => this.state.stageInsetBottom.set(Math.max(0, Math.round(innerHeight - dock.getBoundingClientRect().top)))).observe(dock);
+      new ResizeObserver(() => { const inset = Math.max(0, Math.round(innerHeight - dock.getBoundingClientRect().top)); this.state.stageInsetBottom.set(inset); document.documentElement.style.setProperty('--dock-inset', `${inset}px`); }).observe(dock);
     });
     try {
       const saved = localStorage.getItem(THEME_KEY);
@@ -108,6 +108,10 @@ export class AppComponent {
     if (fresh && DEFAULT_START.autoplay && this.state.entry() === null) this.state.togglePlay();
     if (wanted.compare && wanted.compare !== id && idx?.datasets.some(d => d.id === wanted.compare)) {
       await this.state.selectCompare(wanted.compare);
+    }
+    if (wanted.pin) {
+      const pinned = this.clouds.indexForDate(this.clouds.meta()!, wanted.pin);
+      if (pinned >= 0 && !this.state.compareId()) this.state.pinDate(pinned);
     }
     this.url.track();
   }
@@ -155,6 +159,9 @@ export class AppComponent {
       case '2':
       case '3':
       case '4':
+      case '5':
+      case '6':
+      case '7':
         this.state.view.set(REGIONS[Number(e.key) - 1].id);
         break;
       default:
@@ -213,7 +220,7 @@ export class AppComponent {
   /** Globe or one of the regional map views. */
   readonly regionOptions = computed<DropdownOption<View>[]>(() => [
     { value: 'globe', label: this.i18n.t().viewGlobe, icon: Globe },
-    ...REGIONS.map(r => ({ value: r.id as View, label: r.name, description: r.highlight[this.i18n.lang() === 'pl' ? 'pl' : 'en'], icon: Mountain }))
+    ...REGIONS.map(r => ({ value: r.id as View, label: regionName(r, this.i18n.lang() === 'pl' ? 'pl' : 'en'), description: r.highlight[this.i18n.lang() === 'pl' ? 'pl' : 'en'], icon: Mountain }))
   ]);
 
   readonly currentRegionIcon = computed(() => (this.state.view() === 'globe' ? Globe : Mountain));

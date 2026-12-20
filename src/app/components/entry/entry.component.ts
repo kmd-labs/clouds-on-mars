@@ -63,6 +63,7 @@ export class EntryComponent {
   readonly datasetInfo = DATASET_INFO;
   readonly refs = REFERENCES;
   readonly grid = GRID;
+  readonly badgeKeys = ['measured', 'derived', 'estimated'] as const;
   readonly layerIcons = { h2o: Droplets, co2: Snowflake, dust: Wind };
 
   readonly lang = computed(() => (this.i18n.lang() === 'pl' ? 'pl' : 'en'));
@@ -127,6 +128,7 @@ export class EntryComponent {
       mcsProfiles: by('mcs-2025')?.profiles ?? 0,
       iuvsOrbits: by('iuvs-2025')?.images ?? 0,
       marciMaps: by('marci-my36')?.days ?? 0,
+      validObservations: (by('exi-2025')?.images ?? 0) + (by('mcs-2025')?.profiles ?? 0) + (by('iuvs-2025')?.images ?? 0) + (by('marci-my36')?.days ?? 0),
       first: dates[0] ?? '',
       last: dates[dates.length - 1] ?? ''
     };
@@ -190,12 +192,18 @@ export class EntryComponent {
     this.updateInset();
   }
 
-  scrollTo(id: string): void {
+  /** Scrolls to a section. The sections below the hero are deferred, so wait (a few frames) until the target exists. */
+  scrollTo(id: string, tries = 0): void {
     const el = this.scroller()?.nativeElement;
-    const target = el?.querySelector<HTMLElement>(`#${id}`);
-    if (!el || !target) return;
+    if (!el) return;
+    const target = el.querySelector<HTMLElement>(`#${id}`);
+    if (!target) {
+      if (tries < 90) requestAnimationFrame(() => this.scrollTo(id, tries + 1));
+      return;
+    }
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el.scrollTo({ top: target.offsetTop - 64, behavior: reduce ? 'auto' : 'smooth' });
+    const top = target.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop - 64;
+    el.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
   }
 
   setLook(look: Look): void {

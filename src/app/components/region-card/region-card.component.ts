@@ -1,21 +1,24 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 import { LucideAngularModule, ChevronLeft, ChevronRight, CalendarSearch, Globe } from 'lucide-angular';
 import { ButtonComponent, TooltipDirective } from '@kmd/design-system';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { MarsStateService } from '../../core/services/mars-state.service';
-import { REGIONS } from '../../core/constants/regions';
+import { REGIONS, regionName } from '../../core/constants/regions';
+import { CloudsDataService } from '../../core/services/clouds-data.service';
 
 /** Floating card for a regional map view: what the area is known for, when to look, quick navigation. */
 @Component({
   selector: 'app-region-card',
   standalone: true,
-  imports: [LucideAngularModule, ButtonComponent, TooltipDirective],
+  imports: [DecimalPipe, LucideAngularModule, ButtonComponent, TooltipDirective],
   templateUrl: './region-card.component.html',
   styleUrl: './region-card.component.scss'
 })
 export class RegionCardComponent {
   readonly i18n = inject(I18nService);
   readonly state = inject(MarsStateService);
+  private readonly data = inject(CloudsDataService);
   readonly icons = { ChevronLeft, ChevronRight, CalendarSearch, Globe };
 
   readonly region = computed(() => REGIONS.find(r => r.id === this.state.view()) ?? null);
@@ -23,6 +26,32 @@ export class RegionCardComponent {
   readonly noSeason = signal(false);
 
   readonly lang = computed(() => (this.i18n.lang() === 'pl' ? 'pl' : 'en'));
+
+  readonly name = computed(() => {
+    const r = this.region();
+    return r ? regionName(r, this.lang()) : '';
+  });
+
+  /** Selected dataset's name. */
+  readonly datasetName = computed(() => {
+    const id = this.state.datasetId();
+    return id ? (this.i18n.t().datasetShort[id] ?? this.data.meta()?.title ?? id) : '';
+  });
+
+  /** Cells with an observation inside the region box on the shown day (raw plane, no gap filling). */
+  readonly observed = computed(() => {
+    const r = this.region();
+    const c = r ? this.state.regionCoverage()[r.id] : null;
+    if (!c || this.state.shownIndex() !== this.state.frameIndex()) return null;
+    const t = this.i18n.t();
+    const pct = c.total ? (c.observed / c.total) * 100 : 0;
+    const fmt = new Intl.NumberFormat(t.htmlLang);
+    return {
+      none: c.observed === 0,
+      pct: pct,
+      text: t.regionCoverageValue.replace('{pct}', pct < 10 && c.observed > 0 ? pct.toFixed(1) : String(Math.round(pct))).replace('{n}', fmt.format(c.total))
+    };
+  });
 
   readonly coords = computed(() => {
     const r = this.region();

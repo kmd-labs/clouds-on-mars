@@ -55,6 +55,20 @@
           <p>{{ p }}</p>
         }
       </div>
+      <ul class="chips" [attr.aria-label]="g.heroMissions">
+        @for (m of missions; track m.id) {
+          <li class="chip">
+            <span class="chip__name">{{ m.name }}</span>
+            <span class="chip__meta">{{ m.agency }}</span>
+            <span class="chip__ins">
+              @for (iid of m.instruments; track iid) {
+                <b>{{ iid.toUpperCase() }}</b>
+              }
+            </span>
+            <span class="chip__meta">{{ m.status[l] }}</span>
+          </li>
+        }
+      </ul>
       <div class="hero__actions">
         <button type="button" class="cta" (click)="explore()">
           <span>{{ g.explore }}</span>
@@ -69,6 +83,7 @@
     </div>
   </section>
 
+  @defer (on idle; on timer(1500ms)) {
   <div class="sheet">
     <!-- Spacecraft & instruments -->
     <section id="spacecraft" class="block" aria-labelledby="h-spacecraft">
@@ -106,6 +121,9 @@
                             @let s = statsFor(id);
                             <span class="period">
                               <b>{{ datasetName(id) }}</b>
+                              @if (id === 'marci-my36') {
+                                <span class="hist">{{ g.sources.historical }}</span>
+                              }
                               @if (s) {
                                 {{ date(s.from) }} – {{ date(s.to) }} · {{ s.days }} {{ g.numbers.daysUnit }}
                               } @else if (statsStatus() === 'loading') {
@@ -153,6 +171,10 @@
         <div class="stat"><span class="stat__value">{{ num(grid.step, 1) }}°</span><span class="stat__label">{{ g.numbers.resolution }}</span></div>
         <div class="stat"><span class="stat__value">{{ num(grid.cells, 0) }}</span><span class="stat__label">{{ g.numbers.cells }}</span></div>
       </div>
+      <p class="note note--cool">
+        <lucide-icon [img]="icons.Info" [size]="14" aria-hidden="true"></lucide-icon>
+        <span>{{ g.numbers.noCount }}</span>
+      </p>
 
       <h3 class="block__sub">{{ g.numbers.dynamicTitle }} <span class="tag tag--live">{{ g.numbers.dynamicTag }}</span></h3>
       <p class="block__note">{{ g.numbers.dynamicNote }}</p>
@@ -168,6 +190,15 @@
           <div class="stat"><span class="stat__value">{{ num(tot.missingCells, 0) }}</span><span class="stat__label">{{ g.numbers.missingCells }}</span></div>
           <div class="stat"><span class="stat__value">{{ num(tot.coverage * 100, 1) }}%</span><span class="stat__label">{{ g.numbers.coverage }}</span></div>
           <div class="stat"><span class="stat__value stat__value--sm">{{ date(tot.first) }} –<br />{{ date(tot.last) }}</span><span class="stat__label">{{ g.numbers.range }}</span></div>
+          <div class="stat stat--wide stat--hl">
+            <span class="stat__value">{{ num(tot.validObservations, 0) }}</span>
+            <span class="stat__label">{{ g.numbers.validObs }}</span>
+            <span class="stat__label stat__label--small">{{ g.numbers.validObsBreakdown }}</span>
+          </div>
+          <div class="stat stat--wide">
+            <span class="stat__title">{{ g.numbers.estCells }}</span>
+            <span class="stat__label">{{ g.numbers.estText }}</span>
+          </div>
           <div class="stat"><span class="stat__value">{{ num(tot.exiImages, 0) }}</span><span class="stat__label">{{ g.numbers.exiImages }}</span></div>
           <div class="stat"><span class="stat__value">{{ num(tot.mcsProfiles, 0) }}</span><span class="stat__label">{{ g.numbers.mcsProfiles }}</span></div>
           <div class="stat"><span class="stat__value">{{ num(tot.iuvsOrbits, 0) }}</span><span class="stat__label">{{ g.numbers.iuvsOrbits }}</span></div>
@@ -205,10 +236,6 @@
           </table>
         </div>
       }
-      <p class="note">
-        <lucide-icon [img]="icons.Info" [size]="14" aria-hidden="true"></lucide-icon>
-        <span>{{ g.numbers.noCount }}</span>
-      </p>
     </section>
 
     <!-- What are we observing? -->
@@ -223,6 +250,25 @@
               <lucide-icon [img]="layerIcons[ly.id]" [size]="20"></lucide-icon>
             </span>
             <h3 class="card__title">{{ ly.name[l] }}</h3>
+            <ul class="badges" [attr.aria-label]="g.layers.badgesLabel">
+              @for (q of badgeKeys; track q) {
+                @let on = ly.badges.includes(q);
+                <li
+                  class="qbadge qbadge--{{ q }}"
+                  [class.qbadge--off]="!on"
+                  tabindex="0"
+                  [attr.title]="quality[q].text[l]"
+                  [attr.aria-label]="g.layers.badges[q] + ': ' + (on ? g.layers.applies : g.layers.notApplies) + '. ' + quality[q].text[l]">
+                  {{ g.layers.badges[q] }}
+                </li>
+              }
+            </ul>
+            @if (ly.notCloud) {
+              <p class="warn" role="note">
+                <lucide-icon [img]="icons.Info" [size]="14" aria-hidden="true"></lucide-icon>
+                <span>{{ g.layers.notCloud }}</span>
+              </p>
+            }
             <p class="card__text">{{ ly.what[l] }}</p>
             <dl class="facts facts--compact">
               <dt>{{ g.layers.indicator }}</dt>
@@ -334,7 +380,12 @@
               <tr>
                 <th scope="row">{{ datasetName(s.id) }}</th>
                 <td>{{ info?.mission }} / {{ info?.instrument }}</td>
-                <td class="nowrap">{{ date(s.from) }} – {{ date(s.to) }}</td>
+                <td class="nowrap">
+                  @if (s.id === 'marci-my36') {
+                    <span class="hist">{{ g.sources.historical }}</span><br />
+                  }
+                  {{ date(s.from) }} – {{ date(s.to) }}
+                </td>
                 <td>{{ info?.processing?.[l] }}</td>
                 <td>{{ info?.limits?.[l] }}</td>
                 <td>
@@ -350,6 +401,17 @@
         </table>
       </div>
       <p class="block__note">{{ g.sources.licence }}</p>
+
+      <h3 class="block__sub">{{ g.sources.creditsTitle }}</h3>
+      <ul class="credits">
+        <li>{{ g.sources.creditPds }}</li>
+        <li>{{ g.sources.creditMarci }}</li>
+        <li>{{ g.sources.creditExi }}</li>
+      </ul>
+      <p class="note note--pending" role="note">
+        <lucide-icon [img]="icons.Info" [size]="14" aria-hidden="true"></lucide-icon>
+        <span>{{ g.sources.pending }} {{ g.sources.cite }}</span>
+      </p>
 
       <h3 class="block__sub">{{ g.sources.refs }}</h3>
       <ul class="refs">
@@ -368,4 +430,7 @@
       </button>
     </footer>
   </div>
+  } @placeholder {
+    <div class="sheet sheet--placeholder" aria-hidden="true"></div>
+  }
 </div>

@@ -3,7 +3,7 @@
  * Coordinates are planetocentric latitude and east longitude in -180..180 (USGS / IAU).
  * `highlight` is the strength named for each area; `detail` adds what to look for and when.
  */
-export type RegionId = 'arsia' | 'alba' | 'olympus' | 'thaumasia';
+export type RegionId = 'arsia' | 'alba' | 'olympus' | 'thaumasia' | 'tharsis' | 'north-polar' | 'south-polar';
 
 export interface Feature {
   name: string;
@@ -16,14 +16,25 @@ export interface Feature {
 export interface Region {
   id: RegionId;
   name: string;
+  /** Translated name for the presets that are not a proper name (otherwise `name` is used). */
+  title?: { en: string; pl: string };
   lat: number;
   lon: number;
+  /** Large presets (Tharsis, the poles): no outline, label or click target on the globe, so they do not cover the smaller boxes. */
+  noGlobeBox?: boolean;
   /** Framed box: [lonMin, lonMax, latMin, latMax]. */
   box: [number, number, number, number];
+  /** Polar preset: the flat map frames a strip around the pole. */
+  polar?: boolean;
   highlight: { en: string; pl: string };
   detail: { en: string; pl: string };
   /** Solar-longitude ranges when the clouds are typically strongest. */
   bestLs: [number, number][];
+}
+
+/** Display name of a region in the given language. */
+export function regionName(r: Region, lang: 'en' | 'pl'): string {
+  return r.title ? r.title[lang] : r.name;
 }
 
 export const REGIONS: Region[] = [
@@ -84,6 +95,53 @@ export const REGIONS: Region[] = [
       pl: 'Łuk wyżyn na południe od Valles Marineris, wokół płaskowyżu Thaumasia. Wiatr przechodzący nad grzbietami tworzy chmury fal zawietrznych i smugi długie na setki kilometrów, najlepiej widoczne zimą i wczesną wiosną na południu.'
     },
     bestLs: [[60, 180]]
+  },
+  {
+    id: 'tharsis',
+    name: 'Tharsis',
+    title: { en: 'Tharsis', pl: 'Tharsis' },
+    lat: 10,
+    lon: -110,
+    noGlobeBox: true,
+    box: [-150, -70, -30, 50],
+    highlight: { en: 'The aphelion cloud belt over the great volcanoes', pl: 'Pas chmur afelium nad wielkimi wulkanami' },
+    detail: {
+      en: 'The Tharsis rise holds Olympus, Ascraeus, Pavonis and Arsia Mons. Around aphelion (roughly Ls 40–140°) water-ice clouds are thought to form over and downwind of these volcanoes as air is lifted up their slopes, the orographic clouds of the equatorial aphelion cloud belt. Their strength and timing vary from year to year.',
+      pl: 'Wyżyna Tharsis to Olympus, Ascraeus, Pavonis i Arsia Mons. W okolicach afelium (z grubsza Ls 40–140°) nad tymi wulkanami i za nimi tworzą się, jak się uważa, chmury lodu wodnego, gdy powietrze jest unoszone po ich zboczach: chmury orograficzne równikowego pasa chmur afelium. Ich siła i czas pojawiania się zmieniają się z roku na rok.'
+    },
+    bestLs: [[40, 140]]
+  },
+  {
+    id: 'north-polar',
+    name: 'North polar region',
+    title: { en: 'North polar region', pl: 'Region podbiegunowy północny' },
+    lat: 76,
+    lon: 0,
+    polar: true,
+    noGlobeBox: true,
+    box: [-180, 180, 62, 90],
+    highlight: { en: 'Polar hood and the seasonal cap', pl: 'Kaptur polarny i sezonowa czapa' },
+    detail: {
+      en: 'Poleward of about 62°N. From northern autumn into winter (roughly Ls 180–360°) a hood of water-ice cloud generally covers the region while a seasonal carbon-dioxide frost cap grows; in spring the cap retreats and the hood thins. The cloud data are sparse here: the polar night and low sun leave gaps. The flat map is equirectangular, so the pole is stretched into a strip.',
+      pl: 'Obszar na północ od ok. 62°N. Od jesieni do zimy na północy (z grubsza Ls 180–360°) region zwykle przykrywa kaptur chmur lodu wodnego, a rośnie sezonowa czapa szronu z dwutlenku węgla; wiosną czapa się cofa, a kaptur rzednie. Dane o chmurach są tu skąpe: noc polarna i niskie Słońce zostawiają luki. Mapa płaska jest równoodległościowa, więc biegun jest rozciągnięty w pas.'
+    },
+    bestLs: [[180, 360]]
+  },
+  {
+    id: 'south-polar',
+    name: 'South polar region',
+    title: { en: 'South polar region', pl: 'Region podbiegunowy południowy' },
+    lat: -76,
+    lon: 0,
+    polar: true,
+    noGlobeBox: true,
+    box: [-180, 180, -90, -62],
+    highlight: { en: 'Polar hood and the seasonal cap', pl: 'Kaptur polarny i sezonowa czapa' },
+    detail: {
+      en: 'Poleward of about 62°S. In southern autumn and winter (roughly Ls 0–180°) a water-ice cloud hood is generally seen over the region while the seasonal carbon-dioxide frost cap grows; in southern spring the cap retreats. Observations are limited by the polar night, so many cells are empty. The flat map is equirectangular, so the pole is stretched into a strip.',
+      pl: 'Obszar na południe od ok. 62°S. Jesienią i zimą na południu (z grubsza Ls 0–180°) nad regionem zwykle widać kaptur chmur lodu wodnego, a rośnie sezonowa czapa szronu z dwutlenku węgla; wiosną na południu czapa się cofa. Obserwacje ogranicza noc polarna, więc wiele komórek jest pustych. Mapa płaska jest równoodległościowa, więc biegun jest rozciągnięty w pas.'
+    },
+    bestLs: [[0, 180]]
   }
 ];
 
@@ -105,5 +163,9 @@ export const FEATURES: Feature[] = [
   { name: 'Tempe Terra', lat: 40.0, lon: -71.0 },
   { name: 'Amazonis Planitia', lat: 24.0, lon: -164.0 },
   { name: 'Lycus Sulci', lat: 25.0, lon: -141.0 },
-  { name: 'Daedalia Planum', lat: -20.0, lon: -128.0 }
+  { name: 'Daedalia Planum', lat: -20.0, lon: -128.0 },
+  { name: 'Planum Boreum', lat: 86.0, lon: 0.0, major: true },
+  { name: 'Korolev crater', lat: 73.3, lon: 165.0 },
+  { name: 'Planum Australe', lat: -86.0, lon: 0.0, major: true },
+  { name: 'Promethei Planum', lat: -80.0, lon: 110.0 }
 ];

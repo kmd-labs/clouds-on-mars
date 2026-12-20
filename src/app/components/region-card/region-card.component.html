@@ -1,6 +1,6 @@
 @let t = i18n.t();
 @if (region(); as r) {
-  <aside class="region-card glass-panel" [attr.aria-label]="r.name">
+  <aside class="region-card glass-panel" [attr.aria-label]="name()">
     <div class="rc__nav">
       <app-button variant="ghost" size="sm" (btnClick)="back()" [ariaLabel]="t.regionBack">
         <lucide-icon [img]="icons.Globe" [size]="14" aria-hidden="true"></lucide-icon>
@@ -15,7 +15,7 @@
       </app-button>
     </div>
 
-    <h2 class="rc__name">{{ r.name }}</h2>
+    <h2 class="rc__name">{{ name() }}</h2>
     <p class="rc__coords mono">{{ coords() }}</p>
 
     <p class="rc__highlight">
@@ -23,6 +23,22 @@
       {{ r.highlight[lang()] }}
     </p>
     <p class="rc__detail">{{ r.detail[lang()] }}</p>
+
+    <div class="rc__cov" aria-live="polite">
+      <span class="rc__label">{{ t.regionDataset }}: {{ datasetName() }}</span>
+      @if (observed(); as o) {
+        @if (o.none) {
+          <span class="rc__cov-none">{{ t.regionNoObs }}</span>
+        } @else {
+          <span class="rc__cov-val"><b class="mono">{{ o.text }}</b> · {{ t.regionCoverage }}</span>
+          <span class="rc__cov-bar" role="meter" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="o.pct | number: '1.0-0'" [attr.aria-label]="t.regionCoverage">
+            <span [style.width.%]="o.pct"></span>
+          </span>
+        }
+      } @else {
+        <span class="rc__cov-val">{{ t.loadingDay }}</span>
+      }
+    </div>
 
     <div class="rc__season" [class.rc__season--on]="inSeason()">
       <span class="rc__label">{{ t.regionBest }}</span>

@@ -16,16 +16,14 @@ export const HERO = {
     en: [
       'Mars has a dynamic atmosphere shaped by seasonal changes, atmospheric circulation, dust activity and the formation of ice clouds.',
       'Clouds on Mars is an interactive scientific visualization combining atmospheric observations from multiple spacecraft orbiting the Red Planet.',
-      "The project brings together data from NASA's Mars Reconnaissance Orbiter (MRO), the Emirates Mars Mission (Hope) and NASA's MAVEN mission to explore the spatial distribution and seasonal variability of atmospheric phenomena.",
-      'The visualization focuses on water-ice clouds, atmospheric dust and conditions associated with carbon dioxide ice formation.',
-      'By combining observations from multiple scientific instruments and projecting them onto a common geographic grid, the project provides an interactive way to investigate the complex weather patterns of Mars.'
+      "The project brings together data from NASA's Mars Reconnaissance Orbiter (MRO), the Emirates Mars Mission (Hope) and NASA's MAVEN mission.",
+      'By combining observations from multiple scientific instruments and mapping them onto a common geographic grid, this project enables exploration of the spatial distribution and seasonal variability of atmospheric phenomena on Mars.'
     ],
     pl: [
-      'Mars ma dynamiczną atmosferę, kształtowaną przez zmiany pór roku, cyrkulację atmosferyczną, aktywność pyłu i powstawanie chmur lodowych.',
-      'Clouds on Mars to interaktywna wizualizacja naukowa łącząca obserwacje atmosfery z kilku sond krążących wokół Czerwonej Planety.',
-      'Projekt zbiera dane z sondy NASA Mars Reconnaissance Orbiter (MRO), misji Emirates Mars Mission (Hope) i misji NASA MAVEN, aby badać rozmieszczenie zjawisk atmosferycznych w przestrzeni i ich zmienność sezonową.',
-      'Wizualizacja skupia się na chmurach z lodu wodnego, pyle w atmosferze i warunkach sprzyjających powstawaniu lodu z dwutlenku węgla.',
-      'Łącząc obserwacje kilku instrumentów naukowych i rzutując je na wspólną siatkę geograficzną, projekt pozwala interaktywnie badać złożoną pogodę Marsa.'
+      'Mars ma dynamiczną atmosferę, kształtowaną przez zmiany pór roku, cyrkulację atmosferyczną, aktywność pyłową i powstawanie chmur lodowych.',
+      'Clouds on Mars to interaktywna wizualizacja naukowa łącząca obserwacje atmosfery z wielu sond krążących wokół Czerwonej Planety.',
+      'Projekt łączy dane z sondy NASA Mars Reconnaissance Orbiter (MRO), misji Emirates Mars Mission (Hope) oraz misji NASA MAVEN.',
+      'Dzięki połączeniu obserwacji z wielu instrumentów naukowych i naniesieniu ich na wspólną siatkę geograficzną projekt umożliwia badanie rozmieszczenia przestrzennego i zmienności sezonowej zjawisk atmosferycznych na Marsie.'
     ]
   } as TL
 };
@@ -174,6 +172,10 @@ export const LAYERS: {
   sources: T;
   status: T;
   more: T;
+  /** Which data-status badges apply (the others are shown as not applicable). */
+  badges: Quality[];
+  /** Shown as a prominent warning on the card. */
+  notCloud?: boolean;
 }[] = [
   {
     id: 'h2o',
@@ -186,6 +188,7 @@ export const LAYERS: {
       en: 'Optical depth at 320 nm (MARCI), infrared column opacity (MCS), or a relative UV brightness index (EXI, IUVS and the merged datasets).',
       pl: 'Grubość optyczna przy 320 nm (MARCI), grubość optyczna kolumny w podczerwieni (MCS) albo względny wskaźnik jasności UV (EXI, IUVS i zbiory łączone).'
     },
+    badges: ['derived', 'estimated'],
     sources: { en: 'MARCI · EXI · IUVS · MCS', pl: 'MARCI · EXI · IUVS · MCS' },
     status: {
       en: 'Derived from observations on the day shown; values filled by a gap mode are estimates and drawn fainter or stippled.',
@@ -207,6 +210,8 @@ export const LAYERS: {
       en: 'A dimensionless index of favourable conditions from MCS temperature profiles: (3 K − coldest margin above the CO₂ frost point) / 6 K, clipped to 0–1. The frost point follows James et al. (1992).',
       pl: 'Bezwymiarowy wskaźnik sprzyjających warunków z profili temperatury MCS: (3 K − najmniejszy zapas nad punktem szronu CO₂) / 6 K, obcięty do 0–1. Punkt szronu według James i in. (1992).'
     },
+    badges: ['derived', 'estimated'],
+    notCloud: true,
     sources: { en: 'MCS (also in the merged EXI + MCS dataset)', pl: 'MCS (także w zbiorze łączonym EXI + MCS)' },
     status: {
       en: 'Favourable formation conditions, not detected clouds: MCS published no CO₂-ice retrievals for this period.',
@@ -228,6 +233,7 @@ export const LAYERS: {
       en: 'Infrared dust column opacity from daytime MCS profiles (dimensionless).',
       pl: 'Grubość optyczna kolumny pyłu w podczerwieni z dziennych profili MCS (bezwymiarowa).'
     },
+    badges: ['derived', 'estimated'],
     sources: { en: 'MCS (also in the merged EXI + MCS dataset)', pl: 'MCS (także w zbiorze łączonym EXI + MCS)' },
     status: {
       en: 'Derived from the day’s observations along the orbit tracks; between tracks it is unknown unless a gap mode fills it.',

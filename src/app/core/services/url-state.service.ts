@@ -34,6 +34,9 @@ export class UrlStateService {
       p.set('b', this.state.basemap());
       const cmp = this.state.compareId();
       if (cmp) p.set('x', cmp);
+      const pin = this.state.comparePin();
+      const pinned = pin === null ? null : this.state.dateAt(pin);
+      if (pinned) p.set('p', pinned.slice(0, 10));
       const hash = `#${p.toString()}`;
       clearTimeout(this.writeTimer);
       this.writeTimer = window.setTimeout(() => {
@@ -43,7 +46,7 @@ export class UrlStateService {
   }
 
   /** Apply the hash's settings now; returns the dataset id and date (YYYY-MM-DD) to open, if any. */
-  restore(): { dataset: string | null; date: string | null; compare: string | null } {
+  restore(): { dataset: string | null; date: string | null; compare: string | null; pin: string | null } {
     const p = new URLSearchParams(location.hash.replace(/^#/, ''));
     const pick = <T extends string>(key: string, allowed: readonly T[]): T | null => {
       const v = p.get(key) as T | null;
@@ -63,7 +66,9 @@ export class UrlStateService {
     if (base) this.state.basemap.set(base);
     if ((WINDOWS as readonly number[]).includes(win)) this.state.windowDays.set(win);
     const date = p.get('t');
-    return { dataset: p.get('d'), date: date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null, compare: p.get('x') };
+    const pin = p.get('p');
+    const isDate = (v: string | null): v is string => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v);
+    return { dataset: p.get('d'), date: isDate(date) ? date : null, compare: p.get('x'), pin: isDate(pin) ? pin : null };
   }
 
   /** Start mirroring state into the hash (debounced, replaceState so history is not flooded). */

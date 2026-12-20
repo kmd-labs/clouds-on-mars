@@ -1,6 +1,23 @@
-import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import { LucideAngularModule, Pause, Play, ChevronLeft, ChevronRight, BookOpen, Database, SlidersHorizontal, Info, Loader, Columns2, RotateCcw, ChevronDown } from 'lucide-angular';
+import {
+  LucideAngularModule,
+  Pause,
+  Play,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  ChevronUp,
+  ChevronDown,
+  BookOpen,
+  Database,
+  SlidersHorizontal,
+  Info,
+  Loader,
+  Columns2,
+  RotateCcw,
+  RefreshCw
+} from 'lucide-angular';
 import {
   ButtonComponent,
   DropdownComponent,
@@ -14,9 +31,10 @@ import {
 } from '@kmd/design-system';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { CloudsDataService } from '../../core/services/clouds-data.service';
-import { BASEMAPS, Basemap, CloudStyle, Layers, MarsStateService, SPEEDS, STYLES, WINDOWS } from '../../core/services/mars-state.service';
+import { BASEMAPS, Basemap, COMPARE_DATE, CloudStyle, DEFAULT_START, Layers, MarsStateService, SPEEDS, STYLES, UiMode, WINDOWS } from '../../core/services/mars-state.service';
 import { isAphelionCloudSeason, northernSeason } from '../../core/utils/mars-season';
 import { CLIMATOLOGY_MODES, GapMode } from '../../core/utils/compose';
+import { RegionId } from '../../core/constants/regions';
 import { Species } from '../../core/models/clouds.model';
 import { DualTimelineComponent, DualTimelineLabels } from '../dual-timeline/dual-timeline.component';
 import { SourcesBrowserComponent } from '../sources-browser/sources-browser.component';
@@ -26,7 +44,7 @@ type DockTab = 'datasets' | 'layers' | 'visual' | 'time';
 @Component({
   selector: 'app-dock',
   standalone: true,
-  imports: [LucideAngularModule, ButtonComponent, DropdownComponent, SwitcherComponent, ToggleComponent, TooltipDirective, DualTimelineComponent, NgTemplateOutlet],
+  imports: [LucideAngularModule, ButtonComponent, DropdownComponent, SwitcherComponent, ToggleComponent, TooltipDirective, DualTimelineComponent],
   templateUrl: './dock.component.html',
   styleUrl: './dock.component.scss'
 })
@@ -37,25 +55,37 @@ export class DockComponent {
   readonly bp = inject(BreakpointService);
   private readonly popup = inject(PopupService);
 
-  readonly icons = { Pause, Play, ChevronLeft, ChevronRight, BookOpen, Database, SlidersHorizontal, Info, Loader, Columns2, RotateCcw, ChevronDown };
+  readonly icons = {
+    Pause,
+    Play,
+    ChevronLeft,
+    ChevronRight,
+    ChevronsLeft,
+    ChevronsRight,
+    ChevronUp,
+    ChevronDown,
+    BookOpen,
+    Database,
+    SlidersHorizontal,
+    Info,
+    Loader,
+    Columns2,
+    RotateCcw,
+    RefreshCw
+  };
 
-  /** Split-screen comparison: any other dataset, or off. */
-  readonly compareOptions = computed<DropdownOption<string>[]>(() => {
-    const t = this.i18n.t();
-    const current = this.state.datasetId();
+  // ---- Basic / Advanced
+
+  readonly advanced = computed(() => this.state.uiMode() === 'advanced');
+  readonly uiOptions = computed<SwitcherOption<UiMode>[]>(() => {
+    const p = this.i18n.t().panel;
     return [
-      { value: '', label: t.compareNone },
-      ...(this.data.index()?.datasets ?? [])
-        .filter(d => d.id !== current)
-        .map(d => ({ value: d.id, label: t.datasetShort[d.id] ?? d.title, description: t.datasetDesc[d.id] }))
+      { value: 'basic', label: p.uiBasic, tooltip: p.uiHint },
+      { value: 'advanced', label: p.uiAdvanced, tooltip: p.uiHint }
     ];
   });
 
-  setCompare(id: string): void {
-    void this.state.selectCompare(id || null);
-  }
-
-  /** Settings are grouped in four titled tabs so the dock stays compact. */
+  /** Advanced: settings are grouped in four titled tabs so the dock stays compact. */
   readonly tab = signal<DockTab>('layers');
   readonly tabOptions = computed<SwitcherOption<DockTab>[]>(() => {
     const p = this.i18n.t().panel;
@@ -63,8 +93,27 @@ export class DockComponent {
   });
   readonly groupTitle = computed(() => this.i18n.t().panel.groups[this.tab()]);
 
-  /** "Advanced" disclosure: comparison, window length and playback speed. */
-  readonly advancedOpen = signal(false);
+  /** Split-screen comparison: another dataset, another date of this dataset, or off. */
+  readonly compareOptions = computed<DropdownOption<string>[]>(() => {
+    const t = this.i18n.t();
+    const current = this.state.datasetId();
+    return [
+      { value: '', label: t.compareNone },
+      { value: COMPARE_DATE, label: t.compareDate, description: t.compareDateHint },
+      ...(this.data.index()?.datasets ?? [])
+        .filter(d => d.id !== current)
+        .map(d => ({ value: d.id, label: t.datasetShort[d.id] ?? d.title, description: t.datasetDesc[d.id] }))
+    ];
+  });
+  readonly compareValue = computed(() => (this.state.comparePin() !== null ? COMPARE_DATE : (this.state.compareId() ?? '')));
+
+  setCompare(id: string): void {
+    if (id === COMPARE_DATE) this.state.pinDate();
+    else {
+      this.state.comparePin.set(null);
+      void this.state.selectCompare(id || null);
+    }
+  }
 
   readonly datasetOptions = computed<DropdownOption<string>[]>(() => {
     const t = this.i18n.t();
@@ -75,35 +124,56 @@ export class DockComponent {
     if (id) void this.state.selectDataset(id);
   }
 
-  /** Focus presets on the globe (latitude, east longitude, camera altitude). */
-  readonly focusPresets: { key: 'tharsis' | 'north' | 'south'; lat: number; lon: number; altitude: number }[] = [
-    { key: 'tharsis', lat: 1, lon: -112, altitude: 3.2 },
-    { key: 'north', lat: 80, lon: 0, altitude: 2.6 },
-    { key: 'south', lat: -80, lon: 0, altitude: 2.6 }
+  /** Focus presets: they open the matching regional map (Tharsis and the two polar regions). */
+  readonly focusPresets: { key: 'tharsis' | 'north' | 'south'; region: RegionId }[] = [
+    { key: 'tharsis', region: 'tharsis' },
+    { key: 'north', region: 'north-polar' },
+    { key: 'south', region: 'south-polar' }
   ];
 
-  focus(p: { lat: number; lon: number; altitude: number }): void {
-    if (this.state.view() !== 'globe') {
-      this.state.view.set('globe');
-      // let the globe leave the map view first, it ignores fly requests while a map is shown
-      setTimeout(() => this.state.flyTo(p.lat, p.lon, p.altitude), 80);
-    } else this.state.flyTo(p.lat, p.lon, p.altitude);
+  openRegion(id: RegionId): void {
+    this.state.view.set(id);
   }
 
-  /** The selected day is still being loaded or composed. */
-  readonly loadingDay = computed(() => this.data.status() === 'ready' && this.state.shownIndex() !== this.state.frameIndex());
+  // ---- load states
 
-  readonly legendKeysText = computed(() => {
-    const t = this.i18n.t();
-    return [t.legendNoData, t.legendFilled, t.legendModel, t.legendCap, `${t.legendCapGrow} / ${t.legendCapShrink}`].join(' · ');
-  });
-  /** On phones the dock starts collapsed to date + timeline; the options open on demand. */
+  /** The selected day is still being loaded or composed. */
+  readonly loadingDay = computed(() => this.data.status() === 'ready' && this.state.shownIndex() !== this.state.frameIndex() && this.state.dayError() !== this.state.frameIndex());
+  /** The selected day's data could not be downloaded. */
+  readonly dayFailed = computed(() => this.data.status() === 'ready' && this.state.dayError() === this.state.frameIndex());
+
+  async retry(): Promise<void> {
+    if (!this.data.index()) {
+      await this.data.init();
+      const idx = this.data.index();
+      if (!idx) return;
+      const id = idx.datasets.some(d => d.id === DEFAULT_START.dataset) ? DEFAULT_START.dataset : idx.default;
+      await this.state.selectDataset(id, id === DEFAULT_START.dataset ? DEFAULT_START.date : null);
+    } else {
+      const id = this.state.datasetId() ?? this.data.index()!.default;
+      if (this.state.datasetId()) await this.data.select(id);
+      else await this.state.selectDataset(id);
+    }
+  }
+
+  retryDay(): void {
+    this.state.dayError.set(null);
+    this.state.reloadNonce.update(n => n + 1);
+  }
+
+  // ---- mobile bottom sheet
+
+  /** On phones the dock is a bottom sheet: collapsed it keeps dates, timeline, play and a compact legend. */
   private readonly optionsOpen = signal(false);
   readonly showOptions = computed(() => !this.bp.mobile() || this.optionsOpen());
 
   toggleOptions(): void {
     this.optionsOpen.update(v => !v);
   }
+
+  /** Coverage cell counts: open on wide screens, collapsed to the bar on narrow ones. */
+  readonly covOpen = signal(!this.bp.tablet());
+
   readonly layerKeys: (keyof Layers)[] = ['clouds', 'caps', 'regions', 'rovers', 'landers'];
 
   readonly speedOptions = computed<SwitcherOption<number>[]>(() =>
@@ -155,6 +225,11 @@ export class DockComponent {
     return style === 'natural' ? `dock__ramp--natural-${this.state.species()}` : `dock__ramp--${style}`;
   });
 
+  readonly legendKeysText = computed(() => {
+    const t = this.i18n.t();
+    return [t.legendNoData, t.legendFilled, t.legendModel, t.legendCap, `${t.legendCapGrow} / ${t.legendCapShrink}`].join(' · ');
+  });
+
   readonly timelineLabels = computed<DualTimelineLabels>(() => {
     const t = this.i18n.t();
     return { lang: t.htmlLang, marsYear: t.marsYearShort, seasons: t.seasons, northernShort: t.northernShort, ariaLabel: t.timelineLabel, gapLabel: t.panel.gapLabel };
@@ -174,14 +249,39 @@ export class DockComponent {
       : null;
     return {
       earth,
-      mars: `${t.marsYear} ${f.my} · Ls ${f.ls.toFixed(1)}° · ${t.northernPrefix} ${t.seasons[northernSeason(f.ls)]}`,
+      // "MY 38 · Ls 245° · northern autumn"
+      mars: `${t.marsYearShort} ${f.my} · Ls ${Math.round(f.ls) % 360}° · ${t.northernPrefix.toLocaleLowerCase(t.htmlLang)} ${t.seasons[northernSeason(f.ls)]}`,
       aphelion: isAphelionCloudSeason(f.ls),
-      coverage: `${Math.round(f.coverage * 100)}%`,
-      coveragePct: Math.round(f.coverage * 100),
-      mean: f.mean === null ? "—" : f.mean.toFixed(f.mean < 0.1 ? 3 : 2),
+      mean: f.mean === null ? '—' : f.mean.toFixed(f.mean < 0.1 ? 3 : 2),
       mixShares
     };
   });
+
+  /** Coverage of the composed day: observed / estimated / missing cells with counts and shares. */
+  readonly cov = computed(() => {
+    const c = this.state.coverage();
+    const t = this.i18n.t();
+    if (!c || this.state.shownIndex() !== this.state.frameIndex()) return null;
+    const nf = new Intl.NumberFormat(t.htmlLang);
+    const pf = new Intl.NumberFormat(t.htmlLang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const row = (key: 'observed' | 'estimated' | 'missing', label: string) => {
+      const n = c[key];
+      const pct = (n / c.total) * 100;
+      return { key, label, count: nf.format(n), pct, pctText: `${pf.format(pct)}%`, text: t.panel.covOfTotal.replace('{pct}', pf.format(pct)).replace('{n}', nf.format(c.total)) };
+    };
+    return {
+      observedPct: `${pf.format((c.observed / c.total) * 100)}%`,
+      total: nf.format(c.total),
+      rows: [row('observed', t.panel.covObserved), row('estimated', t.panel.covEstimated), row('missing', t.panel.covMissing)],
+      /** Screen-reader summary of the segmented bar. */
+      summary: [row('observed', t.panel.covObserved), row('estimated', t.panel.covEstimated), row('missing', t.panel.covMissing)]
+        .map(r => `${r.label} ${r.count} ${t.panel.covCells} (${r.pctText})`)
+        .join(', ')
+    };
+  });
+
+  readonly prevObsOk = computed(() => this.state.hasObservation(-1));
+  readonly nextObsOk = computed(() => this.state.hasObservation(1));
 
   /** Instruments behind the current layer (dust and CO₂ always come from MCS). */
   private sourceNames(): string {
@@ -200,6 +300,17 @@ export class DockComponent {
     return [t.speciesNames[this.state.species()], t.datasetShort[id] ?? meta.title, this.sourceNames()].join(' · ');
   });
 
+  /** Calendar days without observations that the last step or playback tick passed over. */
+  readonly gapNote = computed(() => {
+    const g = this.state.gapNotice();
+    const t = this.i18n.t();
+    if (!g) return null;
+    const fmt = new Intl.DateTimeFormat(t.htmlLang, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    const from = fmt.format(new Date(g.from));
+    const to = fmt.format(new Date(g.to));
+    return (from === to ? t.panel.noObsDay : t.panel.noObsRange).replace('{from}', from).replace('{to}', to);
+  });
+
   /** Inline notice when the layer has nothing to show for this day (never a silent blank). */
   readonly emptyNotice = computed(() => {
     const t = this.i18n.t();
@@ -212,22 +323,24 @@ export class DockComponent {
     return null;
   });
 
-  /** Legend for the selected species and dataset encoding (no invented units). */
+  /** Legend for the selected species and dataset encoding: meaning, unit (never a physical unit for an index), range. */
   readonly legend = computed(() => {
     const meta = this.data.meta();
     const sp = this.state.species();
     const t = this.i18n.t();
     if (!meta) return null;
     const e = meta.encoding;
-    const unit = sp === 'dust' ? e.dustUnit : sp === 'co2' ? e.co2Unit : e.unit;
     const max = sp === 'dust' ? e.dustDisplayMax : sp === 'co2' ? e.co2DisplayMax : e.displayMax;
     const v = t.panel.variables;
-    const name = sp === 'co2' ? v.co2 : sp === 'dust' ? v.dust : e.kind === 'tau' ? v.h2o.tau : e.kind === 'tau-ir' ? v.h2o.tauIr : v.h2o.index;
+    const kind = sp === 'co2' ? 'co2' : sp === 'dust' ? 'dust' : e.kind === 'tau' ? 'tau' : e.kind === 'tau-ir' ? 'tauIr' : 'index';
+    const name = kind === 'co2' ? v.co2 : kind === 'dust' ? v.dust : kind === 'tau' ? v.h2o.tau : kind === 'tauIr' ? v.h2o.tauIr : v.h2o.index;
+    const maxText = max === undefined ? '' : max < 0.1 ? max.toFixed(3) : max.toFixed(max < 1 ? 2 : 0);
     return {
       name,
-      unit: unit ?? '',
-      unitLine: [unit, t.panel.dimensionless].filter(Boolean).join(' · '),
-      max: max === undefined ? '' : max < 0.1 ? max.toFixed(3) : max.toFixed(max < 1 ? 2 : 0),
+      interp: t.panel.legendInterp[kind],
+      unitLine: t.panel.legendUnit[kind],
+      max: maxText,
+      range: maxText ? `0–${maxText}` : '',
       source: this.sourceNames(),
       raw: this.state.gapMode() === 'raw',
       derived: sp === 'co2'

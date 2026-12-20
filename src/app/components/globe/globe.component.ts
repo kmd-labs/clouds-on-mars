@@ -31,7 +31,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { LANDERS } from '../../core/constants/landers';
 import { FLAGS, OBJECT_FLAGS } from '../../core/constants/flags';
 import { DatasetMeta, Frame } from '../../core/models/clouds.model';
-import { CLIMATOLOGY_MODES, compose } from '../../core/utils/compose';
+import { CLIMATOLOGY_MODES, boxCoverage, compose } from '../../core/utils/compose';
 import { BASEMAPS, STYLES } from '../../core/services/mars-state.service';
 
 interface Marker {
@@ -122,16 +122,35 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   private readonly onResize = () => this.handleResize();
 
   // ---- split-screen comparison (template)
-  readonly compareOn = computed(() => !!this.data.compareMeta());
+  readonly compareOn = computed(() => !!this.data.compareMeta() || this.state.comparePin() !== null);
+  /** Pinned-day comparison (same dataset on both sides) rather than another dataset. */
+  readonly pinMode = computed(() => this.state.comparePin() !== null);
   readonly splitPct = computed(() => this.state.split() * 100);
+  /** "5 Jul 2021 · Ls 120.4°" for a frame of the current dataset. */
+  private dayLabel(index: number | null): string {
+    const f = index === null ? null : this.data.frames()[index];
+    if (!f) return '';
+    const date = new Intl.DateTimeFormat(this.i18n.t().htmlLang, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(f.date));
+    return `${date} · Ls ${f.ls.toFixed(0)}°`;
+  }
   readonly leftName = computed(() => {
+    if (this.pinMode()) return this.dayLabel(this.state.frameIndex());
     const id = this.state.datasetId();
     return id ? (this.i18n.t().datasetShort[id] ?? id) : '';
   });
   readonly rightName = computed(() => {
+    if (this.pinMode()) return `${this.i18n.t().comparePinned} ${this.dayLabel(this.state.comparePin())}`;
     const id = this.data.compareMeta()?.id;
     return id ? (this.i18n.t().datasetShort[id] ?? id) : '';
   });
+  readonly pinPrevOk = computed(() => (this.state.comparePin() ?? 0) > 0);
+  readonly pinNextOk = computed(() => (this.state.comparePin() ?? 0) < this.state.frameCount() - 1);
+  readonly pinLabels = computed(() => ({ prev: this.i18n.t().comparePinPrev, next: this.i18n.t().comparePinNext }));
+
+  stepPin(delta: number, e: Event): void {
+    this.state.stepPin(delta);
+    e.stopPropagation();
+  }
 
   /** Drag the divider (pointer capture keeps it smooth outside the handle). */
   startSplitDrag(e: PointerEvent): void {
@@ -174,6 +193,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       this.state.gapMode();
       this.state.windowDays();
       this.state.species();
+      this.state.reloadNonce();
       this.data.meta();
       if (this.data.status() === 'ready' && this.renderer) void this.showFrame(i);
     });
@@ -216,7 +236,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       this.state.species();
       this.data.meta();
       const cmp = this.data.compareMeta();
-      if (this.renderer) void this.showCompare(i, cmp);
+      const pin = this.state.comparePin();
+      if (this.renderer) void this.showCompare(i, cmp, pin);
     });
 
     effect(() => {
@@ -343,7 +364,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       const lat = 90 - Math.acos(THREE.MathUtils.clamp(hit.y / this.R, -1, 1)) / DEG;
       let lon = Math.atan2(hit.z, -hit.x) / DEG - 180;
       lon = ((lon + 540) % 360) - 180;
-      return REGIONS.find(g => lon >= g.box[0] && lon <= g.box[1] && lat >= g.box[2] && lat <= g.box[3]) ?? null;
+      return REGIONS.find(g => !g.noGlobeBox && lon >= g.box[0] && lon <= g.box[1] && lat >= g.box[2] && lat <= g.box[3]) ?? null;
     };
     canvas.addEventListener('pointerdown', e => (down = { x: e.clientX, y: e.clientY }));
     canvas.addEventListener('pointerup', e => {
@@ -766,6 +787,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       if (CLIMATOLOGY_MODES.includes(mode) && species === 'h2o' && frames.length) clim = await this.data.climatology(meta.frames[index].ls);
     } catch (e) {
       console.warn('Could not load frame', index, e);
+      if (seq === this.requestSeq) this.ngZone.run(() => this.state.dayError.set(index));
       return;
     }
     // A newer request (another day, mode or dataset) superseded this one while chunks downloaded
@@ -778,7 +800,10 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     const capOut = this.capA!;
     this.capA = this.capB;
     this.capB = capOut;
-    compose({ meta, species, mode, windowDays, frames, clim }, out.image.data as Uint8Array, capOut.image.data as Uint8Array);
+    const counts = compose({ meta, species, mode, windowDays, frames, clim }, out.image.data as Uint8Array, capOut.image.data as Uint8Array);
+    // Observed cells inside each regional box (raw plane of today, no gap filling), only 4 small boxes
+    const regionCov: Record<string, { observed: number; total: number }> = {};
+    for (const r of REGIONS) regionCov[r.id] = boxCoverage(meta, species, frames[0], r.box);
     out.needsUpdate = true;
     capOut.needsUpdate = true;
     // After a dataset switch, show the new data at once rather than crossfading from the old one
@@ -802,19 +827,26 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       this.cloudMat.uniforms['uFade'].value = this.fade;
     }
     if (this.marsMat) this.marsMat.uniforms['uFade'].value = this.fade;
-    this.ngZone.run(() => this.state.shownIndex.set(index));
+    this.ngZone.run(() => {
+      this.state.coverage.set(counts);
+      this.state.regionCoverage.set(regionCov);
+      this.state.dayError.set(null);
+      this.state.shownIndex.set(index);
+    });
   }
 
   /** Compose the comparison dataset's matching day into compTex (no crossfade). */
-  private async showCompare(index: number, cmp: DatasetMeta | null): Promise<void> {
+  private async showCompare(index: number, other: DatasetMeta | null, pin: number | null): Promise<void> {
     const seq = ++this.compareSeq;
     if (!this.cloudMat) return;
-    if (!cmp) {
+    // Pinned day: the right side is another day of the same dataset (frameOf(meta, pin)), not another dataset
+    const cmp = pin !== null ? this.data.meta() : other;
+    if (!cmp || (pin !== null && !cmp.frames[pin])) {
       this.cloudMat.uniforms['uCompare'].value = 0;
       return;
     }
     const date = this.data.meta()?.frames[index]?.date;
-    const ci = date ? this.data.indexForDate(cmp, date) : -1;
+    const ci = pin !== null ? pin : date ? this.data.indexForDate(cmp, date) : -1;
     const out = this.compTex!;
     const px = out.image.data as Uint8Array;
     if (ci < 0) {
@@ -894,6 +926,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     // Regional views: clicking the label opens that region's flat map
     const lang = this.i18n.lang() === 'pl' ? 'pl' : 'en';
     for (const r of REGIONS) {
+      if (r.noGlobeBox) continue;
       const [lo0, lo1, la0, la1] = r.box;
       this.addMarker('region', r.name, `${r.name} · ${r.highlight[lang]} — ${t.regionOpen}`, la1, (lo0 + lo1) / 2, !layers.regions, () =>
         this.ngZone.run(() => this.state.view.set(r.id))
@@ -906,6 +939,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     const mat = new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.12, gapSize: 0.08, transparent: true, opacity: 0.85 });
     this.disposables.push(mat);
     for (const r of REGIONS) {
+      if (r.noGlobeBox) continue;
       const [lo0, lo1, la0, la1] = r.box;
       const pts: THREE.Vector3[] = [];
       const n = 24;
@@ -1303,8 +1337,10 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     const mobile = isAtMost('mobile');
     const bottom = mobile || this.state.entry() !== null ? 0 : this.state.stageInsetBottom();
     const top = 64;
-    const shiftY = bottom ? Math.max(Math.round(h * 0.09), Math.round((bottom - top) / 2)) : Math.round(h * (mobile ? 0.14 : 0.09));
-    this.camera.zoom = bottom ? Math.min(1, Math.max(0.62, (h - bottom - top) / (h * 0.78))) : 1;
+    const shiftY = bottom ? Math.max(Math.round(h * 0.09), Math.round((bottom - top) / 2)) : Math.round(h * (mobile ? 0.14 : inset ? 0.04 : 0.09));
+    // Beside the landing text the planet must also fit the width left of the inset (~0.9 h across at zoom 1)
+    const sideFit = inset ? Math.min(1, Math.max(0.5, (w - inset) / (h * 0.9))) : 1;
+    this.camera.zoom = bottom ? Math.min(1, Math.max(0.62, (h - bottom - top) / (h * 0.78))) : sideFit;
     this.camera.setViewOffset(w, h, Math.round(-inset / 2), shiftY, w, h);
     this.camera.updateProjectionMatrix();
   }

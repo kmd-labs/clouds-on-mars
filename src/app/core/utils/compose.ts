@@ -44,7 +44,7 @@ function field(meta: DatasetMeta, species: Species): { pick: (f: Frame) => Uint8
  * out:    R = x * X_SCALE (x = value / display max), G = valid, A = quality (255 = observed that day).
  * capOut: R = polar cap fraction (0..255), G = edge change over 10 days (128 = none, + growing).
  */
-export function compose(inp: ComposeInput, out: Uint8Array, capOut: Uint8Array): void {
+export function compose(inp: ComposeInput, out: Uint8Array, capOut: Uint8Array): ComposeCounts {
   const { meta, mode, frames } = inp;
   const { width: W, height: H } = meta.grid;
   const n = W * H;
@@ -76,9 +76,15 @@ export function compose(inp: ComposeInput, out: Uint8Array, capOut: Uint8Array):
     }
   }
 
+  let observed = 0;
+  let estimated = 0;
   for (let i = 0; i < n; i++) {
     const o = i * 4;
     const valid = !Number.isNaN(x[i]);
+    if (valid) {
+      if (q[i] === Q_OBSERVED) observed++;
+      else estimated++;
+    }
     out[o] = valid ? Math.min(255, Math.round(x[i] * X_SCALE)) : 0;
     out[o + 1] = valid ? 255 : 0;
     out[o + 2] = 0;
@@ -87,6 +93,38 @@ export function compose(inp: ComposeInput, out: Uint8Array, capOut: Uint8Array):
     capOut[o + 1] = today.capd ? today.capd[i] : 128;
     capOut[o + 3] = 255;
   }
+  return { observed, estimated, missing: n - observed - estimated, total: n };
+}
+
+/** Cells observed that day, filled by the gap mode (estimates) and still empty. */
+export interface ComposeCounts {
+  observed: number;
+  estimated: number;
+  missing: number;
+  total: number;
+}
+
+/**
+ * Observed cells of the species' raw plane (value !== noData) inside a lon/lat box
+ * [lonMin, lonMax, latMin, latMax] (east longitude -180..180); box wrapping is not needed here.
+ */
+export function boxCoverage(meta: DatasetMeta, species: Species, frame: Frame, box: [number, number, number, number]): { observed: number; total: number } {
+  const { width: W, height: H, step, lon0, lat0 } = meta.grid;
+  const plane = field(meta, species).pick(frame);
+  const noData = meta.encoding.noData;
+  const c0 = Math.max(0, Math.ceil((box[0] - lon0) / step));
+  const c1 = Math.min(W - 1, Math.floor((box[1] - lon0) / step));
+  const r0 = Math.max(0, Math.ceil((lat0 - box[3]) / step));
+  const r1 = Math.min(H - 1, Math.floor((lat0 - box[2]) / step));
+  let observed = 0;
+  let total = 0;
+  for (let r = r0; r <= r1; r++) {
+    for (let c = c0; c <= c1; c++) {
+      total++;
+      if (plane && plane[r * W + c] !== noData) observed++;
+    }
+  }
+  return { observed, total };
 }
 
 /** Option A: newest earlier observation within the window, quality falling with age. */

@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { CloudsDataService } from './clouds-data.service';
-import { GapMode } from '../utils/compose';
+import { ComposeCounts, GapMode } from '../utils/compose';
 import { Species } from '../models/clouds.model';
 import { RegionId } from '../constants/regions';
 
@@ -22,6 +22,20 @@ export interface Layers {
   rovers: boolean;
   landers: boolean;
 }
+
+/** Interface detail: Basic shows the essentials, Advanced everything. Persisted under `mars-clouds.ui`. */
+export type UiMode = 'basic' | 'advanced';
+export const UI_KEY = 'mars-clouds.ui';
+function loadUiMode(): UiMode {
+  try {
+    return localStorage.getItem(UI_KEY) === 'advanced' ? 'advanced' : 'basic';
+  } catch {
+    return 'basic';
+  }
+}
+
+/** Compare option that pins a day of the same dataset (the other options are dataset ids). */
+export const COMPARE_DATE = '__date';
 
 /** Playback speeds in days (frames) per second. */
 export const SPEEDS = [2, 6, 15] as const;
@@ -52,6 +66,19 @@ export class MarsStateService {
   readonly view = signal<View>('globe');
   /** Split-screen comparison: dataset shown right of the divider (null = off), divider position 0..1. */
   readonly compareId = signal<string | null>(null);
+  /** Split-screen comparison with a pinned day of the same dataset: its frame index (null = off). */
+  readonly comparePin = signal<number | null>(null);
+  readonly uiMode = signal<UiMode>(loadUiMode());
+  /** Frame whose chunk could not be downloaded (null = none); cleared by the next successful day. */
+  readonly dayError = signal<number | null>(null);
+  /** Bumped to make the globe load the selected day again after a failed download. */
+  readonly reloadNonce = signal(0);
+  /** Per-day cell counts of the composed map (set by the globe once the day is on screen). */
+  readonly coverage = signal<ComposeCounts | null>(null);
+  /** Observed cells inside each regional box for the shown day (raw plane of the shown species). */
+  readonly regionCoverage = signal<Record<string, { observed: number; total: number }>>({});
+  /** Calendar days without any observation that the last step or playback tick passed over. */
+  readonly gapNotice = signal<{ from: string; to: string } | null>(null);
   /** The entry screen: the choice of look, then the story; null once the map is on screen. */
   readonly entry = signal<'look' | 'intro' | null>(null);
   /** The entry has been passed once in this visit, so it may be closed without choosing. */
@@ -95,6 +122,8 @@ export class MarsStateService {
     const keepDate = date ?? this.frame()?.date;
     this.playing.set(false);
     this.shownIndex.set(-1);
+    this.comparePin.set(null);
+    this.gapNotice.set(null);
     this.datasetId.set(id);
     await this.data.select(id);
     if (!this.availableSpecies().includes(this.species())) this.species.set('h2o');
@@ -110,6 +139,7 @@ export class MarsStateService {
 
   async selectCompare(id: string | null): Promise<void> {
     this.compareId.set(id);
+    if (id) this.comparePin.set(null);
     await this.data.selectCompare(id);
   }
 
@@ -117,16 +147,87 @@ export class MarsStateService {
     this.layers.update(l => ({ ...l, [key]: on }));
   }
 
+  /** UTC date (ISO) of a frame of the selected dataset. */
+  dateAt(index: number): string | null {
+    return this.data.frames()[index]?.date ?? null;
+  }
+
+  setUiMode(mode: UiMode): void {
+    this.uiMode.set(mode);
+    try {
+      localStorage.setItem(UI_KEY, mode);
+    } catch {}
+  }
+
+  /** Compare the current day with a pinned day of the same dataset (the pin starts at the current day). */
+  pinDate(index = this.frameIndex()): void {
+    this.compareId.set(null);
+    void this.data.selectCompare(null);
+    this.comparePin.set(Math.max(0, Math.min(this.frameCount() - 1, index)));
+  }
+
+  stepPin(delta: number): void {
+    const p = this.comparePin();
+    const n = this.frameCount();
+    if (p === null || !n) return;
+    this.comparePin.set(Math.max(0, Math.min(n - 1, p + delta)));
+  }
+
   setFrame(i: number): void {
     const n = this.frameCount();
     if (!n) return;
-    this.frameIndex.set(Math.max(0, Math.min(n - 1, Math.round(i))));
+    this.goto(Math.max(0, Math.min(n - 1, Math.round(i))));
   }
 
   step(delta: number): void {
     const n = this.frameCount();
     if (!n) return;
-    this.frameIndex.set((this.frameIndex() + delta + n) % n);
+    this.goto((this.frameIndex() + delta + n) % n);
+  }
+
+  /** Nearest frame before (-1) or after (+1) the current one with observations; false when there is none. */
+  jumpToObservation(dir: -1 | 1): boolean {
+    const frames = this.data.frames();
+    for (let i = this.frameIndex() + dir; i >= 0 && i < frames.length; i += dir) {
+      if (frames[i].coverage > 0) {
+        this.goto(i);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** Is there a frame with coverage > 0 in that direction? */
+  hasObservation(dir: -1 | 1): boolean {
+    const frames = this.data.frames();
+    for (let i = this.frameIndex() + dir; i >= 0 && i < frames.length; i += dir) if (frames[i].coverage > 0) return true;
+    return false;
+  }
+
+  /**
+   * Move to a frame and note the calendar days without observations that were passed over (frames are
+   * only written for days with data, so a hole between two neighbours is a run of unobserved days).
+   */
+  private goto(next: number): void {
+    const prev = this.frameIndex();
+    const frames = this.data.frames();
+    let notice: { from: string; to: string } | null = null;
+    if (next !== prev && Math.abs(next - prev) <= 7 && frames[prev] && frames[next]) {
+      const lo = Math.min(prev, next);
+      const hi = Math.max(prev, next);
+      const day = (d: string) => Math.floor(Date.parse(d) / 86400000);
+      for (let k = lo; k < hi; k++) {
+        const a = day(frames[k].date);
+        const b = day(frames[k + 1].date);
+        if (b - a > 1) {
+          const iso = (n: number) => new Date(n * 86400000).toISOString().slice(0, 10);
+          notice = { from: iso(a + 1), to: iso(b - 1) };
+          break;
+        }
+      }
+    }
+    this.gapNotice.set(notice);
+    this.frameIndex.set(next);
   }
 
   /**
@@ -142,7 +243,7 @@ export class MarsStateService {
     for (let k = 1; k < n; k++) {
       const i = (cur + k) % n;
       if (inRange(frames[i].ls)) {
-        this.frameIndex.set(i);
+        this.goto(i);
         return true;
       }
     }

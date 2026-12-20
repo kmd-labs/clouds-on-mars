@@ -243,3 +243,16 @@ $inset: calc(#{$thumb} / 2);
     font-weight: 600;
   }
 }
+
+// Touch: a 40 px tall grab area for the line
+.dt__track {
+  @include respond-to("mobile") {
+    height: 40px;
+  }
+}
+
+@include respond-to("mobile") {
+  .dt__coverage { top: 12px; }
+  .dt__progress { top: 19px; }
+  .dt__gap { top: 18px; }
+}
