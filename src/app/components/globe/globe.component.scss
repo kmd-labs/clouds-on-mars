@@ -68,26 +68,39 @@
     background: color("accent");
   }
 
+  // Regions: a centred heading sitting on the top edge of the dashed box, no marker dot
+  ::ng-deep .marker--region {
+    z-index: 2;
+  }
+
   ::ng-deep .marker--region .marker__dot {
-    width: 12px;
-    height: 12px;
-    margin-left: -6px;
-    border-radius: 3px;
-    transform: rotate(45deg);
-    background: #2f6fb0;
+    display: none;
   }
 
   ::ng-deep .marker--region .marker__label {
-    font-size: 12px;
+    position: absolute;
+    left: 0;
+    bottom: 5px;
+    transform: translateX(-50%);
+    padding: 2px 8px;
+    font-size: 14px;
     font-weight: 700;
+    letter-spacing: 0.02em;
     color: #fff;
-    background: rgba(47, 111, 176, 0.88);
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+    text-shadow:
+      0 1px 2px rgba(30, 18, 10, 0.75),
+      0 0 8px rgba(30, 18, 10, 0.45);
+    transition: background 0.15s ease, text-shadow 0.15s ease;
   }
 
   ::ng-deep .marker--region:hover .marker__label,
   ::ng-deep .marker--region:focus-visible .marker__label {
     color: #fff;
     background: color("accent");
+    text-shadow: none;
   }
 
   ::ng-deep .marker--lander .marker__dot {
