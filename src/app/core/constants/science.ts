@@ -14,16 +14,16 @@ export const HERO = {
   } as T,
   intro: {
     en: [
-      'Mars has a dynamic atmosphere shaped by seasonal changes, atmospheric circulation, dust activity and the formation of ice clouds.',
-      'Clouds on Mars is an interactive scientific visualization combining atmospheric observations from multiple spacecraft orbiting the Red Planet.',
-      "The project brings together data from NASA's Mars Reconnaissance Orbiter (MRO), the Emirates Mars Mission (Hope) and NASA's MAVEN mission.",
-      'By combining observations from multiple scientific instruments and mapping them onto a common geographic grid, this project enables exploration of the spatial distribution and seasonal variability of atmospheric phenomena on Mars.'
+      'Right now, hundreds of millions of kilometres away, thin clouds of ice are drifting over Mars.',
+      'Some are born at dawn over giant volcanoes more than twice as tall as Everest, and stretch for over a thousand kilometres before fading by noon. Dust storms can grow until they wrap the whole planet. And in the polar winter it gets so cold that part of the air itself freezes into frost and snow.',
+      "No one has ever stood beneath that sky. But spacecraft have been watching it for us: NASA's Mars Reconnaissance Orbiter, the Emirates Mars Mission Hope and NASA's MAVEN.",
+      'Clouds on Mars brings their observations together on one globe you can spin, so you can watch the weather of another world change, day after day and season after season.'
     ],
     pl: [
-      'Mars ma dynamiczną atmosferę, kształtowaną przez zmiany pór roku, cyrkulację atmosferyczną, aktywność pyłową i powstawanie chmur lodowych.',
-      'Clouds on Mars to interaktywna wizualizacja naukowa łącząca obserwacje atmosfery z wielu sond krążących wokół Czerwonej Planety.',
-      'Projekt łączy dane z sondy NASA Mars Reconnaissance Orbiter (MRO), misji Emirates Mars Mission (Hope) oraz misji NASA MAVEN.',
-      'Dzięki połączeniu obserwacji z wielu instrumentów naukowych i naniesieniu ich na wspólną siatkę geograficzną projekt umożliwia badanie rozmieszczenia przestrzennego i zmienności sezonowej zjawisk atmosferycznych na Marsie.'
+      'W tej chwili, setki milionów kilometrów stąd, nad Marsem płyną cienkie chmury z lodu.',
+      'Niektóre rodzą się o świcie nad gigantycznymi wulkanami, ponad dwa razy wyższymi od Mount Everestu, i ciągną się przez ponad tysiąc kilometrów, zanim do południa znikną. Burze pyłowe potrafią urosnąć tak, że okrywają całą planetę. A zimą nad biegunami robi się tak zimno, że zamarza część samego powietrza, w szron i śnieg.',
+      'Nikt nigdy nie stał pod tym niebem. Ale sondy patrzą na nie za nas: Mars Reconnaissance Orbiter NASA, emiracka sonda Hope i MAVEN NASA.',
+      'Chmury na Marsie zbierają ich obserwacje na jednym globie, którym możesz obracać, by patrzeć, jak dzień po dniu i pora roku po porze zmienia się pogoda innego świata.'
     ]
   } as TL
 };

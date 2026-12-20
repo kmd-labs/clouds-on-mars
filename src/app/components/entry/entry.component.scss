@@ -236,6 +236,15 @@ $max: 1120px;
     color: color("text-desc");
   }
 
+  // The opening line is the hook: larger and brighter than the rest
+  &__intro p:first-child {
+    margin-bottom: 10px;
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1.45;
+    color: color("text-bright");
+  }
+
   &__actions {
     display: flex;
     flex-wrap: wrap;
