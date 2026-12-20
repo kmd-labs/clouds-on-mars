@@ -1,0 +1,139 @@
+@use "variables" as *;
+
+:host {
+  display: block;
+  max-height: min(62dvh, 640px);
+  overflow-y: auto;
+  @include custom-scrollbar;
+}
+
+.sb__intro {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: color("text-desc");
+}
+
+.sb {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.sb__card {
+  padding: 10px 12px;
+  border: 1px solid color("line");
+  border-radius: 12px;
+  background: color("panel-inset");
+
+  &--active {
+    border-color: color("accent");
+  }
+}
+
+.sb__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.sb__name {
+  display: flex;
+  flex-direction: column;
+
+  strong {
+    font-size: 14px;
+    color: color("text-main");
+  }
+
+  span {
+    font-size: 12px;
+    color: color("text-dim");
+  }
+}
+
+.sb__status {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &--in-app { color: color("on-accent"); background: color("accent"); }
+  &--available { color: color("info"); background: color("info-soft"); }
+  &--archive { color: color("text-dim"); background: color("surface-muted-strong"); }
+  &--limited { color: color("warning-text"); background: color("warning-soft"); }
+}
+
+.sb__band {
+  margin: 4px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: color("text-main");
+}
+
+.sb__facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 3px 10px;
+  margin: 0;
+  font-size: 12px;
+
+  dt {
+    color: color("text-dim");
+  }
+
+  dd {
+    margin: 0;
+    color: color("text-desc");
+  }
+
+  a {
+    color: color("link-color");
+  }
+
+  @include respond-to("mobile") {
+    grid-template-columns: 1fr;
+
+    dd {
+      margin-bottom: 4px;
+    }
+  }
+}
+
+.sb__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.sb__show {
+  padding: 4px 10px;
+  border: 1px solid color("line-strong");
+  border-radius: 999px;
+  background: color("btn-bg");
+  color: color("text-main");
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover {
+    border-color: color("accent");
+  }
+
+  &--on {
+    border-color: color("accent");
+    color: color("accent");
+    font-weight: 600;
+  }
+}
+
+.sb__none {
+  font-size: 12px;
+  color: color("text-dim");
+  font-style: italic;
+}

@@ -1,0 +1,68 @@
+# Mars Clouds
+
+An interactive 3D globe of Martian clouds, dust and polar ice. It merges several spacecraft, shows each day
+on a dual Mars / Earth timeline, fills orbit gaps in a choice of honest ways, and marks the active rovers.
+Built for the [Cloudspotting on Mars](https://www.zooniverse.org/projects/matteocrismani/cloudspotting-on-mars-shapes)
+team with the KMD design system (Angular 21 + Three.js, static on GitHub Pages).
+
+## Run
+
+```bash
+git submodule update --init --recursive   # src/design-system is a submodule; nothing compiles without it
+npm ci
+npm start                                 # http://localhost:4200
+npm run build:gh-pages                    # production build with --base-href /clouds-on-mars/
+```
+
+## What the app shows
+
+| Control | Options |
+|---|---|
+| **View** (top right) | Globe · flat regional maps of Arsia Mons, Alba Patera, Olympus Mons, Thaumasia Highlands (card with highlight, details, best season + jump, graticule in °E, landmarks, km scale, pan/zoom, double-click to reframe) |
+| **Dataset** (top right) | Merged Hope EXI + MRO MCS (Nov–Dec 2025) · Hope EXI · MRO MCS · MAVEN IUVS (last 2 months of the mission, preview) · MRO MARCI MY36 archive |
+| **Show** | H₂O ice clouds · CO₂ ice (cloud-forming conditions) · Dust (CO₂ and dust need MCS) |
+| **Gaps** | Raw · **A** last N days (3/5/7, older = fainter) · **C** interpolation (push-pull) · **D** typical season (MY34–36 average, stippled) · **E** statistical model (seasonal average scaled per latitude by today's observations, stippled). D and E are for water ice only. |
+| **Colours** | Natural · Ice (one hue) · Viridis · Cividis (colour-vision safe) · Bands (5 classes + contours); near-zero values stay see-through |
+| **Planet** | Red · Grey · Contrast · Topography (MOLA elevation re-tinted: slate lowlands, sand highlands, pale summits) |
+| **Polar caps** | Always option **B**: a steady seasonal cap (MY34–36, interpolated by Ls, ±5-day smoothing, polar night = CO₂ frost) whose **edges** follow recent observations; the edge is outlined and tinted blue where it advanced, amber where it retreated over 10 days |
+| **Timeline** | Mars calendar above the line (northern seasons, Ls, Mars Year), Earth calendar below (months, days), daily coverage strip |
+| **Data sources** | Catalogue of every source checked (in app, available, archive, no cloud data), with a button to show each dataset |
+
+## Data pipeline
+
+Everything is resampled to one grid: 720 × 360, 0.5°, row 0 = north, col 0 = 180° W (`scripts/lib/grid.mjs`).
+Each fetch script writes **day planes** (Float32, cached in `scripts/.cache/planes/`); `build-datasets.mjs` turns
+them into the shipped datasets (`src/assets/data/datasets/<id>/meta.json` + `chunk-NN.bin.gz`, Uint8 planes
+`value`, `cap`, optional `dust`, `co2`).
+
+| Script | Source | Notes |
+|---|---|---|
+| `npm run fetch:clouds -- --my 34,35,36 --planes 36 --climatology` | MRO MARCI ice clouds, MSSS/SSI ([Wolff et al. 2019](https://doi.org/10.1016/j.icarus.2019.05.041)) | Daily τ ice (320 nm) + cap mask. Also builds the 72-bin (5° Ls) climatology in `src/assets/data/climatology/` used by gap modes D/E and the estimated caps. Archive ends Dec 2022. |
+| `npm run fetch:exi -- --from 2025-11-01 --to 2025-12-31` | Hope EXI L2a, F320 (EMM SDC, account in `.env`) | Each full-disk image is projected with its per-pixel LAT/LONG; cloud index = brightness ÷ cos(incidence) ÷ disk median. A relative index, not optical depth. |
+| `npm run fetch:mcs -- --from 2025-11-01 --to 2025-12-31` | MRO MCS DDR v6 (PDS Atmospheres) | Daytime H₂O ice and dust columns splatted with a 1.6° Gaussian. CO₂: MCS publishes no CO₂-ice retrievals for this period, so the field is the coldest margin to the CO₂ frost point over each temperature profile (James et al. 1992), as an index. ~20 MB per 4-hour file; the server gives ~2 MB/s. |
+| `npm run fetch:iuvs -- --from 2025-11-06 --to 2025-12-05 --orbits 2` | MAVEN IUVS L1B apoapse MUV (PDS Atmospheres) | Scan swaths projected from per-pixel corner lat/lon; index = 280–315 nm radiance ÷ fitted Minnaert surface model. ~0.16 GB per day at 2 orbits/day. Last data 5 Dec 2025. |
+| `npm run build:datasets` | — | Builds all datasets; the merged one uses EXI where it observed and MCS elsewhere, mapped onto the EXI scale by quantile matching over the period. |
+| `npm run fetch:rovers` | NASA MMGIS | Daily in CI (`update-rovers.yml`). |
+| `npm run fetch:basemap` | USGS HRSC/MOLA hillshade | Once. |
+
+### EMM SDC account
+
+The Emirates Mars Mission Science Data Center needs a free account. Put it in a git-ignored `.env`:
+
+```
+EMM_SDC_USER=...
+EMM_SDC_EMAIL=...
+EMM_SDC_PASSWORD=...
+```
+
+`scripts/lib/emm-client.mjs` logs in (AWS Cognito hosted UI → OAuth code → token), lists and downloads.
+Also available there and not used yet: EMIRS L3 grids (ice/dust/vapour on the same 0.5° grid, Sep 2023 –
+Mar 2025) and EMUS.
+
+## Caveats
+
+- **Licence:** MSSS publishes the ice-cloud maps without an explicit licence and asks for the paper to be cited.
+  Confirm redistribution with the authors before publishing. EMM data are public after registration; check
+  the EMM SDC terms for redistribution of derived maps.
+- The EXI index and the merged index are relative scales, not physical optical depths.
+- The CO₂ layer marks cloud-forming conditions, not observed CO₂ clouds.

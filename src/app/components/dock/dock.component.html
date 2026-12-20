@@ -1,0 +1,159 @@
+@let t = i18n.t();
+@let r = readout();
+@let lg = legend();
+
+<div class="dock glass-panel">
+  @switch (data.status()) {
+    @case ('error') {
+      <p class="dock__status dock__status--error" role="alert">{{ t.loadError }}</p>
+    }
+    @case ('ready') {
+      <!-- Selected day on both calendars -->
+      <div class="dock__top" aria-live="polite">
+        @if (r) {
+          <div class="dock__dates">
+            <span class="dock__date dock__date--mars"><i>{{ t.mars }}</i>{{ r.mars }}</span>
+            <span class="dock__date dock__date--earth">
+              <i>{{ t.earth }}</i>{{ r.earth }}
+              @if (loadingDay()) {
+                <span class="dock__loading" role="status">
+                  <lucide-icon [img]="icons.Loader" [size]="12" aria-hidden="true"></lucide-icon>{{ t.loadingDay }}
+                </span>
+              }
+            </span>
+          </div>
+          <div class="dock__stats">
+            @if (r.aphelion) {
+              <span class="dock__badge">{{ t.aphelionSeason }}</span>
+            }
+            <span [appTooltip]="t.coverageHint">{{ t.coverage }} <b class="mono">{{ r.coverage }}</b></span>
+            @if (state.species() === 'h2o' && lg) {
+              <span [appTooltip]="lg.unit">{{ t.mean }} <b class="mono">{{ r.mean }}</b></span>
+            }
+            @if (r.mixShares) {
+              <span class="mono dock__shares">{{ r.mixShares }}</span>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Timeline: Mars calendar above the line, Earth calendar below -->
+      <div class="dock__timeline">
+        <app-button variant="ghost" size="sm" [iconOnly]="true" [ariaLabel]="t.prevDay" [appTooltip]="t.prevDay" (btnClick)="state.step(-1)">
+          <lucide-icon [img]="icons.ChevronLeft" [size]="16" aria-hidden="true"></lucide-icon>
+        </app-button>
+        <app-dual-timeline
+          class="dock__slider"
+          [frames]="data.frames()"
+          [index]="state.frameIndex()"
+          [labels]="timelineLabels()"
+          (indexChange)="state.setFrame($event)">
+        </app-dual-timeline>
+        <app-button variant="ghost" size="sm" [iconOnly]="true" [ariaLabel]="t.nextDay" [appTooltip]="t.nextDay" (btnClick)="state.step(1)">
+          <lucide-icon [img]="icons.ChevronRight" [size]="16" aria-hidden="true"></lucide-icon>
+        </app-button>
+        <app-button
+          variant="play"
+          [active]="state.playing()"
+          [iconOnly]="true"
+          [ariaLabel]="state.playing() ? t.pause : t.play"
+          [appTooltip]="state.playing() ? t.pause : t.play"
+          (btnClick)="state.togglePlay()">
+          <lucide-icon [img]="state.playing() ? icons.Pause : icons.Play" [size]="16" aria-hidden="true"></lucide-icon>
+        </app-button>
+      </div>
+
+      @if (bp.mobile()) {
+        <app-button class="dock__more" variant="ghost" size="sm" [active]="showOptions()" [attr.aria-expanded]="showOptions()" (btnClick)="toggleOptions()">
+          <lucide-icon [img]="icons.SlidersHorizontal" [size]="14" aria-hidden="true"></lucide-icon>
+          <span>{{ t.options }}</span>
+        </app-button>
+      }
+
+      @if (showOptions()) {
+        <!-- Settings: tabs on the left, their controls in one row; legend and actions on the right -->
+        <div class="dock__panel">
+          <div class="dock__settings">
+            <app-switcher class="dock__tabs" size="sm" variant="ghost" [options]="tabOptions()" [value]="tab()" [ariaLabel]="t.options" (valueChange)="$event && tab.set($event)">
+            </app-switcher>
+            <div class="dock__controls" role="group">
+              @switch (tab()) {
+                @case ('data') {
+                  <div class="dock__group">
+                    <span class="dock__group-label">{{ t.species }}</span>
+                    <app-switcher size="sm" [options]="speciesOptions()" [value]="state.species()" [ariaLabel]="t.species" (valueChange)="$event && state.species.set($event)">
+                    </app-switcher>
+                  </div>
+                  <div class="dock__group">
+                    <span class="dock__group-label">{{ t.gaps }}</span>
+                    <app-switcher size="sm" [options]="gapOptions()" [value]="state.gapMode()" [ariaLabel]="t.gaps" (valueChange)="$event && state.gapMode.set($event)">
+                    </app-switcher>
+                    @if (state.gapMode() === 'A') {
+                      <app-switcher size="sm" [options]="windowOptions()" [value]="state.windowDays()" [ariaLabel]="t.windowDays" (valueChange)="$event !== undefined && state.windowDays.set($event)">
+                      </app-switcher>
+                      <span class="dock__unit">{{ t.days }}</span>
+                    }
+                  </div>
+                }
+                @case ('look') {
+                  <div class="dock__group">
+                    <span class="dock__group-label">{{ t.style }}</span>
+                    <app-switcher size="sm" [options]="styleOptions()" [value]="state.style()" [ariaLabel]="t.style" (valueChange)="$event && state.style.set($event)">
+                    </app-switcher>
+                  </div>
+                  <div class="dock__group">
+                    <span class="dock__group-label">{{ t.basemap }}</span>
+                    <app-switcher size="sm" [options]="basemapOptions()" [value]="state.basemap()" [ariaLabel]="t.basemap" (valueChange)="$event && state.basemap.set($event)">
+                    </app-switcher>
+                  </div>
+                }
+                @case ('layers') {
+                  <div class="dock__layers" role="group" [attr.aria-label]="t.layers">
+                    @for (k of layerKeys; track k) {
+                      <app-toggle size="sm" [label]="layerLabel(k)" [swatchColor]="layerSwatch(k)" [checked]="state.layers()[k]" (checkedChange)="state.setLayer(k, $event)">
+                      </app-toggle>
+                    }
+                  </div>
+                }
+              }
+            </div>
+          </div>
+
+          <div class="dock__side">
+            @if (lg) {
+              <div class="dock__legend" [attr.aria-label]="lg.unit">
+                <span class="dock__legend-title">
+                  {{ lg.unit }}
+                  <span class="dock__legend-info" tabindex="0" [appTooltip]="legendKeysText()" [attr.aria-label]="t.legendKeys">
+                    <lucide-icon [img]="icons.Info" [size]="12" aria-hidden="true"></lucide-icon>
+                  </span>
+                </span>
+                <span [class]="'dock__ramp ' + rampClass()" aria-hidden="true"></span>
+                <span class="dock__ramp-labels"><span>0 · {{ t.legendThin }}</span><span>{{ t.legendThick }} · {{ lg.max }}+</span></span>
+              </div>
+            }
+            <div class="dock__actions">
+              <app-switcher size="sm" [options]="speedOptions()" [value]="state.speed()" [ariaLabel]="t.speed" (valueChange)="$event !== undefined && state.speed.set($event)">
+              </app-switcher>
+              <app-button variant="ghost" size="sm" [iconOnly]="bp.tablet()" [ariaLabel]="t.dataSources" [appTooltip]="t.dataSources" (btnClick)="openSources()">
+                <lucide-icon [img]="icons.Database" [size]="14" aria-hidden="true"></lucide-icon>
+                @if (!bp.tablet()) {
+                  <span>{{ t.dataSources }}</span>
+                }
+              </app-button>
+              <app-button variant="ghost" size="sm" [iconOnly]="bp.tablet()" [ariaLabel]="t.glossary" [appTooltip]="t.glossary" (btnClick)="openGlossary()">
+                <lucide-icon [img]="icons.BookOpen" [size]="14" aria-hidden="true"></lucide-icon>
+                @if (!bp.tablet()) {
+                  <span>{{ t.glossary }}</span>
+                }
+              </app-button>
+            </div>
+          </div>
+        </div>
+      }
+    }
+    @default {
+      <p class="dock__status">{{ t.loading }}</p>
+    }
+  }
+</div>

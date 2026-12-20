@@ -1,0 +1,200 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { LucideAngularModule, Pause, Play, ChevronLeft, ChevronRight, BookOpen, Database, SlidersHorizontal, Info, Loader } from 'lucide-angular';
+import {
+  ButtonComponent,
+  PopupService,
+  SwitcherComponent,
+  SwitcherOption,
+  ToggleComponent,
+  TooltipDirective,
+  BreakpointService
+} from '@kmd/design-system';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { CloudsDataService } from '../../core/services/clouds-data.service';
+import { BASEMAPS, Basemap, CloudStyle, Layers, MarsStateService, SPEEDS, STYLES, WINDOWS } from '../../core/services/mars-state.service';
+import { isAphelionCloudSeason, northernSeason } from '../../core/utils/mars-season';
+import { CLIMATOLOGY_MODES, GapMode } from '../../core/utils/compose';
+import { Species } from '../../core/models/clouds.model';
+import { DualTimelineComponent, DualTimelineLabels } from '../dual-timeline/dual-timeline.component';
+import { SourcesBrowserComponent } from '../sources-browser/sources-browser.component';
+
+@Component({
+  selector: 'app-dock',
+  standalone: true,
+  imports: [LucideAngularModule, ButtonComponent, SwitcherComponent, ToggleComponent, TooltipDirective, DualTimelineComponent],
+  templateUrl: './dock.component.html',
+  styleUrl: './dock.component.scss'
+})
+export class DockComponent {
+  readonly i18n = inject(I18nService);
+  readonly state = inject(MarsStateService);
+  readonly data = inject(CloudsDataService);
+  readonly bp = inject(BreakpointService);
+  private readonly popup = inject(PopupService);
+
+  readonly icons = { Pause, Play, ChevronLeft, ChevronRight, BookOpen, Database, SlidersHorizontal, Info, Loader };
+
+  /** Settings are grouped in tabs so the dock stays one row tall. */
+  readonly tab = signal<'data' | 'look' | 'layers'>('data');
+  readonly tabOptions = computed<SwitcherOption<'data' | 'look' | 'layers'>[]>(() => {
+    const t = this.i18n.t();
+    return [
+      { value: 'data', label: t.tabs.data },
+      { value: 'look', label: t.tabs.look },
+      { value: 'layers', label: t.tabs.layers }
+    ];
+  });
+
+  /** The selected day is still being loaded or composed. */
+  readonly loadingDay = computed(() => this.data.status() === 'ready' && this.state.shownIndex() !== this.state.frameIndex());
+
+  readonly legendKeysText = computed(() => {
+    const t = this.i18n.t();
+    return [t.legendNoData, t.legendFilled, t.legendModel, t.legendCap, `${t.legendCapGrow} / ${t.legendCapShrink}`].join(' · ');
+  });
+  /** On phones the dock starts collapsed to date + timeline; the options open on demand. */
+  private readonly optionsOpen = signal(false);
+  readonly showOptions = computed(() => !this.bp.mobile() || this.optionsOpen());
+
+  toggleOptions(): void {
+    this.optionsOpen.update(v => !v);
+  }
+  readonly layerKeys: (keyof Layers)[] = ['clouds', 'caps', 'regions', 'rovers', 'landers'];
+
+  readonly speedOptions = computed<SwitcherOption<number>[]>(() =>
+    SPEEDS.map(s => ({ value: s, label: `${s}×`, tooltip: `${s} ${this.i18n.t().daysPerSecond}` }))
+  );
+
+  readonly windowOptions = computed<SwitcherOption<number>[]>(() =>
+    WINDOWS.map(w => ({ value: w, label: `${w}`, tooltip: `${w} ${this.i18n.t().days}` }))
+  );
+
+  readonly speciesOptions = computed<SwitcherOption<Species>[]>(() => {
+    const t = this.i18n.t();
+    const avail = this.state.availableSpecies();
+    return (['h2o', 'co2', 'dust'] as Species[]).map(s => ({
+      value: s,
+      label: t.speciesNames[s],
+      tooltip: avail.includes(s) ? t.speciesHints[s] : `${t.speciesNames[s]}: ${t.speciesUnavailable}`,
+      disabled: !avail.includes(s)
+    }));
+  });
+
+  readonly gapOptions = computed<SwitcherOption<GapMode>[]>(() => {
+    const t = this.i18n.t();
+    const climOk = this.state.species() === 'h2o' && !!this.data.meta()?.climGain && !!this.data.climIndex();
+    return (['raw', 'A', 'C', 'D', 'E'] as GapMode[]).map(g => {
+      const needsClim = CLIMATOLOGY_MODES.includes(g);
+      return {
+        value: g,
+        label: this.bp.mobile() && g !== 'raw' ? g : t.gapNames[g],
+        tooltip: needsClim && !climOk ? `${t.gapHints[g]} (${t.gapNeedsH2o})` : t.gapHints[g],
+        disabled: needsClim && !climOk
+      };
+    });
+  });
+
+  readonly styleOptions = computed<SwitcherOption<CloudStyle>[]>(() => {
+    const t = this.i18n.t();
+    return STYLES.map(s => ({ value: s, label: t.styleNames[s], tooltip: t.styleHints[s] }));
+  });
+
+  readonly basemapOptions = computed<SwitcherOption<Basemap>[]>(() => {
+    const t = this.i18n.t();
+    return BASEMAPS.map(b => ({ value: b, label: t.basemapNames[b], tooltip: t.basemapHints[b] }));
+  });
+
+  /** CSS class for the legend ramp: the natural look depends on the species, value scales do not. */
+  readonly rampClass = computed(() => {
+    const style = this.state.style();
+    return style === 'natural' ? `dock__ramp--natural-${this.state.species()}` : `dock__ramp--${style}`;
+  });
+
+  readonly timelineLabels = computed<DualTimelineLabels>(() => {
+    const t = this.i18n.t();
+    return { lang: t.htmlLang, marsYear: t.marsYearShort, seasons: t.seasons, northernShort: t.northernShort, ariaLabel: t.timelineLabel };
+  });
+
+  /** Earth and Mars dates of the selected day, plus per-day stats. */
+  readonly readout = computed(() => {
+    const f = this.state.frame();
+    const meta = this.data.meta();
+    const t = this.i18n.t();
+    if (!f || !meta) return null;
+    const earth = new Intl.DateTimeFormat(t.htmlLang, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(f.date));
+    const mixShares =
+      f.exiShare !== undefined && f.mcsShare !== undefined
+        ? t.mixShares.replace('{exi}', `${Math.round(f.exiShare * 100)}%`).replace('{mcs}', `${Math.round(f.mcsShare * 100)}%`)
+        : null;
+    return {
+      earth,
+      mars: `${t.marsYear} ${f.my} · Ls ${f.ls.toFixed(1)}° · ${t.northernPrefix} ${t.seasons[northernSeason(f.ls)]}`,
+      aphelion: isAphelionCloudSeason(f.ls),
+      coverage: `${Math.round(f.coverage * 100)}%`,
+      mean: f.mean === null ? "—" : f.mean.toFixed(f.mean < 0.1 ? 3 : 2),
+      mixShares
+    };
+  });
+
+  /** Legend for the selected species and dataset units. */
+  readonly legend = computed(() => {
+    const meta = this.data.meta();
+    const sp = this.state.species();
+    if (!meta) return null;
+    const e = meta.encoding;
+    const unit = sp === 'dust' ? e.dustUnit : sp === 'co2' ? e.co2Unit : e.unit;
+    const max = sp === 'dust' ? e.dustDisplayMax : sp === 'co2' ? e.co2DisplayMax : e.displayMax;
+    return { unit: unit ?? '', max: max === undefined ? '' : max < 0.1 ? max.toFixed(3) : max.toFixed(max < 1 ? 2 : 0) };
+  });
+
+  layerLabel(k: keyof Layers): string {
+    const t = this.i18n.t();
+    return { clouds: t.layerClouds, caps: t.layerCaps, regions: t.layerRegions, rovers: t.layerRovers, landers: t.layerLanders }[k];
+  }
+
+  layerSwatch(k: keyof Layers): string {
+    return { clouds: '#eef2fb', caps: '#f3f5f8', regions: '#2f6fb0', rovers: '#d37400', landers: '#5b6478' }[k];
+  }
+
+  openGlossary(): void {
+    this.popup.open({
+      id: 'glossary',
+      title: computed(() => this.i18n.t().glossary),
+      description: computed(() => `${this.i18n.t().glossaryBody}\n\n${this.i18n.t().shortcuts}: ${this.i18n.t().shortcutsBody}`),
+      size: 'md',
+      actions: [{ label: computed(() => this.i18n.t().close), variant: 'default' }]
+    });
+  }
+
+  openSources(): void {
+    const t = this.i18n.t();
+    this.popup.open({
+      id: 'sources',
+      title: computed(() => this.i18n.t().dataSources),
+      component: SourcesBrowserComponent,
+      componentInputs: {
+        lang: this.i18n.lang(),
+        labels: {
+          intro: t.sourcesIntro,
+          status: t.sourceStatus,
+          coverage: t.sourceCoverage,
+          latency: t.sourceLatency,
+          method: t.sourceMethod,
+          access: t.sourceAccess,
+          show: t.sourceShow,
+          showing: t.sourceShowing,
+          website: t.sourceWebsite,
+          notInApp: t.sourceNotInApp
+        },
+        datasets: this.data.index()?.datasets ?? [],
+        activeDataset: this.state.datasetId(),
+        onSelect: (id: string) => {
+          void this.state.selectDataset(id);
+          this.popup.close();
+        }
+      },
+      size: 'lg',
+      actions: [{ label: computed(() => this.i18n.t().close), variant: 'default' }]
+    });
+  }
+}

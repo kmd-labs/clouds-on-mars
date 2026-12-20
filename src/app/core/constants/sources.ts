@@ -1,0 +1,162 @@
+/**
+ * Every Mars data source we know of for clouds, dust and ice, shown in the "Data sources" browser.
+ * `datasets` lists the app datasets built from the source (empty = not in the app yet).
+ * Texts are bilingual here (not in the i18n dictionaries) because they are catalogue content.
+ */
+export type SourceStatus = 'in-app' | 'available' | 'archive' | 'limited';
+
+export interface DataSource {
+  id: string;
+  name: string;
+  spacecraft: string;
+  agency: string;
+  /** e.g. 'UV 320 nm', 'infrared'. */
+  band: { en: string; pl: string };
+  status: SourceStatus;
+  operating: boolean;
+  /** What is publicly available, as checked in Dec 2026. */
+  coverage: { en: string; pl: string };
+  latency: { en: string; pl: string };
+  method: { en: string; pl: string };
+  access: { en: string; pl: string };
+  url: string;
+  datasets: string[];
+}
+
+export const SOURCES: DataSource[] = [
+  {
+    id: 'exi',
+    name: 'EXI',
+    spacecraft: 'Hope (Emirates Mars Mission)',
+    agency: 'UAE · MBRSC',
+    band: { en: 'UV 320 nm (+ visible)', pl: 'UV 320 nm (+ widzialne)' },
+    status: 'in-app',
+    operating: true,
+    coverage: { en: 'Full-disk images, several a day; public to Jan 2026 (app: Nov–Dec 2025)', pl: 'Zdjęcia całej tarczy, kilka dziennie; publiczne do stycznia 2026 (w aplikacji: lis–gru 2025)' },
+    latency: { en: '~11 months', pl: '~11 miesięcy' },
+    method: {
+      en: 'Ice clouds are bright over the UV-dark surface. The app projects each image with its per-pixel latitude/longitude and computes a relative cloud index (brightness ÷ cos incidence ÷ disk median). Not a calibrated optical depth.',
+      pl: 'Chmury lodowe są jasne na tle ciemnej w UV powierzchni. Aplikacja rzutuje każde zdjęcie na mapę według szerokości/długości każdego piksela i liczy względny wskaźnik zachmurzenia (jasność ÷ cos kąta padania ÷ mediana tarczy). To nie jest skalibrowana grubość optyczna.'
+    },
+    access: { en: 'Free EMM SDC account', pl: 'Darmowe konto EMM SDC' },
+    url: 'https://sdc.emiratesmarsmission.ae/',
+    datasets: ['mix-2025', 'exi-2025']
+  },
+  {
+    id: 'mcs',
+    name: 'MCS',
+    spacecraft: 'Mars Reconnaissance Orbiter',
+    agency: 'NASA · JPL',
+    band: { en: 'Infrared (limb sounder)', pl: 'Podczerwień (sondowanie krawędzi)' },
+    status: 'in-app',
+    operating: true,
+    coverage: { en: 'Profiles along 13 orbits a day; public to Jul 2026 (app: Nov–Dec 2025)', pl: 'Profile wzdłuż 13 orbit dziennie; publiczne do lipca 2026 (w aplikacji: lis–gru 2025)' },
+    latency: { en: '~5 months', pl: '~5 miesięcy' },
+    method: {
+      en: 'Looks at the horizon and measures infrared emission; water ice is retrieved near 12 µm, dust near 22 µm, as vertical profiles. The app uses the daytime column totals, spread over ~1.6° around each profile.',
+      pl: 'Patrzy na horyzont i mierzy emisję w podczerwieni; lód wodny wyznaczany jest przy ~12 µm, pył przy ~22 µm, jako profile pionowe. Aplikacja używa dziennych sum kolumnowych, rozmytych ~1,6° wokół każdego profilu.'
+    },
+    access: { en: 'Open (PDS Atmospheres)', pl: 'Otwarte (PDS Atmospheres)' },
+    url: 'https://atmos.nmsu.edu/data_and_services/atmospheres_data/MARS/mcs.html',
+    datasets: ['mix-2025', 'mcs-2025']
+  },
+  {
+    id: 'marci',
+    name: 'MARCI ice clouds',
+    spacecraft: 'Mars Reconnaissance Orbiter',
+    agency: 'NASA · MSSS / SSI',
+    band: { en: 'UV 320 nm', pl: 'UV 320 nm' },
+    status: 'in-app',
+    operating: true,
+    coverage: { en: 'Daily global maps MY28–36 (2006 – Dec 2022); camera still imaging, newer maps not published', pl: 'Dzienne mapy globalne MY28–36 (2006 – gru 2022); kamera nadal działa, nowszych map nie opublikowano' },
+    latency: { en: 'Archive (raw images ~6 months)', pl: 'Archiwum (surowe zdjęcia ~6 miesięcy)' },
+    method: {
+      en: 'Radiative-transfer retrieval of water-ice optical depth at 320 nm (Wolff et al. 2019), plus a polar surface-ice mask. Also the source of the MY34–36 climatology used for gap modes D and E and the estimated caps.',
+      pl: 'Wyznaczenie grubości optycznej lodu wodnego przy 320 nm modelem transferu promieniowania (Wolff i in. 2019) oraz maska lodu polarnego. Z tych danych pochodzi też klimatologia MY34–36 używana w trybach D i E oraz szacowane czapy.'
+    },
+    access: { en: 'Open (cite the paper)', pl: 'Otwarte (cytuj publikację)' },
+    url: 'https://asimov.msss.com/mro_marci_iceclouds/',
+    datasets: ['marci-my36']
+  },
+  {
+    id: 'emirs',
+    name: 'EMIRS',
+    spacecraft: 'Hope (Emirates Mars Mission)',
+    agency: 'UAE · MBRSC',
+    band: { en: 'Thermal infrared spectrometer', pl: 'Spektrometr podczerwieni termicznej' },
+    status: 'available',
+    operating: true,
+    coverage: { en: 'Gridded ice, dust and vapour maps every ~4 days, Sep 2023 – Mar 2025', pl: 'Siatkowe mapy lodu, pyłu i pary co ~4 dni, wrz 2023 – mar 2025' },
+    latency: { en: '~10 months, then paused', pl: '~10 miesięcy, potem przerwa' },
+    method: { en: 'Spectral retrieval at several local times of day; same 0.5° grid as this app (next layer to add).', pl: 'Wyznaczenie ze spektrum o kilku porach dnia; ta sama siatka 0,5° co w aplikacji (następna warstwa do dodania).' },
+    access: { en: 'Free EMM SDC account', pl: 'Darmowe konto EMM SDC' },
+    url: 'https://sdc.emiratesmarsmission.ae/',
+    datasets: []
+  },
+  {
+    id: 'vmc',
+    name: 'VMC',
+    spacecraft: 'Mars Express',
+    agency: 'ESA',
+    band: { en: 'Visible (webcam)', pl: 'Widzialne (kamerka)' },
+    status: 'available',
+    operating: true,
+    coverage: { en: 'Full-disk colour images; calibrated archive to mid-2023, new images on Flickr', pl: 'Kolorowe zdjęcia tarczy; skalibrowane archiwum do połowy 2023, nowe zdjęcia na Flickr' },
+    latency: { en: 'Days (Flickr) / years (archive)', pl: 'Dni (Flickr) / lata (archiwum)' },
+    method: { en: 'Visible imaging; clouds, dust storms and the Arsia Mons cloud are easy to see, but no geometry backplanes for map projection.', pl: 'Obrazowanie w świetle widzialnym; dobrze widać chmury, burze pyłowe i chmurę nad Arsia Mons, ale brak geometrii pikseli do rzutowania na mapę.' },
+    access: { en: 'ESA PSA (free registration)', pl: 'ESA PSA (darmowa rejestracja)' },
+    url: 'https://blogs.esa.int/vmc/',
+    datasets: []
+  },
+  {
+    id: 'tgo',
+    name: 'NOMAD / ACS',
+    spacecraft: 'ExoMars Trace Gas Orbiter',
+    agency: 'ESA · Roscosmos',
+    band: { en: 'UV–infrared spectrometers', pl: 'Spektrometry UV–podczerwień' },
+    status: 'available',
+    operating: true,
+    coverage: { en: 'Solar-occultation profiles of ice, dust and water vapour (a few points a day)', pl: 'Profile z zakryć Słońca: lód, pył, para wodna (kilka punktów dziennie)' },
+    latency: { en: 'Months to years', pl: 'Miesiące do lat' },
+    method: { en: 'Very precise vertical profiles, but too sparse for daily maps.', pl: 'Bardzo dokładne profile pionowe, ale zbyt rzadkie na dzienne mapy.' },
+    access: { en: 'ESA PSA (free registration)', pl: 'ESA PSA (darmowa rejestracja)' },
+    url: 'https://archives.esac.esa.int/psa/',
+    datasets: []
+  },
+  {
+    id: 'iuvs',
+    name: 'IUVS',
+    spacecraft: 'MAVEN',
+    agency: 'NASA · LASP',
+    band: { en: 'UV 110–340 nm (app: 280–315 nm)', pl: 'UV 110–340 nm (w aplikacji: 280–315 nm)' },
+    status: 'in-app',
+    operating: false,
+    coverage: {
+      en: 'Disk scans 2014 – 5 Dec 2025 (contact lost 6 Dec 2025). App: the last month (6 Nov – 5 Dec 2025), 2 orbits a day, as a preview; used by Cloudspotting on Mars: Shapes',
+      pl: 'Skany tarczy 2014 – 5 gru 2025 (utrata łączności 6 gru 2025). W aplikacji: ostatni miesiąc (6 lis – 5 gru 2025), 2 orbity dziennie, poglądowo; używane w Cloudspotting on Mars: Shapes'
+    },
+    latency: { en: 'Archive (mission ended)', pl: 'Archiwum (misja zakończona)' },
+    method: {
+      en: 'Mid-UV scan swaths projected pixel by pixel from their corner coordinates; cloud index = 280–315 nm radiance ÷ a fitted surface-brightness model (Minnaert). Relative, not optical depth.',
+      pl: 'Pasy skanów w średnim UV rzutowane piksel po pikselu według współrzędnych narożników; wskaźnik = radiancja 280–315 nm ÷ dopasowany model jasności powierzchni (Minnaert). Względny, nie grubość optyczna.'
+    },
+    access: { en: 'Open (PDS Atmospheres)', pl: 'Otwarte (PDS Atmospheres)' },
+    url: 'https://atmos.nmsu.edu/data_and_services/atmospheres_data/MAVEN/maven_iuvs.html',
+    datasets: ['iuvs-2025']
+  },
+  {
+    id: 'tianwen',
+    name: 'MoRIC / HiRIC',
+    spacecraft: 'Tianwen-1 orbiter',
+    agency: 'CNSA',
+    band: { en: 'Visible cameras', pl: 'Kamery w świetle widzialnym' },
+    status: 'limited',
+    operating: true,
+    coverage: { en: 'Global surface colour map; no atmosphere or cloud product published', pl: 'Globalna kolorowa mapa powierzchni; brak opublikowanych danych o atmosferze i chmurach' },
+    latency: { en: '—', pl: '—' },
+    method: { en: 'Surface mapping mission.', pl: 'Misja mapowania powierzchni.' },
+    access: { en: 'CNSA data portal (registration)', pl: 'Portal danych CNSA (rejestracja)' },
+    url: 'https://moon.bao.ac.cn/',
+    datasets: []
+  }
+];

@@ -1,0 +1,148 @@
+import { Dict } from './i18n.types';
+
+export const PL: Dict = {
+  htmlLang: 'pl',
+  docTitle: 'KMD · Mars Clouds',
+  langName: 'Polski',
+
+  // Top HUD & Navigation
+  settingsTitle: 'Ustawienia',
+  themeLabel: 'Wygląd',
+  themeLight: 'Jasny',
+  themeDark: 'Ciemny',
+  changeLanguage: 'Język',
+  chooseView: 'Widok',
+  stageAriaLabel: 'Wizualizacja chmur na Marsie',
+
+  // Bottom Dock & Glossary
+  timelineLabel: 'Dzień',
+  glossary: 'Słowniczek',
+  glossaryDesc: '',
+  close: 'Zamknij',
+
+  // Application-specific keys:
+  dataset: 'Zbiór danych',
+  options: 'Opcje',
+  datasetShort: {
+    'mix-2025': 'Mix EXI + MCS',
+    'exi-2025': 'Hope EXI',
+    'mcs-2025': 'MRO MCS',
+    'iuvs-2025': 'MAVEN IUVS',
+    'marci-my36': 'MRO MARCI · MY36'
+  },
+  datasetDesc: {
+    'mix-2025': 'Zdjęcia UV tam, gdzie są, a resztę podczerwień; do tego CO₂ i pył',
+    'exi-2025': 'Kamera UV całej tarczy na orbiterze Hope (ZEA)',
+    'mcs-2025': 'Sonda podczerwieni patrząca na horyzont: lód wodny, warunki CO₂, pył',
+    'iuvs-2025': 'Ostatni miesiąc misji MAVEN (poglądowo)',
+    'marci-my36': 'Dzienne skalibrowane mapy chmur, archiwum (2021–2022)'
+  },
+  tabs: { data: 'Dane', look: 'Wygląd', layers: 'Warstwy' },
+  loadingDay: 'Wczytywanie dnia…',
+  legendKeys: 'Jak czytać mapę',
+  shortcuts: 'Klawiatura',
+  shortcutsBody: 'Spacja odtwórz / pauza · ← → poprzedni / następny dzień · Shift + ← → tydzień · Home / End pierwszy / ostatni dzień · G glob · 1–4 widoki regionalne',
+  viewLabel: 'Widok',
+  viewGlobe: 'Glob',
+  regionBack: 'Glob',
+  regionPrev: 'Poprzedni region',
+  regionNext: 'Następny region',
+  regionHighlight: 'Największy atut',
+  regionBest: 'Kiedy patrzeć',
+  regionInSeason: 'Teraz jest sezon',
+  regionJump: 'Skocz do sezonu',
+  regionNoSeason: 'Ten zbiór nie obejmuje tego sezonu; spróbuj archiwum MARCI.',
+  mapHint: 'Przeciągnij, by przesunąć · kółko lub szczypnięcie: przybliż · dwuklik: wróć do kadru',
+  datasetGroups: { recent: 'Najnowsze', archive: 'Archiwum' },
+  style: 'Kolory',
+  basemap: 'Planeta',
+  basemapNames: { red: 'Czerwona', grey: 'Szara', contrast: 'Kontrast', topo: 'Topografia' },
+  basemapHints: {
+    red: 'Czerwona rzeźba terenu Marsa',
+    grey: 'Neutralna szara rzeźba: kolor pochodzi tylko z danych',
+    contrast: 'Ciemna, mocno cieniowana rzeźba, na której chmury wyraźnie odstają',
+    topo: 'Wysokości (MOLA): łupkowe niziny, piaskowe wyżyny, jasne szczyty wulkanów — widać, czemu chmury tworzą się nad Tharsis i zalegają w Hellas'
+  },
+  styleNames: { natural: 'Naturalna', ice: 'Lód', viridis: 'Viridis', cividis: 'Cividis', bands: 'Pasma' },
+  styleHints: {
+    natural: 'Białe chmury, tak jak by wyglądały; cienka mgiełka zlewa się z powierzchnią',
+    ice: 'Jeden odcień niebieskiego od jasnego (cienkie) do ciemnego (grube); czytelny na czerwonej planecie',
+    viridis: 'Skala percepcyjnie równa (fiolet → zieleń → żółć): równe kroki wyglądają na równie różne',
+    cividis: 'Skala niebieski → żółty, czytelna tak samo przy zaburzeniach widzenia barw',
+    bands: 'Pięć klas z liniami konturów: odczyt wartości jak z mapy pogody'
+  },
+  play: 'Odtwórz',
+  pause: 'Pauza',
+  prevDay: 'Poprzedni dzień',
+  nextDay: 'Następny dzień',
+  speed: 'Prędkość odtwarzania',
+  daysPerSecond: 'dni/s',
+  layers: 'Warstwy',
+  layerClouds: 'Chmury',
+  layerCaps: 'Czapy polarne',
+  layerRovers: 'Aktywne łaziki',
+  layerLanders: 'Dawne lądowniki',
+  layerRegions: 'Regiony',
+  regionOpen: 'kliknij, aby otworzyć mapę regionu',
+  species: 'Pokaż',
+  speciesNames: { h2o: 'Lód H₂O', co2: 'Lód CO₂', dust: 'Pył' },
+  speciesHints: {
+    h2o: 'Chmury z lodu wodnego: najczęstsze chmury na Marsie, z mikronowych kryształków lodu',
+    co2: 'Gdzie powietrze jest dość zimne, by zamarzał CO₂ (suchy lód), według profili temperatury MCS. Dla tego okresu nie ma publicznych pomiarów lodu CO₂, więc to warunki do powstania chmur, nie zaobserwowane chmury',
+    dust: 'Kolumna pyłu w atmosferze (MCS, podczerwień)'
+  },
+  speciesUnavailable: 'Ten zbiór tego nie mierzy',
+  gaps: 'Luki',
+  gapNames: { raw: 'Surowe', A: 'A · Ostatnie', C: 'C · Interpolacja', D: 'D · Typowe', E: 'E · Model' },
+  gapHints: {
+    raw: 'Tylko to, co zaobserwowano danego dnia',
+    A: 'Uzupełnij luki najnowszą obserwacją z ostatnich dni (starsze = bledsze)',
+    C: 'Interpoluj luki z otaczających obserwacji (dalej = bledsze)',
+    D: 'Uzupełnij luki typowymi chmurami dla tej pory roku (średnia MY34–36), kropkowane',
+    E: 'Uzupełnij luki modelem statystycznym: średnia sezonowa dopasowana do dzisiejszych pasów szerokości, kropkowane'
+  },
+  gapNeedsH2o: 'Tylko lód wodny',
+  windowDays: 'Okno',
+  days: 'dni',
+  marsYear: 'Rok marsjański',
+  marsYearShort: 'RM',
+  solShort: 'Sol',
+  driven: 'przejechane',
+  seasons: { spring: 'wiosna', summer: 'lato', autumn: 'jesień', winter: 'zima' },
+  northernPrefix: 'Północna',
+  northernShort: '(płn.)',
+  aphelionSeason: 'Sezon pasa chmur afelium',
+  coverage: 'Pokrycie',
+  coverageHint: 'Część planety zaobserwowana tego dnia (przed uzupełnieniem luk)',
+  mean: 'Średnio',
+  mixShares: 'EXI {exi} · MCS {mcs}',
+  earth: 'Ziemia',
+  mars: 'Mars',
+  loading: 'Wczytywanie map…',
+  loadError: 'Nie udało się wczytać map.',
+  legendThin: 'cienkie',
+  legendThick: 'grube',
+  legendNoData: 'brak obserwacji',
+  legendFilled: 'blade = uzupełnione',
+  legendModel: 'kropki = typowe / model',
+  legendCap: 'czapa polarna (stała w danym sezonie)',
+  legendCapGrow: 'krawędź narasta',
+  legendCapShrink: 'krawędź się cofa',
+  dataSources: 'Źródła danych',
+  sourcesIntro: 'Wszystkie sprawdzone źródła danych o chmurach, pyle i lodzie na Marsie (grudzień 2026). Wybierz zbiór, aby pokazać go na globie.',
+  sourceStatus: { 'in-app': 'W aplikacji', available: 'Dostępne', archive: 'Archiwum', limited: 'Brak danych o chmurach' },
+  sourceCoverage: 'Zakres',
+  sourceLatency: 'Opóźnienie',
+  sourceMethod: 'Metoda',
+  sourceAccess: 'Dostęp',
+  sourceShow: 'Pokaż',
+  sourceShowing: 'Pokazane',
+  sourceWebsite: 'strona',
+  sourceNotInApp: 'Jeszcze nie w aplikacji',
+  glossaryBody:
+    'Chmury na Marsie to głównie kryształki lodu wodnego o średnicy 1–4 µm, powstające na drobinach pyłu; są cienkie (grubość optyczna τ ≈ 0,1–0,5, podczas gdy typowa chmura na Ziemi ma τ > 10). ' +
+    'Wysoko (60–100 km) i nad zimowymi biegunami robi się tak zimno, że zamarza sam CO₂ i tworzy chmury z suchego lodu. Burze pyłowe to unoszący się pył mineralny, nie chmury. ' +
+    'Ls (długość areocentryczna Słońca) to kąt pory roku na Marsie: 0° wiosna na północy, 90° lato, 180° jesień, 270° zima. ' +
+    'Szukaj pasa chmur afelium (Ls 40–140°), polarnych kapturów i chmur nad wulkanami Tharsis. ' +
+    'Każda mapa to jeden ziemski dzień obserwacji; luki między orbitami można uzupełnić opcjami A (ostatnie dni), C (interpolacja), D (typowa pora roku) lub E (model statystyczny).'
+};

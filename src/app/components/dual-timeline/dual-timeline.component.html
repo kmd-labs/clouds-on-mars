@@ -1,0 +1,59 @@
+@let l = labels();
+
+<div class="dt">
+  <!-- Mars calendar (above the line) -->
+  <div class="dt__row dt__row--mars" aria-hidden="true">
+    @for (b of bands(); track b.from) {
+      <span
+        [class]="'dt__band dt__band--' + b.season"
+        [style.--from]="b.from"
+        [style.--to]="b.to">
+        <span class="dt__band-label">{{ b.label }}</span>
+      </span>
+    }
+  </div>
+  <div class="dt__ticks dt__ticks--mars" aria-hidden="true">
+    @for (t of marsTicks(); track $index) {
+      <span class="dt__tick" [class.dt__tick--major]="t.major" [style.--f]="t.f">
+        @if (t.label) {
+          <span class="dt__label">{{ t.label }}</span>
+        }
+      </span>
+    }
+  </div>
+
+  <!-- The line: coverage strip + range input -->
+  <div class="dt__track" (pointermove)="onHover($event)" (pointerleave)="hover.set(null)">
+    @if (hoverInfo(); as h) {
+      <span class="dt__bubble" [style.--f]="h.f" aria-hidden="true">
+        <b>{{ h.mars }}</b>
+        <span>{{ h.earth }} · {{ h.coverage }}%</span>
+      </span>
+    }
+    <svg class="dt__coverage" [attr.viewBox]="'0 0 ' + frames().length + ' 1'" preserveAspectRatio="none" aria-hidden="true">
+      <path [attr.d]="coveragePath()" />
+    </svg>
+    <span class="dt__progress" [style.--f]="thumbF()" aria-hidden="true"></span>
+    <input
+      type="range"
+      class="dt__input"
+      min="0"
+      [max]="frames().length - 1"
+      step="1"
+      [value]="index()"
+      [attr.aria-label]="l.ariaLabel"
+      (input)="onInput($event)"
+      (keydown)="onKey($event)" />
+  </div>
+
+  <!-- Earth calendar (below the line) -->
+  <div class="dt__ticks dt__ticks--earth" aria-hidden="true">
+    @for (t of earthTicks(); track $index) {
+      <span class="dt__tick" [class.dt__tick--major]="t.major" [style.--f]="t.f">
+        @if (t.label) {
+          <span class="dt__label">{{ t.label }}</span>
+        }
+      </span>
+    }
+  </div>
+</div>

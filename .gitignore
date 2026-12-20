@@ -1,0 +1,12 @@
+dist/
+node_modules/
+.angular/
+.DS_Store
+*.log
+
+# pipeline download cache
+scripts/.cache/
+
+# local secrets (EMM SDC login)
+.env
+.env.*

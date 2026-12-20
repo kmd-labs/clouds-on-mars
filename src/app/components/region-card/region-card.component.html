@@ -1,0 +1,45 @@
+@let t = i18n.t();
+@if (region(); as r) {
+  <aside class="region-card glass-panel" [attr.aria-label]="r.name">
+    <div class="rc__nav">
+      <app-button variant="ghost" size="sm" (btnClick)="back()" [ariaLabel]="t.regionBack">
+        <lucide-icon [img]="icons.Globe" [size]="14" aria-hidden="true"></lucide-icon>
+        <span>{{ t.regionBack }}</span>
+      </app-button>
+      <span class="rc__spacer"></span>
+      <app-button variant="ghost" size="sm" [iconOnly]="true" [ariaLabel]="t.regionPrev" [appTooltip]="t.regionPrev" (btnClick)="go(-1)">
+        <lucide-icon [img]="icons.ChevronLeft" [size]="15" aria-hidden="true"></lucide-icon>
+      </app-button>
+      <app-button variant="ghost" size="sm" [iconOnly]="true" [ariaLabel]="t.regionNext" [appTooltip]="t.regionNext" (btnClick)="go(1)">
+        <lucide-icon [img]="icons.ChevronRight" [size]="15" aria-hidden="true"></lucide-icon>
+      </app-button>
+    </div>
+
+    <h2 class="rc__name">{{ r.name }}</h2>
+    <p class="rc__coords mono">{{ coords() }}</p>
+
+    <p class="rc__highlight">
+      <span class="rc__label">{{ t.regionHighlight }}</span>
+      {{ r.highlight[lang()] }}
+    </p>
+    <p class="rc__detail">{{ r.detail[lang()] }}</p>
+
+    <div class="rc__season" [class.rc__season--on]="inSeason()">
+      <span class="rc__label">{{ t.regionBest }}</span>
+      <span class="mono">{{ seasons() }}</span>
+      @if (inSeason()) {
+        <span class="rc__badge">{{ t.regionInSeason }}</span>
+      } @else {
+        <app-button variant="ghost" size="sm" (btnClick)="jump()">
+          <lucide-icon [img]="icons.CalendarSearch" [size]="14" aria-hidden="true"></lucide-icon>
+          <span>{{ t.regionJump }}</span>
+        </app-button>
+      }
+      @if (noSeason()) {
+        <span class="rc__note" role="status">{{ t.regionNoSeason }}</span>
+      }
+    </div>
+
+    <p class="rc__hint">{{ t.mapHint }}</p>
+  </aside>
+}

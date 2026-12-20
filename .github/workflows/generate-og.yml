@@ -1,0 +1,66 @@
+name: Generate OpenGraph Image
+
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: 'Optional title override (defaults to package.json kmd.og.title)'
+        required: false
+        type: string
+      description:
+        description: 'Optional description override (defaults to package.json or GitHub repo description)'
+        required: false
+        type: string
+      force:
+        description: 'Overwrite existing custom og-image.png'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  generate-og:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository with Design System submodule
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Pull latest Design System changes
+        run: git submodule update --remote --force src/design-system
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install design-system dependencies
+        run: npm ci --prefix src/design-system --silent
+
+      - name: Render OpenGraph image
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TITLE: ${{ inputs.title }}
+          INPUT_DESC: ${{ inputs.description }}
+          INPUT_FORCE: ${{ inputs.force }}
+        run: |
+          ARGS=()
+          if [ -n "$INPUT_TITLE" ]; then ARGS+=(--title "$INPUT_TITLE"); fi
+          if [ -n "$INPUT_DESC" ]; then ARGS+=(--description "$INPUT_DESC"); fi
+          if [ "$INPUT_FORCE" = "true" ]; then ARGS+=(--force); fi
+          node src/design-system/cli/og.mjs "${ARGS[@]}"
+
+      - name: Commit updated og-image.png
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/assets/og-image.png
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(og): regenerate social preview image"
+            git push
+          else
+            echo "No changes to src/assets/og-image.png"
+          fi

@@ -1,0 +1,43 @@
+@let l = labels();
+
+<p class="sb__intro">{{ l.intro }}</p>
+<ul class="sb">
+  @for (s of sources; track s.id) {
+    <li class="sb__card" [class.sb__card--active]="s.datasets.includes(activeDataset() ?? '')">
+      <div class="sb__head">
+        <div class="sb__name">
+          <strong>{{ s.name }}</strong>
+          <span>{{ s.spacecraft }} · {{ s.agency }}</span>
+        </div>
+        <span class="sb__status" [class]="'sb__status sb__status--' + s.status">{{ l.status[s.status] }}</span>
+      </div>
+      <p class="sb__band">{{ text(s, 'band') }}</p>
+      <dl class="sb__facts">
+        <dt>{{ l.coverage }}</dt>
+        <dd>{{ text(s, 'coverage') }}</dd>
+        <dt>{{ l.latency }}</dt>
+        <dd>{{ text(s, 'latency') }}</dd>
+        <dt>{{ l.method }}</dt>
+        <dd>{{ text(s, 'method') }}</dd>
+        <dt>{{ l.access }}</dt>
+        <dd>{{ text(s, 'access') }} · <a [href]="s.url" target="_blank" rel="noopener">{{ l.website }}</a></dd>
+      </dl>
+      <div class="sb__actions">
+        @for (id of s.datasets; track id) {
+          @if (datasetTitle()(id); as d) {
+            <button
+              type="button"
+              class="sb__show"
+              [class.sb__show--on]="id === activeDataset()"
+              [attr.aria-pressed]="id === activeDataset()"
+              (click)="onSelect()(id)">
+              {{ id === activeDataset() ? l.showing : l.show }}: {{ d.title }}
+            </button>
+          }
+        } @empty {
+          <span class="sb__none">{{ l.notInApp }}</span>
+        }
+      </div>
+    </li>
+  }
+</ul>

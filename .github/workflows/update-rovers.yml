@@ -1,0 +1,53 @@
+name: Update rover positions
+
+on:
+  schedule:
+    # Daily at 06:23 UTC: snapshot Perseverance and Curiosity traverses from NASA MMGIS.
+    - cron: '23 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-rovers
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      # kmd-bot is a branch-protection bypass actor, so its short-lived token can commit the
+      # daily snapshot to main (and its push, unlike one made with GITHUB_TOKEN, triggers deploy.yml).
+      - name: Create kmd-bot token
+        id: app-token
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.KMD_BOT_APP_ID }}
+          private-key: ${{ secrets.KMD_BOT_PRIVATE_KEY }}
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # The script uses only Node built-ins, so no npm install is needed
+      - name: Fetch rover traverses
+        run: npm run fetch:rovers
+
+      - name: Commit updated data
+        run: |
+          if git diff --quiet -- src/assets/data/rovers.json; then
+            echo "No rover changes."
+            exit 0
+          fi
+          git config user.name "kmd-bot[bot]"
+          git config user.email "5387484+kmd-bot[bot]@users.noreply.github.com"
+          git add src/assets/data/rovers.json
+          git commit -m "chore(data): daily rover positions update"
+          git push

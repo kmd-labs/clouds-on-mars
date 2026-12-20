@@ -1,0 +1,74 @@
+@let t = i18n.t();
+
+<main class="viewport">
+  <app-splash (revealed)="splash.finish()"></app-splash>
+
+  <!-- Top HUD: Left Logotype + Language, Right View Switcher -->
+  <header class="header" [class.header--popup-open]="isPopupOpen()">
+    <div class="header__left">
+      <app-brand
+        [appName]="'Mars Clouds'"
+        [lang]="i18n.lang()"
+        (btnClick)="about.open({ lang: i18n.lang() })">
+      </app-brand>
+
+      <div class="header__settings glass-panel">
+        <app-button
+          variant="ghost"
+          [size]="bp.mobileLandscape() ? 'sm' : 'md'"
+          [iconOnly]="true"
+          [ariaLabel]="t.settingsTitle"
+          [appTooltip]="t.settingsTitle"
+          (btnClick)="openSettings()">
+          <lucide-icon [img]="settingsIcon" [size]="16" aria-hidden="true"></lucide-icon>
+        </app-button>
+      </div>
+    </div>
+
+    <div class="header__right">
+      <div class="header__view header__view--region glass-panel">
+        <app-dropdown
+          variant="ghost"
+          [size]="bp.mobileLandscape() ? 'sm' : 'md'"
+          align="right"
+          [fullWidth]="true"
+          [options]="regionOptions()"
+          menuMinWidth="300px"
+          [value]="state.view()"
+          [icon]="currentRegionIcon()"
+          [ariaLabel]="t.viewLabel"
+          (valueChange)="state.view.set($event)">
+        </app-dropdown>
+      </div>
+      <div class="header__view glass-panel">
+        <app-dropdown
+          variant="ghost"
+          [size]="bp.mobileLandscape() ? 'sm' : 'md'"
+          align="right"
+          [fullWidth]="true"
+          [options]="viewOptions()"
+          menuMinWidth="340px"
+          [value]="state.datasetId() ?? ''"
+          [icon]="currentViewIcon()"
+          [ariaLabel]="t.dataset"
+          (valueChange)="state.selectDataset($event)">
+        </app-dropdown>
+      </div>
+    </div>
+  </header>
+
+  <!-- Fullscreen Visualization Stage -->
+  <section class="stage" [attr.aria-label]="t.stageAriaLabel">
+    <app-globe></app-globe>
+  </section>
+
+  <app-region-card></app-region-card>
+
+  <!-- Bottom Dock: timeline, playback, layers, legend -->
+  <footer class="dock-wrap">
+    <app-dock></app-dock>
+  </footer>
+
+  <app-popup [closeAriaLabel]="t.close"></app-popup>
+  <app-tooltip [closeAriaLabel]="t.close"></app-tooltip>
+</main>

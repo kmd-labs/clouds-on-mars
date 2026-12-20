@@ -1,0 +1,1138 @@
+/*
+ * Atmosphere rim shading adapted from Seismoscope-View (MIT), https://github.com/loopfreeltd/Seismoscope-View
+ * Copyright (c) 2026 Seismoscope Contributors. Permission is hereby granted, free of charge, to any person
+ * obtaining a copy of this software, subject to the MIT License (see the design-system README).
+ *
+ * Basemap: HRSC/MOLA blended hillshade, USGS Astrogeology (public domain).
+ * Clouds: MRO MARCI water-ice optical depth, MSSS/SSI (Wolff et al. 2019, Icarus 332, 24-49).
+ */
+import {
+  AfterViewInit,
+  Component,
+  ElementRef,
+  NgZone,
+  OnDestroy,
+  ViewChild,
+  effect,
+  inject
+} from '@angular/core';
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
+import { FEATURES, REGIONS, Region } from '../../core/constants/regions';
+import { ThemeService } from '@kmd/design-system/services/theme.service';
+import { isAtMost } from '@kmd/design-system/utils/breakpoints';
+import { CloudsDataService } from '../../core/services/clouds-data.service';
+import { MarsStateService } from '../../core/services/mars-state.service';
+import { RoversService } from '../../core/services/rovers.service';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { LANDERS } from '../../core/constants/landers';
+import { Frame } from '../../core/models/clouds.model';
+import { CLIMATOLOGY_MODES, compose } from '../../core/utils/compose';
+import { BASEMAPS, STYLES } from '../../core/services/mars-state.service';
+
+interface Marker {
+  el: HTMLElement;
+  pos: THREE.Vector3;
+  kind: MarkerKind;
+}
+
+type MarkerKind = 'rover' | 'lander' | 'region';
+
+const DEG = Math.PI / 180;
+/** Every dataset shares the 0.5° grid written by scripts/lib/grid.mjs. */
+const GRID_W = 720;
+const GRID_H = 360;
+/** Seconds for the crossfade between two daily maps. */
+const FADE_S = 0.22;
+
+@Component({
+  selector: 'app-globe',
+  standalone: true,
+  templateUrl: './globe.component.html',
+  styleUrl: './globe.component.scss'
+})
+export class GlobeComponent implements AfterViewInit, OnDestroy {
+  @ViewChild('canvasRef', { static: true }) canvasRef!: ElementRef<HTMLCanvasElement>;
+  @ViewChild('markersRef', { static: true }) markersRef!: ElementRef<HTMLDivElement>;
+  @ViewChild('overlayRef', { static: true }) overlayRef!: ElementRef<SVGSVGElement>;
+
+  private readonly ngZone = inject(NgZone);
+  private readonly theme = inject(ThemeService);
+  private readonly data = inject(CloudsDataService);
+  private readonly state = inject(MarsStateService);
+  private readonly roversSvc = inject(RoversService);
+  private readonly i18n = inject(I18nService);
+
+  private readonly R = 10;
+  private renderer!: THREE.WebGLRenderer;
+  private scene!: THREE.Scene;
+  private camera!: THREE.PerspectiveCamera;
+  private controls!: OrbitControls;
+  private marsMat?: THREE.ShaderMaterial;
+  private cloudMat?: THREE.ShaderMaterial;
+  private atmoMat?: THREE.ShaderMaterial;
+  private readonly disposables: { dispose(): void }[] = [];
+  private animId = 0;
+  private lastTime = 0;
+
+  /**
+   * Frame textures crossfaded A -> B: R = display value of the selected species, G = valid,
+   * B = cap (255 observed, 128 estimated), A = quality (255 observed that day, lower = gap fill).
+   */
+  private texA?: THREE.DataTexture;
+  private texB?: THREE.DataTexture;
+  /** Polar cap textures crossfaded A -> B: R = cap fraction, G = 10-day edge change (128 = none). */
+  private capA?: THREE.DataTexture;
+  private capB?: THREE.DataTexture;
+  private fade = 1;
+  /** Bumped by every frame request so a slow (older) request never overwrites a newer one. */
+  private requestSeq = 0;
+
+  private trackGroup = new THREE.Group();
+  /** Dashed outlines of the regional-view boxes on the globe. */
+  private readonly regionGroup = new THREE.Group();
+  /** Globe meshes (planet, clouds, atmosphere, tracks) vs the flat regional map (same materials). */
+  private readonly globeGroup = new THREE.Group();
+  private readonly mapGroup = new THREE.Group();
+  private orthoCam!: THREE.OrthographicCamera;
+  private mapControls!: MapControls;
+  private region: Region | null = null;
+  /** Horizontal map scale: cos(region centre latitude), so shapes keep their proportions. */
+  private mapScaleX = 1;
+  /** Framing for the current region (for reset and pan limits): centre and world units per pixel. */
+  private mapHome = { x: 0, y: 0, upp: 0.1 };
+  private mapTween: { from: { x: number; y: number; upp: number }; to: { x: number; y: number; upp: number }; t: number } | null = null;
+  private overlayKey = '';
+  private readonly mapSun = new THREE.Vector3(-0.35, 0.45, 0.82).normalize();
+  private markers: Marker[] = [];
+  private flight: { from: THREE.Vector3; to: THREE.Vector3; t: number } | null = null;
+
+  private readonly sunDir = new THREE.Vector3(0.68, 0.34, 0.65).normalize();
+  private readonly tmpV = new THREE.Vector3();
+  private readonly tmpN = new THREE.Vector3();
+  private readonly camDir = new THREE.Vector3();
+  private readonly onResize = () => this.handleResize();
+
+  constructor() {
+    effect(() => {
+      this.theme.mode();
+      if (this.scene) this.scene.background = new THREE.Color(this.theme.getTokenColor('globe-bg', '#f5f7fb'));
+    });
+
+    // Recompose the day whenever the index, the dataset, the gap mode or the window changes
+    effect(() => {
+      const i = this.state.frameIndex();
+      this.state.gapMode();
+      this.state.windowDays();
+      this.state.species();
+      this.data.meta();
+      if (this.data.status() === 'ready' && this.renderer) void this.showFrame(i);
+    });
+
+    effect(() => this.applyLook());
+
+    effect(() => {
+      const view = this.state.view();
+      if (this.renderer) this.ngZone.runOutsideAngular(() => this.setView(view));
+    });
+
+    effect(() => {
+      const rovers = this.roversSvc.rovers();
+      this.i18n.t();
+      if (this.renderer) this.buildMarkers(rovers);
+    });
+  }
+
+  ngAfterViewInit(): void {
+    this.ngZone.runOutsideAngular(() => {
+      this.initScene();
+      window.addEventListener('resize', this.onResize);
+      // Settings and a regional view restored from the URL were set before the scene existed
+      this.applyLook();
+      if (this.state.view() !== 'globe') this.setView(this.state.view());
+      this.animate(0);
+    });
+    this.buildMarkers(this.roversSvc.rovers());
+  }
+
+  ngOnDestroy(): void {
+    cancelAnimationFrame(this.animId);
+    window.removeEventListener('resize', this.onResize);
+    this.controls?.dispose();
+    this.disposables.forEach(d => d.dispose());
+    this.renderer?.dispose();
+  }
+
+  /**
+   * Push the look settings (layers, colours, species, planet) into the materials. Runs from an effect and
+   * once more after the scene is built, since settings restored from the URL arrive before the materials.
+   */
+  private applyLook(): void {
+    const layers = this.state.layers();
+    const style = this.state.style();
+    const species = this.state.species();
+    const basemap = this.state.basemap();
+    if (this.cloudMat) {
+      this.cloudMat.uniforms['uShowClouds'].value = layers.clouds ? 1 : 0;
+      this.cloudMat.uniforms['uSpecies'].value = ['h2o', 'co2', 'dust'].indexOf(species);
+      this.cloudMat.uniforms['uPalette'].value = STYLES.indexOf(style);
+    }
+    if (this.marsMat) {
+      this.marsMat.uniforms['uShowCaps'].value = layers.caps ? 1 : 0;
+      this.marsMat.uniforms['uBase'].value = BASEMAPS.indexOf(basemap);
+      if (basemap === 'topo') this.loadTopo();
+    }
+    this.trackGroup.visible = layers.rovers;
+    this.regionGroup.visible = layers.regions;
+    for (const m of this.markers) m.el.hidden = !layers[m.kind === 'rover' ? 'rovers' : m.kind === 'lander' ? 'landers' : 'regions'];
+  }
+
+  // ------------------------------------------------------------------ public API
+
+  /** Smoothly orbit the camera to look straight down at a site. */
+  flyTo(lat: number, lon: number, altitude = 3.2): void {
+    const to = this.latLonToVec(lat, lon, this.R + altitude);
+    this.flight = { from: this.camera.position.clone(), to, t: 0 };
+  }
+
+  // ------------------------------------------------------------------ scene
+
+  private initScene(): void {
+    const canvas = this.canvasRef.nativeElement;
+    const w = canvas.clientWidth || window.innerWidth;
+    const h = canvas.clientHeight || window.innerHeight;
+
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setSize(w, h, false);
+
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(this.theme.getTokenColor('globe-bg', '#f5f7fb'));
+
+    this.camera = new THREE.PerspectiveCamera(40, w / (h || 1), 0.005, 800);
+    this.applyViewOffset(w, h);
+    // Start over Tharsis / Valles Marineris, slightly from the north
+    this.camera.position.copy(this.latLonToVec(18, -75, this.fitDistance(w / (h || 1))));
+
+    this.controls = new OrbitControls(this.camera, canvas);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.14;
+    this.controls.minDistance = this.R * 1.012;
+    this.controls.maxDistance = 110;
+    this.controls.enablePan = false;
+    this.controls.zoomSpeed = 1.1;
+    this.controls.addEventListener('start', () => (this.flight = null));
+    this.updateOrbitRotateSpeed();
+    this.controls.update();
+
+    this.initMars();
+    this.initClouds();
+    this.initAtmosphere();
+    this.scene.add(this.trackGroup);
+    this.scene.add(this.regionGroup);
+    this.buildRegionOutlines();
+    // Everything added so far belongs to the globe view
+    this.globeGroup.add(...this.scene.children);
+    this.scene.add(this.globeGroup);
+    this.initMap(canvas);
+    this.initRegionPicking(canvas);
+  }
+
+  /**
+   * On the globe, a click (not a drag) inside a region's box opens its map; the cursor shows a hand over
+   * the boxes. The ray is intersected with the planet sphere and turned back into lat/lon.
+   */
+  private initRegionPicking(canvas: HTMLCanvasElement): void {
+    let down: { x: number; y: number } | null = null;
+    const regionAt = (e: PointerEvent | MouseEvent) => {
+      if (this.region || !this.state.layers().regions) return null;
+      const r = canvas.getBoundingClientRect();
+      const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      const ray = new THREE.Raycaster();
+      ray.setFromCamera(ndc, this.camera);
+      const hit = ray.ray.intersectSphere(new THREE.Sphere(new THREE.Vector3(), this.R), new THREE.Vector3());
+      if (!hit) return null;
+      const lat = 90 - Math.acos(THREE.MathUtils.clamp(hit.y / this.R, -1, 1)) / DEG;
+      let lon = Math.atan2(hit.z, -hit.x) / DEG - 180;
+      lon = ((lon + 540) % 360) - 180;
+      return REGIONS.find(g => lon >= g.box[0] && lon <= g.box[1] && lat >= g.box[2] && lat <= g.box[3]) ?? null;
+    };
+    canvas.addEventListener('pointerdown', e => (down = { x: e.clientX, y: e.clientY }));
+    canvas.addEventListener('pointerup', e => {
+      const start = down;
+      down = null;
+      if (!start || Math.hypot(e.clientX - start.x, e.clientY - start.y) > 5) return;
+      const g = regionAt(e);
+      if (g) this.ngZone.run(() => this.state.view.set(g.id));
+    });
+    canvas.addEventListener('pointermove', e => {
+      if (down || e.pointerType === 'touch') return;
+      canvas.classList.toggle('is-pickable', !!regionAt(e));
+    });
+  }
+
+  private dataTexture(): THREE.DataTexture {
+    const t = new THREE.DataTexture(new Uint8Array(GRID_W * GRID_H * 4), GRID_W, GRID_H, THREE.RGBAFormat);
+    t.magFilter = THREE.LinearFilter;
+    t.minFilter = THREE.LinearFilter;
+    t.wrapS = THREE.RepeatWrapping;
+    t.needsUpdate = true;
+    this.disposables.push(t);
+    return t;
+  }
+
+  private initMars(): void {
+    const flat = new THREE.DataTexture(new Uint8Array([200, 200, 200, 255]), 1, 1, THREE.RGBAFormat);
+    flat.needsUpdate = true;
+    this.disposables.push(flat);
+    this.texA = this.dataTexture();
+    this.texB = this.dataTexture();
+    this.capA = this.dataTexture();
+    this.capB = this.dataTexture();
+
+    this.marsMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uRelief: { value: flat },
+        uTopo: { value: flat },
+        uBase: { value: 0 },
+        uHasTopo: { value: 0 },
+        uCapA: { value: this.capA },
+        uCapB: { value: this.capB },
+        uFade: { value: 1 },
+        uShowCaps: { value: 1 },
+        uSunDir: { value: this.sunDir }
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        varying vec3 vNormal;
+        varying vec3 vViewNormal;
+        varying vec3 vViewDir;
+        void main() {
+          vUv = uv;
+          vNormal = normalize(mat3(modelMatrix) * normal);
+          vViewNormal = normalize(normalMatrix * normal);
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vViewDir = normalize(-mv.xyz);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D uRelief;
+        uniform sampler2D uTopo;
+        uniform float uBase; // 0 red, 1 grey, 2 contrast, 3 topography
+        uniform float uHasTopo;
+
+        // MOLA colourised elevation uses a hue ramp (violet = low -> red/brown -> white = high);
+        // invert it to a 0..1 elevation index so we can tint it with a calm palette instead.
+        float elevationIndex(vec3 c) {
+          float mx = max(c.r, max(c.g, c.b));
+          float mn = min(c.r, min(c.g, c.b));
+          float d = mx - mn;
+          if (d < 0.12) return 1.0; // desaturated = the white/pink volcano summits
+          float h;
+          if (mx == c.r) h = mod((c.g - c.b) / d, 6.0);
+          else if (mx == c.g) h = (c.b - c.r) / d + 2.0;
+          else h = (c.r - c.g) / d + 4.0;
+          h *= 60.0; // degrees: ~270 violet (lowest) ... 0 red ... ~340 brown wraps to high
+          if (h > 300.0) h -= 360.0;
+          return clamp((270.0 - h) / 300.0, 0.0, 1.0);
+        }
+        vec3 hypsometric(float e) {
+          vec3 lo = vec3(0.17, 0.24, 0.31);   // northern lowlands, Hellas floor: slate blue
+          vec3 mid = vec3(0.55, 0.50, 0.42);  // plains: dust
+          vec3 hi = vec3(0.80, 0.66, 0.50);   // southern highlands: sand
+          vec3 top = vec3(0.97, 0.95, 0.92);  // Tharsis summits: pale
+          if (e < 0.4) return mix(lo, mid, e / 0.4);
+          if (e < 0.8) return mix(mid, hi, (e - 0.4) / 0.4);
+          return mix(hi, top, (e - 0.8) / 0.2);
+        }
+        uniform sampler2D uCapA;
+        uniform sampler2D uCapB;
+        uniform float uFade;
+        uniform float uShowCaps;
+        uniform vec3 uSunDir;
+        varying vec2 vUv;
+        varying vec3 vNormal;
+        varying vec3 vViewNormal;
+        varying vec3 vViewDir;
+        void main() {
+          float relief = texture2D(uRelief, vUv).r;
+          // Hillshade is ~0.8 on flat ground: stretch around it for contrast
+          float shade = clamp(0.62 + (relief - 0.8) * 2.4, 0.0, 1.25);
+          vec3 col;
+          if (uBase > 2.5 && uHasTopo > 0.5) {
+            // Topography: calm hypsometric tint from MOLA elevation, lit by the hillshade
+            col = hypsometric(elevationIndex(texture2D(uTopo, vUv).rgb)) * (0.6 + 0.5 * shade);
+          } else if (uBase > 1.5) {
+            // High contrast: dark rust lowlands, strong relief, so white clouds stand out
+            float s = clamp(0.55 + (relief - 0.8) * 4.0, 0.0, 1.4);
+            col = mix(vec3(0.22, 0.10, 0.06), vec3(0.78, 0.44, 0.26), smoothstep(0.1, 1.2, s)) * (0.45 + 0.65 * s);
+          } else if (uBase > 0.5) {
+            // Greyscale: neutral relief, colour comes only from the data layers
+            col = vec3(0.30 + 0.34 * shade);
+          } else {
+            vec3 lowland = vec3(0.60, 0.33, 0.20);
+            vec3 highland = vec3(0.80, 0.55, 0.38);
+            col = mix(lowland, highland, smoothstep(0.35, 1.05, shade)) * (0.55 + 0.55 * shade);
+          }
+
+          vec2 duv = vec2(vUv.x, 1.0 - vUv.y);
+          // Polar caps (option B): a steady seasonal cap; only its edge moves. R = cap fraction, G = edge
+          // change over 10 days (0.5 = none). The edge band is tinted blue where the cap grows, amber where
+          // it retreats, and outlined.
+          vec4 ca = texture2D(uCapA, duv);
+          vec4 cb = texture2D(uCapB, duv);
+          float frac = mix(ca.r, cb.r, uFade);
+          float change = (mix(ca.g, cb.g, uFade) - 0.502) * 2.0;
+          float ice = smoothstep(0.35, 0.65, frac);
+          col = mix(col, vec3(0.94, 0.95, 0.97) * (0.78 + 0.28 * shade), ice * uShowCaps);
+          float edge = 1.0 - smoothstep(0.0, 0.45, abs(frac - 0.5));
+          float moving = smoothstep(0.015, 0.12, abs(change));
+          vec3 edgeCol = change > 0.0 ? vec3(0.30, 0.62, 1.0) : vec3(1.0, 0.58, 0.18);
+          col = mix(col, edgeCol, edge * moving * 0.75 * uShowCaps);
+          float w = fwidth(frac);
+          float outline = 1.0 - smoothstep(0.0, max(w * 1.5, 1e-4), abs(frac - 0.5));
+          col = mix(col, vec3(0.30, 0.34, 0.42), outline * 0.55 * uShowCaps * step(0.001, w));
+
+          float diffuse = max(dot(normalize(vNormal), normalize(uSunDir)), 0.0);
+          col *= 0.55 + diffuse * 0.6;
+          float ndv = clamp(dot(normalize(vViewNormal), normalize(vViewDir)), 0.0, 1.0);
+          col = mix(col, vec3(0.93, 0.70, 0.52), pow(1.0 - ndv, 3.0) * 0.35);
+          gl_FragColor = vec4(col, 1.0);
+          #include <colorspace_fragment>
+        }
+      `
+    });
+    const geo = new THREE.SphereGeometry(this.R, 192, 96);
+    this.disposables.push(geo, this.marsMat);
+    this.scene.add(new THREE.Mesh(geo, this.marsMat));
+
+    const hd = !isAtMost('mobile') && this.renderer.capabilities.maxTextureSize >= 8192;
+    new THREE.TextureLoader().load(
+      `assets/textures/mars/relief-${hd ? 4096 : 2048}.jpg`,
+      tex => {
+        tex.colorSpace = THREE.NoColorSpace;
+        tex.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.minFilter = THREE.LinearMipmapLinearFilter;
+        this.disposables.push(tex);
+        if (this.marsMat) this.marsMat.uniforms['uRelief'].value = tex;
+      },
+      undefined,
+      () => console.warn('Could not load the Mars relief map')
+    );
+  }
+
+  private topoRequested = false;
+
+  /** The topography texture is only fetched the first time that basemap is chosen. */
+  private loadTopo(): void {
+    if (this.topoRequested || !this.renderer) return;
+    this.topoRequested = true;
+    const hd = !isAtMost('mobile') && this.renderer.capabilities.maxTextureSize >= 8192;
+    new THREE.TextureLoader().load(
+      `assets/textures/mars/topo-${hd ? 4096 : 2048}.jpg`,
+      tex => {
+        tex.colorSpace = THREE.NoColorSpace;
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+        this.disposables.push(tex);
+        if (!this.marsMat) return;
+        this.marsMat.uniforms['uTopo'].value = tex;
+        this.marsMat.uniforms['uHasTopo'].value = 1;
+      },
+      undefined,
+      () => {
+        this.topoRequested = false;
+        console.warn('Could not load the topography map');
+      }
+    );
+  }
+
+  private initClouds(): void {
+    this.cloudMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uFrameA: { value: this.texA },
+        uFrameB: { value: this.texB },
+        uFade: { value: 1 },
+        uShowClouds: { value: 1 },
+        uSpecies: { value: 0 },
+        uPalette: { value: 0 },
+        uHasData: { value: 0 },
+        uNearFade: { value: 1 },
+        uSunDir: { value: this.sunDir }
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        varying vec3 vNormal;
+        void main() {
+          vUv = uv;
+          vNormal = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D uFrameA;
+        uniform sampler2D uFrameB;
+        uniform float uFade;
+        uniform float uShowClouds;
+        uniform float uSpecies; // 0 water ice, 1 CO2 conditions, 2 dust
+        uniform float uPalette; // 0 natural, 1 ice, 2 viridis, 3 cividis, 4 bands
+        uniform float uHasData;
+        uniform float uNearFade;
+        uniform vec3 uSunDir;
+        varying vec2 vUv;
+        varying vec3 vNormal;
+
+        // ---- value scales (x = value / dataset display maximum, 0..1)
+        // 1 Ice: one hue, pale -> deep blue (sequential, light to dark)
+        vec3 iceRamp(float x) {
+          x = clamp(x, 0.0, 1.0);
+          return mix(vec3(0.88, 0.94, 1.0), vec3(0.08, 0.22, 0.60), pow(x, 0.85));
+        }
+        // 2 Viridis (perceptually uniform; polynomial fit by Matt Zucker, CC0)
+        vec3 viridis(float t) {
+          t = clamp(t, 0.0, 1.0);
+          const vec3 c0 = vec3(0.2777273272234177, 0.005407344544966578, 0.3340998053353061);
+          const vec3 c1 = vec3(0.1050930431085774, 1.404613529898575, 1.384590162594685);
+          const vec3 c2 = vec3(-0.3308618287255563, 0.214847559468213, 0.09509516302823659);
+          const vec3 c3 = vec3(-4.634230498983486, -5.799100973351585, -19.33244095627987);
+          const vec3 c4 = vec3(6.228269936347081, 14.17993336680509, 56.69055260068105);
+          const vec3 c5 = vec3(4.776384997670288, -13.74514537774601, -65.35303263337234);
+          const vec3 c6 = vec3(-5.435455855934631, 4.645852612178535, 26.3124352495832);
+          return c0 + t * (c1 + t * (c2 + t * (c3 + t * (c4 + t * (c5 + t * c6)))));
+        }
+        // 3 Cividis (blue -> yellow, readable with colour-vision deficiency)
+        vec3 cividis(float t) {
+          t = clamp(t, 0.0, 1.0) * 5.0;
+          vec3 s0 = vec3(0.000, 0.133, 0.306);
+          vec3 s1 = vec3(0.208, 0.271, 0.424);
+          vec3 s2 = vec3(0.400, 0.412, 0.439);
+          vec3 s3 = vec3(0.580, 0.557, 0.467);
+          vec3 s4 = vec3(0.784, 0.722, 0.400);
+          vec3 s5 = vec3(0.996, 0.910, 0.220);
+          if (t < 1.0) return mix(s0, s1, t);
+          if (t < 2.0) return mix(s1, s2, t - 1.0);
+          if (t < 3.0) return mix(s2, s3, t - 2.0);
+          if (t < 4.0) return mix(s3, s4, t - 3.0);
+          return mix(s4, s5, t - 4.0);
+        }
+        // 4 Bands: five classes of the ice ramp with dark contour lines between them
+        const vec4 BAND_EDGES = vec4(0.15, 0.33, 0.55, 0.8);
+        float bandOf(float x) {
+          return step(BAND_EDGES.x, x) + step(BAND_EDGES.y, x) + step(BAND_EDGES.z, x) + step(BAND_EDGES.w, x);
+        }
+        vec3 bands(float x) {
+          return iceRamp((bandOf(x) + 0.5) / 5.0);
+        }
+        vec3 dustRamp(float x) {
+          x = clamp(x, 0.0, 1.0);
+          return mix(vec3(0.98, 0.86, 0.66), vec3(0.50, 0.22, 0.08), x);
+        }
+        vec3 palette(float x, float species) {
+          if (uPalette > 3.5) return bands(x);
+          if (uPalette > 2.5) return cividis(x);
+          if (uPalette > 1.5) return viridis(x);
+          return species > 1.5 ? dustRamp(x) : iceRamp(x);
+        }
+
+        // Linear filtering blends texels with empty neighbours: divide by the blended validity.
+        // Returns (value, valid, quality); value in display units (1 = dataset display maximum).
+        vec3 sampleField(sampler2D a, sampler2D b, vec2 uv) {
+          vec4 ta = texture2D(a, uv);
+          vec4 tb = texture2D(b, uv);
+          float va = ta.g, vb = tb.g;
+          float xa = va > 0.01 ? ta.r / va * 1.275 : 0.0;
+          float xb = vb > 0.01 ? tb.r / vb * 1.275 : 0.0;
+          float qa = va > 0.01 ? ta.a / va : 0.0;
+          float qb = vb > 0.01 ? tb.a / vb : 0.0;
+          return vec3(mix(xa, xb, uFade), mix(va, vb, uFade), mix(qa, qb, uFade));
+        }
+
+        void main() {
+          if (uHasData < 0.5 || uShowClouds < 0.5) discard;
+          vec2 duv = vec2(vUv.x, 1.0 - vUv.y);
+          vec3 c = sampleField(uFrameA, uFrameB, duv);
+          float x = c.x, valid = c.y, q = c.z;
+          // Quality 1 = seen that day; older or interpolated fills fade, model fills (< 0.35) are stippled
+          float fresh = mix(0.42, 1.0, smoothstep(0.25, 1.0, q));
+          float stipple = q < 0.36 && valid > 0.5
+            ? (mod(floor(gl_FragCoord.x / 2.0) + floor(gl_FragCoord.y / 2.0), 2.0) < 1.0 ? 1.0 : 0.45)
+            : 1.0;
+          float light = 0.7 + 0.35 * max(dot(normalize(vNormal), normalize(uSunDir)), 0.0);
+
+          vec3 col;
+          float alpha;
+          if (uPalette > 0.5) {
+            col = palette(x, uSpecies);
+            // Near-zero values stay see-through so the surface (and polar ice) shows; values grow opaque
+            float body = uPalette > 3.5 ? mix(0.22, 0.88, step(BAND_EDGES.x, x)) : mix(0.22, 0.88, smoothstep(0.03, 0.35, x));
+            alpha = body * valid * fresh * stipple;
+            if (uPalette > 3.5) {
+              // Contour line where the class changes within this pixel's footprint
+              float b = bandOf(x);
+              float lines = step(0.5, fwidth(b));
+              col = mix(col, vec3(0.10, 0.12, 0.22), lines * 0.85);
+              alpha = max(alpha, lines * 0.9 * valid);
+            }
+          } else if (uSpecies > 1.5) {
+            // Dust: warm ochre haze
+            float k = smoothstep(0.12, 1.0, x);
+            col = mix(vec3(0.80, 0.52, 0.30), vec3(0.93, 0.70, 0.45), k) * light;
+            alpha = pow(k, 0.9) * 0.8 * valid * fresh * stipple;
+          } else if (uSpecies > 0.5) {
+            // CO2 cloud-forming conditions: violet-blue where the air is at or below the CO2 frost point
+            float k = smoothstep(0.35, 1.0, x);
+            col = mix(vec3(0.62, 0.66, 0.98), vec3(0.86, 0.90, 1.0), k) * light;
+            alpha = k * 0.85 * valid * fresh * stipple;
+          } else {
+            // Water ice: white clouds
+            float k = smoothstep(0.07, 1.0, x);
+            col = mix(vec3(0.86, 0.90, 0.98), vec3(1.0), k) * light;
+            alpha = pow(k, 0.8) * 0.95 * valid * fresh * stipple;
+          }
+          // No observation and no fill (polar night, gaps in raw mode): a light veil reads as "unknown"
+          float none = 1.0 - smoothstep(0.0, 0.6, valid);
+          col = mix(col, vec3(0.16, 0.13, 0.15), none * (1.0 - alpha));
+          alpha = max(alpha, none * 0.2);
+          alpha *= uNearFade;
+          if (alpha < 0.01) discard;
+          gl_FragColor = vec4(col, alpha);
+          #include <colorspace_fragment>
+        }
+      `,
+      transparent: true,
+      depthWrite: false
+    });
+    const geo = new THREE.SphereGeometry(this.R * 1.004, 192, 96);
+    this.disposables.push(geo, this.cloudMat);
+    const mesh = new THREE.Mesh(geo, this.cloudMat);
+    mesh.renderOrder = 1;
+    this.scene.add(mesh);
+  }
+
+  /** Thin dusty limb glow. */
+  private initAtmosphere(): void {
+    this.atmoMat = new THREE.ShaderMaterial({
+      vertexShader: `
+        varying vec3 vNormalView;
+        varying vec3 vViewDir;
+        void main() {
+          vNormalView = normalize(normalMatrix * normal);
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vViewDir = normalize(-mv.xyz);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vNormalView;
+        varying vec3 vViewDir;
+        void main() {
+          float ndv = clamp(dot(-normalize(vNormalView), normalize(vViewDir)), 0.0, 1.0);
+          float glow = pow(clamp(0.66 - ndv, 0.0, 1.0), 3.6);
+          gl_FragColor = vec4(vec3(0.93, 0.68, 0.48), clamp(glow * 0.85, 0.0, 1.0));
+          #include <colorspace_fragment>
+        }
+      `,
+      transparent: true,
+      side: THREE.BackSide,
+      depthWrite: false
+    });
+    const geo = new THREE.SphereGeometry(this.R * 1.04, 96, 64);
+    this.disposables.push(geo, this.atmoMat);
+    const mesh = new THREE.Mesh(geo, this.atmoMat);
+    mesh.renderOrder = 2;
+    this.scene.add(mesh);
+  }
+
+  // ------------------------------------------------------------------ daily maps
+
+  private async showFrame(index: number): Promise<void> {
+    const seq = ++this.requestSeq;
+    const meta = this.data.meta();
+    if (!meta) return;
+    const mode = this.state.gapMode();
+    const windowDays = this.state.windowDays();
+    const species = this.state.species();
+    const datasetChanged = this.state.shownIndex() < 0;
+    let frames: Frame[];
+    let clim = null;
+    try {
+      const want = mode === 'A' ? windowDays : 1;
+      const idx = Array.from({ length: want }, (_, k) => index - k).filter(i => i >= 0);
+      frames = (await Promise.all(idx.map(i => this.data.frame(i)))).filter((f): f is Frame => !!f);
+      if (CLIMATOLOGY_MODES.includes(mode) && species === 'h2o' && frames.length) clim = await this.data.climatology(meta.frames[index].ls);
+    } catch (e) {
+      console.warn('Could not load frame', index, e);
+      return;
+    }
+    // A newer request (another day, mode or dataset) superseded this one while chunks downloaded
+    if (seq !== this.requestSeq || !frames.length || this.data.meta() !== meta) return;
+
+    // B becomes A (the outgoing day); the new day is written into the old A and becomes B
+    const out = this.texA!;
+    this.texA = this.texB;
+    this.texB = out;
+    const capOut = this.capA!;
+    this.capA = this.capB;
+    this.capB = capOut;
+    compose({ meta, species, mode, windowDays, frames, clim }, out.image.data as Uint8Array, capOut.image.data as Uint8Array);
+    out.needsUpdate = true;
+    capOut.needsUpdate = true;
+    // After a dataset switch, show the new data at once rather than crossfading from the old one
+    this.fade = datasetChanged ? 1 : 0;
+    if (datasetChanged) {
+      (this.texA!.image.data as Uint8Array).set(out.image.data as Uint8Array);
+      (this.capA!.image.data as Uint8Array).set(capOut.image.data as Uint8Array);
+      this.texA!.needsUpdate = true;
+      this.capA!.needsUpdate = true;
+    }
+    if (this.cloudMat) {
+      this.cloudMat.uniforms['uFrameA'].value = this.texA;
+      this.cloudMat.uniforms['uFrameB'].value = this.texB;
+    }
+    if (this.marsMat) {
+      this.marsMat.uniforms['uCapA'].value = this.capA;
+      this.marsMat.uniforms['uCapB'].value = this.capB;
+    }
+    if (this.cloudMat) {
+      this.cloudMat.uniforms['uHasData'].value = 1;
+      this.cloudMat.uniforms['uFade'].value = this.fade;
+    }
+    if (this.marsMat) this.marsMat.uniforms['uFade'].value = this.fade;
+    this.ngZone.run(() => this.state.shownIndex.set(index));
+  }
+
+  // ------------------------------------------------------------------ rovers & landers
+
+  private latLonToVec(lat: number, lon: number, r: number, target = new THREE.Vector3()): THREE.Vector3 {
+    // Matches THREE.SphereGeometry UVs with u = 0 at 180° W and v = 0 at the north pole
+    const phi = (lon + 180) * DEG;
+    const theta = (90 - lat) * DEG;
+    return target.set(-r * Math.cos(phi) * Math.sin(theta), r * Math.cos(theta), r * Math.sin(phi) * Math.sin(theta));
+  }
+
+  private buildMarkers(rovers: { id: string; name: string; lat: number; lon: number; sol: number; distKm: number; track: [number, number][] }[]): void {
+    const host = this.markersRef.nativeElement;
+    host.replaceChildren();
+    this.markers = [];
+    this.trackGroup.children.forEach(c => {
+      const l = c as THREE.Line;
+      l.geometry.dispose();
+      (l.material as THREE.Material).dispose();
+    });
+    this.trackGroup.clear();
+
+    const t = this.i18n.t();
+    const layers = this.state.layers();
+    const accent = this.theme.getTokenColor('accent', '#D37400');
+
+    for (const rv of rovers) {
+      const pts = rv.track.map(([lon, lat]) => this.latLonToVec(lat, lon, this.R * 1.0012));
+      if (pts.length > 1) {
+        const geo = new THREE.BufferGeometry().setFromPoints(pts);
+        const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: accent, depthTest: true }));
+        line.renderOrder = 3;
+        this.trackGroup.add(line);
+      }
+      const title = `${rv.name} · ${t.solShort} ${rv.sol} · ${rv.distKm.toFixed(1)} km ${t.driven}`;
+      this.addMarker('rover', rv.name, title, rv.lat, rv.lon, !layers.rovers);
+    }
+    for (const l of LANDERS) {
+      this.addMarker('lander', l.name, `${l.name} · ${l.agency} · ${l.year}`, l.lat, l.lon, !layers.landers);
+    }
+    // Regional views: clicking the label opens that region's flat map
+    const lang = this.i18n.lang() === 'pl' ? 'pl' : 'en';
+    for (const r of REGIONS) {
+      const [lo0, lo1, la0, la1] = r.box;
+      this.addMarker('region', r.name, `${r.name} · ${r.highlight[lang]} — ${t.regionOpen}`, la1, (lo0 + lo1) / 2, !layers.regions, () =>
+        this.ngZone.run(() => this.state.view.set(r.id))
+      );
+    }
+  }
+
+  /** A dashed rectangle per region box, following the lat/lon lines on the sphere. */
+  private buildRegionOutlines(): void {
+    const mat = new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.12, gapSize: 0.08, transparent: true, opacity: 0.85 });
+    this.disposables.push(mat);
+    for (const r of REGIONS) {
+      const [lo0, lo1, la0, la1] = r.box;
+      const pts: THREE.Vector3[] = [];
+      const n = 24;
+      const edge = (a: [number, number], b: [number, number]) => {
+        for (let k = 0; k < n; k++) {
+          const t = k / n;
+          pts.push(this.latLonToVec(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, this.R * 1.0055));
+        }
+      };
+      edge([la1, lo0], [la1, lo1]);
+      edge([la1, lo1], [la0, lo1]);
+      edge([la0, lo1], [la0, lo0]);
+      edge([la0, lo0], [la1, lo0]);
+      pts.push(pts[0].clone());
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      this.disposables.push(geo);
+      const line = new THREE.Line(geo, mat);
+      line.computeLineDistances();
+      line.renderOrder = 3;
+      this.regionGroup.add(line);
+    }
+  }
+
+  private addMarker(kind: MarkerKind, name: string, title: string, lat: number, lon: number, hidden: boolean, onClick?: () => void): void {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = `marker marker--${kind}`;
+    el.title = title;
+    el.setAttribute('aria-label', title);
+    el.hidden = hidden;
+    const dot = document.createElement('span');
+    dot.className = 'marker__dot';
+    const label = document.createElement('span');
+    label.className = 'marker__label';
+    label.textContent = name;
+    el.append(dot, label);
+    el.addEventListener('click', onClick ?? (() => this.flyTo(lat, lon, kind === 'rover' ? 0.35 : 3.2)));
+    this.markersRef.nativeElement.appendChild(el);
+    this.markers.push({ el, kind, pos: this.latLonToVec(lat, lon, this.R * 1.002) });
+  }
+
+  private updateMarkers(): void {
+    if (!this.markers.length) return;
+    const canvas = this.canvasRef.nativeElement;
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    this.camDir.copy(this.camera.position);
+    const camDist = this.camDir.length();
+    for (const m of this.markers) {
+      if (m.el.hidden) continue;
+      // Visible only on the near hemisphere (horizon test from the camera position)
+      this.tmpN.copy(m.pos).normalize();
+      const facing = this.tmpN.dot(this.camDir) / camDist;
+      const horizon = this.R / camDist;
+      const vis = facing > horizon + 0.02;
+      this.tmpV.copy(m.pos).project(this.camera);
+      const x = (this.tmpV.x * 0.5 + 0.5) * w;
+      const y = (-this.tmpV.y * 0.5 + 0.5) * h;
+      m.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      m.el.classList.toggle('marker--behind', !vis);
+    }
+  }
+
+  // ------------------------------------------------------------------ loop
+
+  /** Camera headlight, nudged toward the upper left for soft relief on the visible hemisphere. */
+  private updateSunDir(): void {
+    const e = this.camera.matrixWorld.elements;
+    this.sunDir
+      .copy(this.camera.position)
+      .normalize()
+      .addScaledVector(this.tmpV.set(e[0], e[1], e[2]), -0.35)
+      .addScaledVector(this.tmpV.set(e[4], e[5], e[6]), 0.35)
+      .normalize();
+  }
+
+  /** Scales rotateSpeed with altitude so dragging tracks the surface, also when zoomed onto a rover. */
+  private updateOrbitRotateSpeed(): void {
+    const dist = this.camera.position.length();
+    const halfFov = THREE.MathUtils.degToRad(this.camera.fov * 0.5);
+    this.controls.rotateSpeed = Math.max(0.0015, ((dist - this.R) * Math.tan(halfFov)) / (Math.PI * this.R));
+    this.controls.zoomSpeed = dist - this.R < 2 ? 0.6 : 1.1;
+  }
+
+  private animate = (now: number): void => {
+    this.animId = requestAnimationFrame(this.animate);
+    const dt = Math.min((now - this.lastTime) / 1000, 0.05);
+    this.lastTime = now;
+
+    if (this.region) {
+      this.animateMap(dt);
+      return;
+    }
+
+    if (this.flight) {
+      this.flight.t = Math.min(1, this.flight.t + dt / 1.4);
+      const k = this.flight.t < 0.5 ? 4 * this.flight.t ** 3 : 1 - (-2 * this.flight.t + 2) ** 3 / 2;
+      // Interpolate direction and altitude separately so the path arcs around the planet
+      const r = THREE.MathUtils.lerp(this.flight.from.length(), this.flight.to.length(), k);
+      this.tmpV.copy(this.flight.from).normalize().lerp(this.tmpN.copy(this.flight.to).normalize(), k).normalize();
+      this.camera.position.copy(this.tmpV.multiplyScalar(r));
+      if (this.flight.t >= 1) this.flight = null;
+    }
+
+    this.updateOrbitRotateSpeed();
+    this.controls.update();
+    this.updateSunDir();
+    // 0.5° cloud cells are ~30 km wide: fade them out when zoomed onto a rover so the traverse shows
+    if (this.cloudMat) {
+      const alt = this.camera.position.length() - this.R;
+      this.cloudMat.uniforms['uNearFade'].value = THREE.MathUtils.smoothstep(alt, 0.35, 2.2);
+    }
+
+    if (this.fade < 1) {
+      this.fade = Math.min(1, this.fade + dt / FADE_S);
+      for (const m of [this.marsMat, this.cloudMat]) if (m) m.uniforms['uFade'].value = this.fade;
+    }
+    if (this.fade >= 1) this.state.tick(dt);
+
+    this.renderer.render(this.scene, this.camera);
+    this.updateMarkers();
+  };
+
+  private handleResize(): void {
+    const canvas = this.canvasRef.nativeElement;
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (!w || !h) return;
+    this.camera.aspect = w / h;
+    this.applyViewOffset(w, h);
+    this.renderer.setSize(w, h, false);
+    if (this.region) this.frameRegion(this.region, false);
+  }
+
+  // ------------------------------------------------------------------ regional map view
+
+  /**
+   * The flat map reuses the globe's materials on an equirectangular plane (360 x 180 world units = degrees),
+   * seen by an orthographic camera with pan/zoom MapControls.
+   */
+  private initMap(canvas: HTMLCanvasElement): void {
+    const geo = new THREE.PlaneGeometry(360, 180, 1, 1);
+    this.disposables.push(geo);
+    // Three copies side by side so panning across 180° wraps seamlessly
+    for (const dx of [-360, 0, 360]) {
+      const planet = new THREE.Mesh(geo, this.marsMat);
+      const clouds = new THREE.Mesh(geo, this.cloudMat);
+      planet.position.x = dx;
+      clouds.position.set(dx, 0, 0.01);
+      clouds.renderOrder = 1;
+      this.mapGroup.add(planet, clouds);
+    }
+    this.mapGroup.visible = false;
+    this.scene.add(this.mapGroup);
+
+    this.orthoCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 1000);
+    this.orthoCam.position.set(0, 0, 500);
+    this.mapControls = new MapControls(this.orthoCam, canvas);
+    this.mapControls.enableRotate = false;
+    this.mapControls.screenSpacePanning = true;
+    this.mapControls.zoomToCursor = true;
+    this.mapControls.enableDamping = true;
+    this.mapControls.dampingFactor = 0.16;
+    this.mapControls.minZoom = 0.45;
+    this.mapControls.maxZoom = 8;
+    this.mapControls.enabled = false;
+    this.mapControls.addEventListener('start', () => (this.mapTween = null));
+    canvas.addEventListener('dblclick', () => {
+      if (this.region) this.frameRegion(this.region, true);
+    });
+  }
+
+  private setView(view: string): void {
+    const region = REGIONS.find(r => r.id === view) ?? null;
+    const wasMap = !!this.region;
+    this.region = region;
+    const map = !!region;
+    this.globeGroup.visible = !map;
+    this.mapGroup.visible = map;
+    this.controls.enabled = !map;
+    this.mapControls.enabled = map;
+    this.markersRef.nativeElement.hidden = map;
+    this.overlayRef.nativeElement.style.display = map ? '' : 'none';
+    this.canvasRef.nativeElement.classList.toggle('is-map', map);
+    if (region) {
+      // Frame now (so the first map frame is not empty), then again once the region card has rendered,
+      // since the framing leaves room for it
+      if (!wasMap) this.frameRegion(region, false);
+      requestAnimationFrame(() => requestAnimationFrame(() => this.region === region && this.frameRegion(region, wasMap)));
+    } else if (this.cloudMat) {
+      this.cloudMat.uniforms['uNearFade'].value = 1;
+    }
+  }
+
+  /** Screen area not covered by the header, the dock and the region card (CSS px). */
+  private usableRect(w: number, h: number): { l: number; t: number; r: number; b: number } {
+    const dock = document.querySelector('.dock-wrap')?.getBoundingClientRect();
+    const card = document.querySelector('.region-card')?.getBoundingClientRect();
+    let l = 16;
+    let t = 76;
+    const r = w - 16;
+    const b = dock && dock.top > h * 0.35 ? dock.top - 12 : h - 16;
+    if (card && card.width) {
+      // Side card on wide screens, top card on narrow ones
+      if (card.right < w * 0.45) l = Math.max(l, card.right + 16);
+      else t = Math.max(t, card.bottom + 8);
+    }
+    return { l, t, r, b };
+  }
+
+  /** Fit the region's box into the usable screen area (optionally animated). */
+  private frameRegion(region: Region, animate: boolean): void {
+    const canvas = this.canvasRef.nativeElement;
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (!w || !h) return;
+    const [lo0, lo1, la0, la1] = region.box;
+    this.mapScaleX = Math.cos(((la0 + la1) / 2) * DEG);
+    this.mapGroup.scale.x = this.mapScaleX;
+    const box = { x0: lo0 * this.mapScaleX, x1: lo1 * this.mapScaleX, y0: la0, y1: la1 };
+    const rect = this.usableRect(w, h);
+    const aw = Math.max(80, rect.r - rect.l);
+    const ah = Math.max(80, rect.b - rect.t);
+    const upp = Math.max((box.x1 - box.x0) / aw, (box.y1 - box.y0) / ah) * 1.06;
+    // Camera centre such that the box centre lands in the middle of the usable area
+    const cx = (box.x0 + box.x1) / 2 - ((rect.l + rect.r) / 2 - w / 2) * upp;
+    const cy = (box.y0 + box.y1) / 2 + ((rect.t + rect.b) / 2 - h / 2) * upp;
+    const to = { x: cx, y: cy, upp };
+    this.mapHome = to;
+    const cur = this.currentMapFrame(w);
+    if (animate && cur) this.mapTween = { from: cur, to, t: 0 };
+    else this.applyMapFrame(to);
+  }
+
+  private currentMapFrame(w: number): { x: number; y: number; upp: number } | null {
+    const c = this.orthoCam;
+    if (!c || c.right === 1) return null;
+    return { x: c.position.x, y: c.position.y, upp: (c.right - c.left) / c.zoom / w };
+  }
+
+  private applyMapFrame(f: { x: number; y: number; upp: number }): void {
+    const canvas = this.canvasRef.nativeElement;
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    const c = this.orthoCam;
+    c.left = (-w / 2) * f.upp;
+    c.right = (w / 2) * f.upp;
+    c.top = (h / 2) * f.upp;
+    c.bottom = (-h / 2) * f.upp;
+    c.zoom = 1;
+    c.position.set(f.x, f.y, 500);
+    c.updateProjectionMatrix();
+    this.mapControls.target.set(f.x, f.y, 0);
+    this.mapControls.update();
+  }
+
+  private animateMap(dt: number): void {
+    if (this.mapTween) {
+      const tw = this.mapTween;
+      tw.t = Math.min(1, tw.t + dt / 0.7);
+      const k = tw.t < 0.5 ? 4 * tw.t ** 3 : 1 - (-2 * tw.t + 2) ** 3 / 2;
+      // Interpolate scale geometrically so zooming feels even
+      const upp = Math.exp(THREE.MathUtils.lerp(Math.log(tw.from.upp), Math.log(tw.to.upp), k));
+      this.applyMapFrame({ x: THREE.MathUtils.lerp(tw.from.x, tw.to.x, k), y: THREE.MathUtils.lerp(tw.from.y, tw.to.y, k), upp });
+      if (tw.t >= 1) this.mapTween = null;
+    } else {
+      this.mapControls.update();
+      this.clampMap();
+    }
+    this.sunDir.copy(this.mapSun);
+    if (this.cloudMat) this.cloudMat.uniforms['uNearFade'].value = 1;
+    if (this.fade < 1) {
+      this.fade = Math.min(1, this.fade + dt / FADE_S);
+      for (const m of [this.marsMat, this.cloudMat]) if (m) m.uniforms['uFade'].value = this.fade;
+    }
+    if (this.fade >= 1) this.state.tick(dt);
+    this.renderer.render(this.scene, this.orthoCam);
+    this.updateOverlay();
+  }
+
+  /** Keep the view near the region: the centre may wander at most one box-size outside it. */
+  private clampMap(): void {
+    if (!this.region) return;
+    const [lo0, lo1, la0, la1] = this.region.box;
+    const s = this.mapScaleX;
+    const mx = (lo1 - lo0) * s;
+    const my = la1 - la0;
+    const c = this.orthoCam;
+    const x = THREE.MathUtils.clamp(c.position.x, lo0 * s - mx, lo1 * s + mx);
+    const y = THREE.MathUtils.clamp(c.position.y, Math.max(-88, la0 - my), Math.min(88, la1 + my));
+    if (x !== c.position.x || y !== c.position.y) {
+      c.position.x = x;
+      c.position.y = y;
+      this.mapControls.target.set(x, y, 0);
+    }
+  }
+
+  /** Graticule, region frame, landmark labels and a scale bar, redrawn only when the view moves. */
+  private updateOverlay(): void {
+    const region = this.region;
+    if (!region) return;
+    const canvas = this.canvasRef.nativeElement;
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    const c = this.orthoCam;
+    const upp = (c.right - c.left) / c.zoom / w;
+    const key = `${region.id}|${c.position.x.toFixed(3)}|${c.position.y.toFixed(3)}|${upp.toFixed(5)}|${w}|${h}`;
+    if (key === this.overlayKey) return;
+    this.overlayKey = key;
+
+    const s = this.mapScaleX;
+    const sx = (lon: number) => (lon * s - c.position.x) / upp + w / 2;
+    const sy = (lat: number) => h / 2 - (lat - c.position.y) / upp;
+    const lonMin = (c.position.x - (w / 2) * upp) / s;
+    const lonMax = (c.position.x + (w / 2) * upp) / s;
+    const latMax = c.position.y + (h / 2) * upp;
+    const latMin = c.position.y - (h / 2) * upp;
+    const rect = this.usableRect(w, h);
+
+    // Grid step: about 6 lines across the usable width
+    const spanDeg = (rect.r - rect.l) * upp / s;
+    const step = [1, 2, 5, 10, 15, 30].find(st => spanDeg / st <= 8) ?? 30;
+    const fmtLat = (v: number) => `${Math.abs(v)}°${v > 0 ? 'N' : v < 0 ? 'S' : ''}`;
+    const fmtLon = (v: number) => `${(((v % 360) + 360) % 360).toFixed(0)}°E`;
+    const parts: string[] = [];
+    for (let lon = Math.ceil(lonMin / step) * step; lon <= lonMax; lon += step) {
+      const x = sx(lon).toFixed(1);
+      parts.push(`<line class="g" x1="${x}" y1="0" x2="${x}" y2="${h}"/>`);
+      if (+x > rect.l + 20 && +x < rect.r - 20) parts.push(`<text class="gl" x="${x}" y="${rect.b - 6}" text-anchor="middle">${fmtLon(lon)}</text>`);
+    }
+    for (let lat = Math.ceil(latMin / step) * step; lat <= latMax; lat += step) {
+      const y = sy(lat).toFixed(1);
+      parts.push(`<line class="g" x1="0" y1="${y}" x2="${w}" y2="${y}"/>`);
+      if (+y > rect.t + 10 && +y < rect.b - 20) parts.push(`<text class="gl" x="${rect.l + 4}" y="${+y - 4}">${fmtLat(lat)}</text>`);
+    }
+    // Region frame
+    const [lo0, lo1, la0, la1] = region.box;
+    parts.push(`<rect class="frame" x="${sx(lo0).toFixed(1)}" y="${sy(la1).toFixed(1)}" width="${(sx(lo1) - sx(lo0)).toFixed(1)}" height="${(sy(la0) - sy(la1)).toFixed(1)}" rx="6"/>`);
+    // Landmarks
+    for (const f of FEATURES) {
+      if (f.lon < lonMin || f.lon > lonMax || f.lat < latMin || f.lat > latMax) continue;
+      const x = sx(f.lon);
+      const y = sy(f.lat);
+      if (x < rect.l || x > rect.r || y < rect.t || y > rect.b) continue;
+      const cls = f.name === region.name || (region.id === 'alba' && f.name === 'Alba Mons') ? 'f f--here' : f.major ? 'f f--major' : 'f';
+      parts.push(`<g class="${cls}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3"/><text x="${(x + 7).toFixed(1)}" y="${(y + 4).toFixed(1)}">${f.name}</text></g>`);
+    }
+    // Scale bar: 1 degree of latitude = 59.2 km on Mars
+    const kmPerPx = upp * 59.2;
+    const target = ((rect.r - rect.l) * 0.18) * kmPerPx;
+    const nice = [25, 50, 100, 200, 250, 500, 1000, 2000].reduce((best, v) => (v <= target ? v : best), 25);
+    const len = nice / kmPerPx;
+    // Top-right of the map area, clear of the longitude labels along the bottom
+    const bx = rect.r - len - 14;
+    const by = rect.t + 26;
+    parts.push(
+      `<g class="sb"><rect x="${(bx - 8).toFixed(1)}" y="${(by - 16).toFixed(1)}" width="${(len + 16).toFixed(1)}" height="28" rx="8"/>` +
+        `<line x1="${bx.toFixed(1)}" y1="${by + 4}" x2="${(bx + len).toFixed(1)}" y2="${by + 4}"/>` +
+        `<line x1="${bx.toFixed(1)}" y1="${by}" x2="${bx.toFixed(1)}" y2="${by + 8}"/><line x1="${(bx + len).toFixed(1)}" y1="${by}" x2="${(bx + len).toFixed(1)}" y2="${by + 8}"/>` +
+        `<text x="${(bx + len / 2).toFixed(1)}" y="${by - 3}" text-anchor="middle">${nice} km</text></g>`
+    );
+    const svg = this.overlayRef.nativeElement;
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    svg.innerHTML = parts.join('');
+  }
+
+  /** Camera distance at which the whole planet (plus a margin) fits the narrower field of view. */
+  private fitDistance(aspect: number): number {
+    const halfV = THREE.MathUtils.degToRad(this.camera.fov / 2);
+    const halfH = Math.atan(Math.tan(halfV) * aspect);
+    return (this.R * 1.18) / Math.sin(Math.min(halfV, halfH));
+  }
+
+  /** Shift the rendered globe up so the bottom dock covers less of it (rotation still pivots on the planet). */
+  private applyViewOffset(w: number, h: number): void {
+    this.camera.setViewOffset(w, h, 0, Math.round(h * (isAtMost('mobile') ? 0.14 : 0.09)), w, h);
+    this.camera.updateProjectionMatrix();
+  }
+}

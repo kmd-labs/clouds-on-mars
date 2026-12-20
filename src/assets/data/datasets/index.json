@@ -1,0 +1,46 @@
+{
+ "generated": "2026-12-20T18:37:07.406Z",
+ "default": "mix-2025",
+ "datasets": [
+  {
+   "id": "mix-2025",
+   "title": "Merged · Hope EXI + MRO MCS · Nov–Dec 2025",
+   "from": "2025-11-01",
+   "to": "2025-12-25",
+   "frames": 50,
+   "group": "recent"
+  },
+  {
+   "id": "exi-2025",
+   "title": "Hope EXI · UV cloud index · Nov–Dec 2025",
+   "from": "2025-11-06",
+   "to": "2025-12-25",
+   "frames": 44,
+   "group": "recent"
+  },
+  {
+   "id": "mcs-2025",
+   "title": "MRO MCS · infrared ice & dust · Nov–Dec 2025",
+   "from": "2025-11-01",
+   "to": "2025-12-18",
+   "frames": 47,
+   "group": "recent"
+  },
+  {
+   "id": "iuvs-2025",
+   "title": "MAVEN IUVS · UV cloud index · last 2 months (Oct–Dec 2025)",
+   "from": "2025-11-13",
+   "to": "2025-11-13",
+   "frames": 1,
+   "group": "recent"
+  },
+  {
+   "id": "marci-my36",
+   "title": "MRO MARCI · water-ice clouds · MY36",
+   "from": "2021-02-08T00:30:52.406Z",
+   "to": "2022-12-26T00:38:11.248Z",
+   "frames": 617,
+   "group": "archive"
+  }
+ ]
+}

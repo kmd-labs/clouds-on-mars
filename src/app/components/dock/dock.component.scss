@@ -1,0 +1,323 @@
+@use "variables" as *;
+
+:host {
+  display: block;
+  width: min(1060px, 100%);
+  pointer-events: auto;
+}
+
+.dock {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 16px 10px;
+  color: color("text-main");
+
+  &__status {
+    margin: 4px 0;
+    font-size: 13px;
+    color: color("text-dim");
+
+    &--error {
+      color: color("danger-text");
+    }
+  }
+
+  // ---- selected day
+  &__top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 4px 16px;
+    flex-wrap: wrap;
+  }
+
+  &__dates {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  &__date {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    font-size: 13px;
+    font-weight: 600;
+
+    i {
+      display: inline-block;
+      min-width: 52px;
+      font-style: normal;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    &--mars i {
+      color: #b35a2c;
+    }
+
+    &--earth {
+      font-weight: 500;
+      color: color("text-dim");
+
+      i {
+        color: #2f6fb0;
+      }
+    }
+  }
+
+  &__loading {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 10px;
+    font-size: 11px;
+    color: color("text-dim");
+
+    lucide-icon {
+      animation: dock-spin 1s linear infinite;
+    }
+  }
+
+  &__badge {
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    color: color("on-accent");
+    background: color("accent");
+  }
+
+  &__stats {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: color("text-dim");
+
+    b {
+      color: color("text-main");
+      font-weight: 600;
+    }
+  }
+
+  &__shares {
+    font-size: 11px;
+  }
+
+  // ---- timeline
+  &__timeline {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  &__slider {
+    flex: 1;
+    min-width: 0;
+  }
+
+  // ---- settings panel
+  &__panel {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 20px;
+    flex-wrap: wrap;
+    padding-top: 8px;
+    border-top: 1px solid color("line");
+  }
+
+  &__settings {
+    display: flex;
+    align-items: center;
+    gap: 8px 14px;
+    flex-wrap: wrap;
+    min-width: 0;
+    flex: 1 1 560px;
+  }
+
+  &__tabs {
+    flex: none;
+    padding-right: 14px;
+    border-right: 1px solid color("line");
+  }
+
+  &__controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 16px;
+    min-height: 32px;
+    animation: dock-fade 0.18s ease-out;
+  }
+
+  &__group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  &__group-label,
+  &__unit {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: color("text-dim");
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  &__unit {
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 500;
+  }
+
+  &__layers {
+    display: flex;
+    gap: 4px 14px;
+    flex-wrap: wrap;
+  }
+
+  &__side {
+    display: flex;
+    align-items: center;
+    gap: 8px 16px;
+    flex-wrap: wrap;
+    margin-left: auto;
+  }
+
+  // ---- legend
+  &__legend {
+    display: grid;
+    gap: 2px;
+    width: 210px;
+    font-size: 11px;
+    color: color("text-dim");
+  }
+
+  &__legend-title {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 600;
+    color: color("text-main");
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__legend-info {
+    display: inline-flex;
+    color: color("text-dim");
+    cursor: help;
+
+    &:hover,
+    &:focus-visible {
+      color: color("accent");
+    }
+  }
+
+  // Legend ramps mirror the globe shader palettes (globe.component.ts)
+  &__ramp {
+    height: 8px;
+    border-radius: 4px;
+
+    &--natural-h2o { background: linear-gradient(90deg, #a2563a 0%, #c9a28f 30%, #eef2fb 70%, #ffffff 100%); }
+    &--natural-co2 { background: linear-gradient(90deg, #a2563a 0%, #9ea8f8 55%, #dbe5ff 100%); }
+    &--natural-dust { background: linear-gradient(90deg, #a2563a 0%, #cc8550 50%, #edb373 100%); }
+    &--ice { background: linear-gradient(90deg, #e0f0ff 0%, #7aa7d9 50%, #14389a 100%); }
+    &--viridis { background: linear-gradient(90deg, #440154 0%, #3b528b 25%, #21918c 50%, #5ec962 75%, #fde725 100%); }
+    &--cividis { background: linear-gradient(90deg, #00224e 0%, #35456c 20%, #666970 40%, #948e77 60%, #c8b866 80%, #fee838 100%); }
+    &--bands {
+      background: linear-gradient(
+        90deg,
+        #d5e7fb 0 15%, #1a1f38 15% 15.6%, #a9c6ea 15.6% 33%, #1a1f38 33% 33.6%, #7aa0d4 33.6% 55%,
+        #1a1f38 55% 55.6%, #4b72bb 55.6% 80%, #1a1f38 80% 80.6%, #1f449e 80.6% 100%
+      );
+    }
+  }
+
+  &__ramp-labels {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  @include respond-to("tablet") {
+    &__settings {
+      flex-basis: 100%;
+    }
+  }
+
+  @include respond-to("mobile") {
+    padding: 8px 10px;
+
+    &__stats,
+    &__group-label {
+      display: none;
+    }
+
+    &__date {
+      font-size: 12px;
+    }
+
+    &__tabs {
+      padding-right: 0;
+      border-right: 0;
+      width: 100%;
+    }
+
+    &__controls {
+      gap: 6px 8px;
+    }
+
+    &__layers {
+      gap: 2px 8px;
+    }
+
+    &__side {
+      width: 100%;
+      margin-left: 0;
+      justify-content: space-between;
+    }
+
+    &__legend {
+      flex: 1;
+      width: auto;
+      min-width: 0;
+    }
+  }
+}
+
+.dock__more {
+  align-self: center;
+}
+
+.mono {
+  font-family: var(--font-family-mono);
+}
+
+@keyframes dock-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes dock-fade {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+}

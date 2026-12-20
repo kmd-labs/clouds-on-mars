@@ -1,0 +1,190 @@
+import { Component, DestroyRef, ElementRef, computed, inject, input, output, signal } from '@angular/core';
+import { FrameInfo } from '../../core/models/clouds.model';
+import { northernSeason } from '../../core/utils/mars-season';
+
+interface Tick {
+  /** 0..1 along the track. */
+  f: number;
+  label?: string;
+  major: boolean;
+}
+
+interface Band {
+  from: number;
+  to: number;
+  label: string;
+  season: string;
+}
+
+export interface DualTimelineLabels {
+  lang: string;
+  marsYear: string;
+  seasons: Record<string, string>;
+  northernShort: string;
+  ariaLabel: string;
+}
+
+/**
+ * A day slider with two calendars: Mars on top (Mars Year, solar longitude Ls, northern season bands)
+ * and Earth below (months, days). A strip in the track shows each day's observed coverage.
+ */
+@Component({
+  selector: 'app-dual-timeline',
+  standalone: true,
+  templateUrl: './dual-timeline.component.html',
+  styleUrl: './dual-timeline.component.scss'
+})
+export class DualTimelineComponent {
+  readonly frames = input.required<FrameInfo[]>();
+  readonly index = input.required<number>();
+  readonly labels = input.required<DualTimelineLabels>();
+  readonly indexChange = output<number>();
+
+  /** Rendered width (px), so labels are thinned by real spacing rather than a share of the track. */
+  private readonly width = signal(600);
+
+  constructor() {
+    const el = inject(ElementRef<HTMLElement>).nativeElement as HTMLElement;
+    const ro = new ResizeObserver(([e]) => this.width.set(Math.max(120, e.contentRect.width)));
+    ro.observe(el);
+    inject(DestroyRef).onDestroy(() => ro.disconnect());
+  }
+
+  private readonly n = computed(() => Math.max(1, this.frames().length - 1));
+  readonly pos = (i: number) => i / this.n();
+
+  readonly thumbF = computed(() => this.pos(this.index()));
+
+  /** Northern-season bands with their names. */
+  readonly bands = computed<Band[]>(() => {
+    const fr = this.frames();
+    const l = this.labels();
+    const out: Band[] = [];
+    let start = 0;
+    for (let i = 1; i <= fr.length; i++) {
+      const s0 = northernSeason(fr[start].ls);
+      if (i === fr.length || northernSeason(fr[i].ls) !== s0) {
+        out.push({ from: this.pos(start), to: this.pos(Math.max(start, i - 1)), season: s0, label: `${l.seasons[s0]} ${l.northernShort}` });
+        start = i;
+      }
+    }
+    return out;
+  });
+
+  /** Ls ticks: minor every 5° (or 15° for long spans), labelled every 10/30°, plus Mars Year starts. */
+  readonly marsTicks = computed<Tick[]>(() => {
+    const fr = this.frames();
+    if (fr.length < 2) return [];
+    const span = this.lsSpan(fr);
+    const minor = span > 120 ? 15 : 5;
+    const major = span > 120 ? 30 : span > 40 ? 10 : 5;
+    const out: Tick[] = [];
+    for (let i = 1; i < fr.length; i++) {
+      const a = fr[i - 1].ls;
+      const b = fr[i].ls < a ? fr[i].ls + 360 : fr[i].ls;
+      for (let v = Math.ceil(a / minor) * minor; v <= b; v += minor) {
+        if (v <= a && i > 1) continue;
+        const ls = v % 360;
+        const isMajor = ls % major === 0;
+        const yearStart = ls === 0;
+        out.push({
+          f: this.pos(i - 1 + (v - a) / Math.max(1e-6, b - a)),
+          major: isMajor,
+          label: yearStart ? `${this.labels().marsYear} ${fr[i].my}` : isMajor ? `Ls ${ls}°` : undefined
+        });
+      }
+    }
+    return this.thin(out);
+  });
+
+  /** Earth ticks: month starts labelled; days (short spans) or weeks as minor ticks. */
+  readonly earthTicks = computed<Tick[]>(() => {
+    const fr = this.frames();
+    if (fr.length < 2) return [];
+    const lang = this.labels().lang;
+    const t0 = Date.parse(fr[0].date);
+    const t1 = Date.parse(fr[fr.length - 1].date);
+    const days = (t1 - t0) / 86400000;
+    const fmtMonth = new Intl.DateTimeFormat(lang, { month: 'short', year: days > 300 ? '2-digit' : 'numeric', timeZone: 'UTC' });
+    const fmtDay = new Intl.DateTimeFormat(lang, { day: 'numeric', timeZone: 'UTC' });
+    const out: Tick[] = [];
+    // Frames are not always exactly daily: interpolate time -> position through the frame list
+    const times = fr.map(f => Date.parse(f.date));
+    const posOf = (t: number) => {
+      let k = 0;
+      while (k < times.length - 2 && times[k + 1] <= t) k++;
+      const a = times[k];
+      const b = times[k + 1];
+      return this.pos(k + Math.max(0, Math.min(1, (t - a) / Math.max(1, b - a))));
+    };
+    const d = new Date(t0);
+    d.setUTCHours(0, 0, 0, 0);
+    if (d.getTime() < t0) d.setUTCDate(d.getUTCDate() + 1);
+    // Name the starting month at the left edge unless the data begins on the 1st
+    if (new Date(t0).getUTCDate() !== 1) out.push({ f: 0, major: true, label: fmtMonth.format(new Date(t0)) });
+    const minorEvery = days <= 90 ? 1 : days <= 240 ? 7 : 0;
+    for (; d.getTime() <= t1; d.setUTCDate(d.getUTCDate() + 1)) {
+      const isMonth = d.getUTCDate() === 1;
+      const isWeekLabel = days <= 90 && (d.getUTCDate() === 8 || d.getUTCDate() === 15 || d.getUTCDate() === 22);
+      if (isMonth) out.push({ f: posOf(d.getTime()), major: true, label: fmtMonth.format(d) });
+      else if (isWeekLabel) out.push({ f: posOf(d.getTime()), major: false, label: fmtDay.format(d) });
+      else if (minorEvery && (d.getUTCDate() - 1) % minorEvery === 0) out.push({ f: posOf(d.getTime()), major: false });
+    }
+    return this.thin(out);
+  });
+
+  /** Coverage strip as an SVG path, one column per day. */
+  readonly coveragePath = computed(() => {
+    const fr = this.frames();
+    return fr.map((f, i) => `M${i} 1V${(1 - Math.min(1, f.coverage * 1.6)).toFixed(3)}`).join('');
+  });
+
+  /** Hovered day (index), shown as a bubble with both calendars before clicking. */
+  readonly hover = signal<number | null>(null);
+  readonly hoverInfo = computed(() => {
+    const i = this.hover();
+    const f = i === null ? null : this.frames()[i];
+    if (!f) return null;
+    const l = this.labels();
+    const earth = new Intl.DateTimeFormat(l.lang, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(f.date));
+    return { f: this.pos(i!), earth, mars: `${l.marsYear} ${f.my} · Ls ${f.ls.toFixed(1)}°`, coverage: Math.round(f.coverage * 100) };
+  });
+
+  onHover(e: PointerEvent): void {
+    if (e.pointerType === 'touch') return;
+    const el = e.currentTarget as HTMLElement;
+    const r = el.getBoundingClientRect();
+    const f = (e.clientX - r.left - 8) / Math.max(1, r.width - 16);
+    this.hover.set(Math.round(Math.max(0, Math.min(1, f)) * (this.frames().length - 1)));
+  }
+
+  onInput(e: Event): void {
+    this.indexChange.emit(Number((e.target as HTMLInputElement).value));
+  }
+
+  onKey(e: KeyboardEvent): void {
+    // Page keys jump a week, Home/End handled natively by the range input
+    if (e.key === 'PageUp' || e.key === 'PageDown') {
+      e.preventDefault();
+      this.indexChange.emit(Math.max(0, Math.min(this.frames().length - 1, this.index() + (e.key === 'PageUp' ? 7 : -7))));
+    }
+  }
+
+  private lsSpan(fr: FrameInfo[]): number {
+    let span = 0;
+    for (let i = 1; i < fr.length; i++) span += (fr[i].ls - fr[i - 1].ls + 360) % 360;
+    return span;
+  }
+
+  /** Drop labels that would collide (keep ticks): at least ~64 px between label starts. */
+  private thin(ticks: Tick[]): Tick[] {
+    const minGap = 64 / this.width();
+    let last = -1;
+    return ticks.map(t => {
+      if (!t.label) return t;
+      if (last >= 0 && t.f - last < minGap) return { ...t, label: undefined };
+      last = t.f;
+      return t;
+    });
+  }
+}

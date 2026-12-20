@@ -1,0 +1,7 @@
+{
+  "model": "opus",
+  "statusLine": {
+    "type": "command",
+    "command": "node -e \"let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{let j={};try{j=JSON.parse(d)}catch(e){}const o=[],r=j.rate_limits||{};const f=(n,w)=>{if(w&&w.used_percentage!=null){let s=n+' '+Math.round(w.used_percentage)+'%';if(w.resets_at){const m=Math.max(0,Math.round((w.resets_at*1000-Date.now())/6e4));s+=' (resets '+(m>=1440?Math.floor(m/1440)+'d'+Math.floor(m%1440/60)+'h':m>=60?Math.floor(m/60)+'h'+m%60+'m':m+'m')+')'}o.push(s)}};f('5h',r.five_hour);f('7d',r.seven_day);const c=j.context_window&&j.context_window.used_percentage;if(c!=null)o.push('ctx '+Math.round(c)+'%');const k=j.cost&&j.cost.total_cost_usd;if(k!=null)o.push('\\$'+Number(k).toFixed(2));console.log(o.join(' | '))})\""
+  }
+}

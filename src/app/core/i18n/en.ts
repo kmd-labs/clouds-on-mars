@@ -1,0 +1,148 @@
+import { Dict } from './i18n.types';
+
+export const EN: Dict = {
+  htmlLang: 'en',
+  docTitle: 'KMD · Mars Clouds',
+  langName: 'English',
+
+  // Top HUD & Navigation
+  settingsTitle: 'Settings',
+  themeLabel: 'Appearance',
+  themeLight: 'Light',
+  themeDark: 'Dark',
+  changeLanguage: 'Language',
+  chooseView: 'View',
+  stageAriaLabel: 'Mars clouds globe',
+
+  // Bottom Dock & Glossary
+  timelineLabel: 'Day',
+  glossary: 'Glossary',
+  glossaryDesc: '',
+  close: 'Close',
+
+  // Application-specific keys:
+  dataset: 'Dataset',
+  options: 'Options',
+  datasetShort: {
+    'mix-2025': 'Merged EXI + MCS',
+    'exi-2025': 'Hope EXI',
+    'mcs-2025': 'MRO MCS',
+    'iuvs-2025': 'MAVEN IUVS',
+    'marci-my36': 'MRO MARCI · MY36'
+  },
+  datasetDesc: {
+    'mix-2025': 'UV images where available, infrared elsewhere; plus CO₂ and dust',
+    'exi-2025': 'UV full-disk camera of the UAE Hope orbiter',
+    'mcs-2025': 'Infrared limb sounder: water ice, CO₂ conditions, dust',
+    'iuvs-2025': 'Last month of the MAVEN mission (preview)',
+    'marci-my36': 'Daily calibrated cloud maps, archive (2021–2022)'
+  },
+  tabs: { data: 'Data', look: 'Look', layers: 'Layers' },
+  loadingDay: 'Loading day…',
+  legendKeys: 'How to read the map',
+  shortcuts: 'Keyboard',
+  shortcutsBody: 'Space play / pause · ← → previous / next day · Shift + ← → one week · Home / End first / last day · G globe · 1–4 regional views',
+  viewLabel: 'View',
+  viewGlobe: 'Globe',
+  regionBack: 'Globe',
+  regionPrev: 'Previous region',
+  regionNext: 'Next region',
+  regionHighlight: 'Greatest asset',
+  regionBest: 'When to look',
+  regionInSeason: 'In season now',
+  regionJump: 'Jump to season',
+  regionNoSeason: 'This dataset does not cover that season; try the MARCI archive.',
+  mapHint: 'Drag to pan · scroll or pinch to zoom · double-click to reframe',
+  datasetGroups: { recent: 'Recent', archive: 'Archive' },
+  style: 'Colours',
+  basemap: 'Planet',
+  basemapNames: { red: 'Red', grey: 'Grey', contrast: 'Contrast', topo: 'Topography' },
+  basemapHints: {
+    red: 'Mars-red relief',
+    grey: 'Neutral grey relief: colour comes only from the data',
+    contrast: 'Dark, strongly shaded relief so clouds stand out',
+    topo: 'Elevation (MOLA): slate lowlands, sandy highlands, pale volcano summits — shows why clouds form over Tharsis and pool in Hellas'
+  },
+  styleNames: { natural: 'Natural', ice: 'Ice', viridis: 'Viridis', cividis: 'Cividis', bands: 'Bands' },
+  styleHints: {
+    natural: 'White clouds, the way they would look; thin haze fades into the surface',
+    ice: 'One blue hue from pale (thin) to deep (thick); easy to read over the red planet',
+    viridis: 'Perceptually even scale (purple → green → yellow): equal steps look equally different',
+    cividis: 'Blue → yellow scale designed to read the same with colour-vision deficiency',
+    bands: 'Five classes with contour lines: read values like a weather map'
+  },
+  play: 'Play',
+  pause: 'Pause',
+  prevDay: 'Previous day',
+  nextDay: 'Next day',
+  speed: 'Playback speed',
+  daysPerSecond: 'days/s',
+  layers: 'Layers',
+  layerClouds: 'Clouds',
+  layerCaps: 'Polar caps',
+  layerRovers: 'Active rovers',
+  layerLanders: 'Past landers',
+  layerRegions: 'Regions',
+  regionOpen: 'click to open the regional map',
+  species: 'Show',
+  speciesNames: { h2o: 'H₂O ice', co2: 'CO₂ ice', dust: 'Dust' },
+  speciesHints: {
+    h2o: 'Water-ice clouds: the common Martian clouds, made of micron-size ice crystals',
+    co2: 'Where the air is cold enough for CO₂ (dry ice) to freeze, from MCS temperature profiles. No public CO₂-ice retrievals exist for this period, so this marks cloud-forming conditions, not observed clouds',
+    dust: 'Airborne dust column (MCS infrared)'
+  },
+  speciesUnavailable: 'Not measured by this dataset',
+  gaps: 'Gaps',
+  gapNames: { raw: 'Raw', A: 'A · Recent', C: 'C · Interpolate', D: 'D · Typical', E: 'E · Model' },
+  gapHints: {
+    raw: 'Only what was observed that day',
+    A: 'Fill gaps with the latest observation from the last days (older = fainter)',
+    C: 'Interpolate gaps from surrounding observations (farther = fainter)',
+    D: 'Fill gaps with the typical clouds for this season (MY34–36 average), stippled',
+    E: 'Fill gaps with a statistical model: the seasonal average adjusted to today’s observed latitude bands, stippled'
+  },
+  gapNeedsH2o: 'Water ice only',
+  windowDays: 'Window',
+  days: 'days',
+  marsYear: 'Mars Year',
+  marsYearShort: 'MY',
+  solShort: 'Sol',
+  driven: 'driven',
+  seasons: { spring: 'spring', summer: 'summer', autumn: 'autumn', winter: 'winter' },
+  northernPrefix: 'Northern',
+  northernShort: '(N)',
+  aphelionSeason: 'Aphelion cloud belt season',
+  coverage: 'Observed',
+  coverageHint: 'Share of the planet observed on this day (before gap filling)',
+  mean: 'Mean',
+  mixShares: 'EXI {exi} · MCS {mcs}',
+  earth: 'Earth',
+  mars: 'Mars',
+  loading: 'Loading maps…',
+  loadError: 'Maps could not be loaded.',
+  legendThin: 'thin',
+  legendThick: 'thick',
+  legendNoData: 'no observation',
+  legendFilled: 'faded = filled',
+  legendModel: 'stippled = typical / model',
+  legendCap: 'polar cap (steady for the season)',
+  legendCapGrow: 'edge advancing',
+  legendCapShrink: 'edge retreating',
+  dataSources: 'Data sources',
+  sourcesIntro: 'Every Mars cloud, dust and ice source we checked (Dec 2026). Pick a dataset to show it on the globe.',
+  sourceStatus: { 'in-app': 'In the app', available: 'Available', archive: 'Archive', limited: 'No cloud data' },
+  sourceCoverage: 'Coverage',
+  sourceLatency: 'Delay',
+  sourceMethod: 'Method',
+  sourceAccess: 'Access',
+  sourceShow: 'Show',
+  sourceShowing: 'Showing',
+  sourceWebsite: 'website',
+  sourceNotInApp: 'Not in the app yet',
+  glossaryBody:
+    'Martian clouds are mostly water-ice crystals 1–4 µm across, formed on dust grains; they are thin (optical depth τ ≈ 0.1–0.5, against τ > 10 for a typical Earth cloud). ' +
+    'High up (60–100 km) and over the winter poles it gets cold enough for CO₂ itself to freeze into dry-ice clouds. Dust storms are suspended mineral dust, not clouds. ' +
+    'Ls (solar longitude) is the Martian season angle: 0° northern spring, 90° summer, 180° autumn, 270° winter. ' +
+    'Watch for the aphelion cloud belt (Ls 40–140°), polar hoods, and clouds over the Tharsis volcanoes. ' +
+    'Each map is one Earth day of observations; orbit gaps can be filled with options A (recent days), C (interpolation), D (typical season) or E (statistical model).'
+};
