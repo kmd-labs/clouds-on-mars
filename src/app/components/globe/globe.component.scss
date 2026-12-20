@@ -120,6 +120,27 @@
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
   }
 
+  ::ng-deep .marker__flag {
+    display: inline-flex;
+    width: 15px;
+    height: 10px;
+    margin-right: 5px;
+    vertical-align: -1px;
+    border-radius: 2px;
+    overflow: hidden;
+    box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.35);
+
+    svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    & + .marker__flag {
+      margin-left: -2px;
+    }
+  }
+
   ::ng-deep .marker--lander .marker__label {
     font-weight: 500;
     opacity: 0.85;

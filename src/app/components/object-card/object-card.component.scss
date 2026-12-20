@@ -69,6 +69,23 @@
   color: color("text-dim");
 }
 
+.oc__flag {
+  display: inline-flex;
+  width: 18px;
+  height: 12px;
+  margin-right: 4px;
+  vertical-align: -1px;
+  border-radius: 2px;
+  overflow: hidden;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.35);
+
+  ::ng-deep svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+}
+
 .oc__facts {
   display: grid;
   grid-template-columns: max-content 1fr;

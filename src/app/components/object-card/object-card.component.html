@@ -7,7 +7,12 @@
           {{ it.rover ? t.objRoverActive : t.objLanderPast }}
         </span>
         <h2 class="oc__name">{{ it.name }}</h2>
-        <p class="oc__sub">{{ it.info.agency }} · <span class="mono">{{ coords() }}</span></p>
+        <p class="oc__sub">
+          @for (f of flags(); track f.name) {
+            <span class="oc__flag" [innerHTML]="f.svg" [attr.title]="f.name" role="img" [attr.aria-label]="f.name"></span>
+          }
+          {{ it.info.agency }} · <span class="mono">{{ coords() }}</span>
+        </p>
       </div>
       <app-button variant="ghost" size="sm" [iconOnly]="true" [ariaLabel]="t.close" [appTooltip]="t.close" (btnClick)="close()">
         <lucide-icon [img]="icons.X" [size]="15" aria-hidden="true"></lucide-icon>

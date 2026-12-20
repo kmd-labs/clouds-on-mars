@@ -29,6 +29,7 @@ import { MarsStateService } from '../../core/services/mars-state.service';
 import { RoversService } from '../../core/services/rovers.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { LANDERS } from '../../core/constants/landers';
+import { FLAGS, OBJECT_FLAGS } from '../../core/constants/flags';
 import { DatasetMeta, Frame } from '../../core/models/clouds.model';
 import { CLIMATOLOGY_MODES, compose } from '../../core/utils/compose';
 import { BASEMAPS, STYLES } from '../../core/services/mars-state.service';
@@ -909,6 +910,12 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     }
   }
 
+  /** Object id for a rover/lander marker (rovers by name, landers from the LANDERS list). */
+  private markerId(kind: MarkerKind, name: string): string {
+    if (kind === 'rover') return name.toLowerCase();
+    return LANDERS.find(l => l.name === name)?.id ?? '';
+  }
+
   private addMarker(kind: MarkerKind, name: string, title: string, lat: number, lon: number, hidden: boolean, onClick?: () => void): void {
     const el = document.createElement('button');
     el.type = 'button';
@@ -920,7 +927,14 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     dot.className = 'marker__dot';
     const label = document.createElement('span');
     label.className = 'marker__label';
-    label.textContent = name;
+    // Country flags of rovers and landers, before the name (inline SVG; decorative, the title names the agency)
+    for (const code of OBJECT_FLAGS[this.markerId(kind, name)] ?? []) {
+      const flag = document.createElement('span');
+      flag.className = 'marker__flag';
+      flag.innerHTML = FLAGS[code].svg;
+      label.appendChild(flag);
+    }
+    label.appendChild(document.createTextNode(name));
     el.append(dot, label);
     el.addEventListener('click', onClick ?? (() => this.flyTo(lat, lon, kind === 'rover' ? 0.35 : 3.2)));
     this.markersRef.nativeElement.appendChild(el);

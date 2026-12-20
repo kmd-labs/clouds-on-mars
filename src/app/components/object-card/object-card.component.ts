@@ -6,6 +6,8 @@ import { MarsStateService } from '../../core/services/mars-state.service';
 import { RoversService } from '../../core/services/rovers.service';
 import { OBJECTS } from '../../core/constants/objects';
 import { LANDERS } from '../../core/constants/landers';
+import { FLAGS, OBJECT_FLAGS } from '../../core/constants/flags';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 
 /** Info card for the rover or lander clicked on the globe, with the rovers' latest raw images. */
 @Component({
@@ -22,6 +24,15 @@ export class ObjectCardComponent {
   readonly icons = { X, Crosshair, ExternalLink, Camera };
 
   readonly lang = computed(() => (this.i18n.lang() === 'pl' ? 'pl' : 'en'));
+  private readonly sanitizer = inject(DomSanitizer);
+
+  /** Country flags (our own static SVG strings, so trusting them is safe). */
+  readonly flags = computed<{ svg: SafeHtml; name: string }[]>(() =>
+    (OBJECT_FLAGS[this.state.selected() ?? ''] ?? []).map(code => ({
+      svg: this.sanitizer.bypassSecurityTrustHtml(FLAGS[code].svg),
+      name: FLAGS[code].name[this.lang()]
+    }))
+  );
 
   readonly item = computed(() => {
     const id = this.state.selected();
