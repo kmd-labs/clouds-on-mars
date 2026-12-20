@@ -2,7 +2,7 @@ import { Dict } from './i18n.types';
 
 export const EN: Dict = {
   htmlLang: 'en',
-  docTitle: 'KMD · Mars Clouds',
+  docTitle: 'KMD · Clouds on Mars',
   langName: 'English',
 
   // Top HUD & Navigation
@@ -24,6 +24,35 @@ export const EN: Dict = {
   dataset: 'Dataset',
   options: 'Options',
   introOpen: 'Introduction',
+  panel: {
+    groups: { datasets: 'Datasets & missions', layers: 'Atmospheric layers', visual: 'Visualization settings', time: 'Time & coverage' },
+    groupsShort: { datasets: 'Datasets', layers: 'Layers', visual: 'Visual', time: 'Time' },
+    advanced: 'Advanced',
+    advancedHint: 'Comparison, window length and playback speed',
+    resetView: 'Reset view',
+    resetViewHint: 'Return to the default framing',
+    focus: 'Focus',
+    focusNames: { tharsis: 'Tharsis', north: 'North pole', south: 'South pole' },
+    activeLayer: 'Active layer',
+    observedCoverage: 'Observed coverage',
+    emptyNotMeasured: '{layer} is not measured by this dataset',
+    emptyNoObs: 'No {layer} observations for this day in this dataset',
+    emptyNoObsFilled: 'No {layer} observations for this day in this dataset; the map shows estimates only',
+    gapLabel: '{n} days without observations',
+    qualityObserved: 'Observed',
+    qualityEstimated: 'Observed + estimated (marked)',
+    qualityDerived: 'Derived index, not a detection',
+    source: 'Source',
+    legendTitle: 'Legend',
+    unit: 'Unit',
+    dimensionless: 'dimensionless',
+    variables: {
+      h2o: { tau: 'Water-ice cloud optical depth τ (320 nm)', tauIr: 'Water-ice column opacity (infrared)', index: 'Normalized UV cloud brightness index' },
+      co2: 'CO₂ condensation-favourability index (0–1)',
+      dust: 'Dust column opacity (infrared)'
+    },
+    instruments: { marci: 'MRO/MARCI', exi: 'Hope/EXI', mcs: 'MRO/MCS', iuvs: 'MAVEN/IUVS' }
+  },
   entry: {
     lookTitle: 'Choose how Mars looks',
     lookKinds: { light: 'Atlas', dark: 'Midnight' },
@@ -41,6 +70,90 @@ export const EN: Dict = {
     prev: 'Previous part',
     next: 'Next part',
     close: 'Close the introduction'
+  },
+  landing: {
+    appName: 'Clouds on Mars',
+    navLabel: 'Sections',
+    nav: { spacecraft: 'Spacecraft & instruments', numbers: 'By the numbers', layers: 'What we observe', method: 'How it works', gaps: 'Data gaps', sources: 'Data & sources' },
+    lookLabel: 'Appearance',
+    dark: 'Dark',
+    light: 'Light',
+    langLabel: 'Language',
+    toMap: 'Open the map',
+    heroKicker: 'Interactive atmospheric visualization',
+    explore: 'Explore Mars',
+    learn: 'Learn the science',
+    heroNote: 'The globe beside this text is live: water-ice clouds mapped by MRO/MARCI in Mars Year 36.',
+    spacecraft: {
+      title: 'Spacecraft & instruments',
+      lead: 'Three orbiters, four instruments. Each sees the atmosphere differently: some map the whole day side in one picture, others sound the atmosphere along a narrow track.',
+      measures: 'What it measures',
+      purpose: 'Scientific purpose',
+      period: 'Data in this app',
+      limits: 'Limitations',
+      archive: 'Data archive',
+      missionSite: 'Mission'
+    },
+    numbers: {
+      title: 'By the numbers',
+      lead: 'Two kinds of figures: fixed facts about the project, and figures computed right now from the data files this page loads.',
+      staticTitle: 'Project facts',
+      staticTag: 'static',
+      dynamicTitle: 'Computed from the data',
+      dynamicTag: 'computed live',
+      dynamicNote: 'Totals use the four single-instrument datasets only; the merged datasets reuse the same observations and are not counted twice. A cell is one 0.5° × 0.5° grid square on one day.',
+      missions: 'missions',
+      instruments: 'instruments',
+      grid: 'global grid (longitude × latitude)',
+      resolution: 'grid spacing',
+      cells: 'cells per daily map',
+      datasets: 'datasets (incl. merged)',
+      observationDays: 'daily maps',
+      validCells: 'observed cells',
+      missingCells: 'cells without observations',
+      coverage: 'mean observed coverage',
+      range: 'period covered',
+      exiImages: 'EXI images',
+      mcsProfiles: 'MCS daytime profiles',
+      iuvsOrbits: 'IUVS orbits',
+      marciMaps: 'MARCI daily maps',
+      perDataset: 'Per-dataset statistics',
+      daysUnit: 'days',
+      loading: 'Reading the data files…',
+      error: 'The data files could not be read, so the computed figures are unavailable.',
+      noCount: 'Individual clouds are not counted. The maps record how much ice (or dust) each grid cell shows on each day; they do not split it into separate cloud objects, so any “number of clouds” would be invented.'
+    },
+    cols: { dataset: 'Dataset', mission: 'Mission / instrument', period: 'Period', days: 'Days', missing: 'Missing days', coverage: 'Mean coverage', processing: 'Processing', limits: 'Limitations', archive: 'Archive' },
+    layers: {
+      title: 'What are we observing?',
+      lead: 'Three atmospheric layers can be shown on the globe. They are not equally direct: some are measured, one is a derived indicator of favourable conditions.',
+      indicator: 'Shown as',
+      sources: 'Sources',
+      status: 'Status',
+      more: 'More detail'
+    },
+    method: {
+      title: 'From spacecraft observations to a global map',
+      lead: 'Every dataset in this app goes through the same six steps, from raw files in public archives to one shared map.',
+      perInstrument: 'Per-instrument methods',
+      qualityTitle: 'Measured, derived and estimated'
+    },
+    gaps: {
+      title: 'Data gaps',
+      lead: 'No orbiter sees the whole planet every day. Strips between orbits, the night side and the polar night leave gaps. You can see them as they are, or fill them in one of four ways; every filled value is marked as an estimate.',
+      pros: 'Advantages',
+      cons: 'Drawbacks',
+      layers: 'Layers',
+      marked: 'How it is marked',
+      results: { observed: 'observed only', measured: 'measured', derived: 'derived', estimated: 'estimated' }
+    },
+    sources: {
+      title: 'Data & sources',
+      lead: 'Every dataset, where it comes from and how it was processed. Periods are read from the data files.',
+      licence: 'All source data are public archives of NASA (PDS), MSSS and the Emirates Mars Mission Science Data Center. Processing and maps: KMD Labs. Please cite the original instrument teams when using these data.',
+      refs: 'References'
+    },
+    outro: { title: 'See the weather of Mars', text: 'Open the map, pick a dataset and a layer, and play the season.' }
   },
   compare: 'Compare',
   compareNone: 'Off',

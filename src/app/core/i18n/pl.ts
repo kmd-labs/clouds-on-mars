@@ -2,7 +2,7 @@ import { Dict } from './i18n.types';
 
 export const PL: Dict = {
   htmlLang: 'pl',
-  docTitle: 'KMD · Mars Clouds',
+  docTitle: 'KMD · Chmury na Marsie',
   langName: 'Polski',
 
   // Top HUD & Navigation
@@ -24,6 +24,35 @@ export const PL: Dict = {
   dataset: 'Zbiór danych',
   options: 'Opcje',
   introOpen: 'Wprowadzenie',
+  panel: {
+    groups: { datasets: 'Zbiory danych i misje', layers: 'Warstwy atmosferyczne', visual: 'Ustawienia wizualizacji', time: 'Czas i pokrycie' },
+    groupsShort: { datasets: 'Dane', layers: 'Warstwy', visual: 'Wygląd', time: 'Czas' },
+    advanced: 'Zaawansowane',
+    advancedHint: 'Porównanie, długość okna i prędkość odtwarzania',
+    resetView: 'Resetuj widok',
+    resetViewHint: 'Wróć do domyślnego kadru',
+    focus: 'Cel',
+    focusNames: { tharsis: 'Tharsis', north: 'Biegun północny', south: 'Biegun południowy' },
+    activeLayer: 'Aktywna warstwa',
+    observedCoverage: 'Pokrycie obserwacjami',
+    emptyNotMeasured: '{layer}: ten zbiór danych tego nie mierzy',
+    emptyNoObs: 'Brak obserwacji ({layer}) z tego dnia w tym zbiorze danych',
+    emptyNoObsFilled: 'Brak obserwacji ({layer}) z tego dnia w tym zbiorze danych; mapa pokazuje tylko szacunki',
+    gapLabel: '{n} dni bez obserwacji',
+    qualityObserved: 'Obserwowane',
+    qualityEstimated: 'Obserwowane + szacowane (oznaczone)',
+    qualityDerived: 'Wskaźnik wyliczony, nie detekcja',
+    source: 'Źródło',
+    legendTitle: 'Legenda',
+    unit: 'Jednostka',
+    dimensionless: 'bezwymiarowa',
+    variables: {
+      h2o: { tau: 'Głębokość optyczna chmur lodu wodnego τ (320 nm)', tauIr: 'Nieprzezroczystość kolumny lodu wodnego (podczerwień)', index: 'Znormalizowany wskaźnik jasności chmur w UV' },
+      co2: 'Wskaźnik sprzyjania kondensacji CO₂ (0–1)',
+      dust: 'Nieprzezroczystość kolumny pyłu (podczerwień)'
+    },
+    instruments: { marci: 'MRO/MARCI', exi: 'Hope/EXI', mcs: 'MRO/MCS', iuvs: 'MAVEN/IUVS' }
+  },
   entry: {
     lookTitle: 'Wybierz wygląd Marsa',
     lookKinds: { light: 'Atlas', dark: 'Północ' },
@@ -41,6 +70,90 @@ export const PL: Dict = {
     prev: 'Poprzednia część',
     next: 'Następna część',
     close: 'Zamknij wprowadzenie'
+  },
+  landing: {
+    appName: 'Chmury na Marsie',
+    navLabel: 'Sekcje',
+    nav: { spacecraft: 'Sondy i instrumenty', numbers: 'W liczbach', layers: 'Co obserwujemy', method: 'Jak to działa', gaps: 'Luki w danych', sources: 'Dane i źródła' },
+    lookLabel: 'Wygląd',
+    dark: 'Ciemny',
+    light: 'Jasny',
+    langLabel: 'Język',
+    toMap: 'Otwórz mapę',
+    heroKicker: 'Interaktywna wizualizacja atmosfery',
+    explore: 'Odkrywaj Marsa',
+    learn: 'Poznaj naukę',
+    heroNote: 'Glob obok tego tekstu jest na żywo: chmury lodu wodnego zmapowane przez MRO/MARCI w 36. roku marsjańskim.',
+    spacecraft: {
+      title: 'Sondy i instrumenty',
+      lead: 'Trzy orbitery, cztery instrumenty. Każdy widzi atmosferę inaczej: jedne mapują całą dzienną stronę na jednym zdjęciu, inne sondują atmosferę wzdłuż wąskiego pasa.',
+      measures: 'Co mierzy',
+      purpose: 'Cel naukowy',
+      period: 'Dane w aplikacji',
+      limits: 'Ograniczenia',
+      archive: 'Archiwum danych',
+      missionSite: 'Misja'
+    },
+    numbers: {
+      title: 'W liczbach',
+      lead: 'Dwa rodzaje liczb: stałe fakty o projekcie oraz liczby obliczane teraz z plików danych, które wczytuje ta strona.',
+      staticTitle: 'Fakty o projekcie',
+      staticTag: 'stałe',
+      dynamicTitle: 'Obliczone z danych',
+      dynamicTag: 'liczone na żywo',
+      dynamicNote: 'Sumy obejmują tylko cztery zbiory z pojedynczych instrumentów; zbiory łączone używają tych samych obserwacji i nie są liczone podwójnie. Komórka to jeden kwadrat siatki 0,5° × 0,5° w jednym dniu.',
+      missions: 'misje',
+      instruments: 'instrumenty',
+      grid: 'globalna siatka (długość × szerokość)',
+      resolution: 'krok siatki',
+      cells: 'komórek na mapie dziennej',
+      datasets: 'zbiorów (z łączonymi)',
+      observationDays: 'map dziennych',
+      validCells: 'komórek z obserwacją',
+      missingCells: 'komórek bez obserwacji',
+      coverage: 'średnie pokrycie obserwacjami',
+      range: 'okres danych',
+      exiImages: 'zdjęć EXI',
+      mcsProfiles: 'dziennych profili MCS',
+      iuvsOrbits: 'orbit IUVS',
+      marciMaps: 'map dziennych MARCI',
+      perDataset: 'Statystyki zbiorów',
+      daysUnit: 'dni',
+      loading: 'Wczytuję pliki danych…',
+      error: 'Nie udało się wczytać plików danych, więc liczby obliczane są niedostępne.',
+      noCount: 'Pojedyncze chmury nie są liczone. Mapy zapisują, ile lodu (lub pyłu) widać w każdej komórce siatki każdego dnia; nie dzielą go na osobne obiekty, więc każda „liczba chmur” byłaby zmyślona.'
+    },
+    cols: { dataset: 'Zbiór', mission: 'Misja / instrument', period: 'Okres', days: 'Dni', missing: 'Brakujące dni', coverage: 'Średnie pokrycie', processing: 'Przetwarzanie', limits: 'Ograniczenia', archive: 'Archiwum' },
+    layers: {
+      title: 'Co obserwujemy?',
+      lead: 'Na globie można pokazać trzy warstwy atmosfery. Nie są równie bezpośrednie: część jest mierzona, jedna to wyliczony wskaźnik sprzyjających warunków.',
+      indicator: 'Pokazywane jako',
+      sources: 'Źródła',
+      status: 'Status',
+      more: 'Więcej szczegółów'
+    },
+    method: {
+      title: 'Od obserwacji sond do globalnej mapy',
+      lead: 'Każdy zbiór w aplikacji przechodzi te same sześć kroków: od surowych plików w publicznych archiwach do jednej wspólnej mapy.',
+      perInstrument: 'Metody dla instrumentów',
+      qualityTitle: 'Zmierzone, wyliczone i szacowane'
+    },
+    gaps: {
+      title: 'Luki w danych',
+      lead: 'Żaden orbiter nie widzi całej planety codziennie. Pasy między orbitami, strona nocna i noc polarna zostawiają luki. Można je oglądać takimi, jakie są, albo wypełnić na jeden z czterech sposobów; każda wypełniona wartość jest oznaczona jako szacunek.',
+      pros: 'Zalety',
+      cons: 'Wady',
+      layers: 'Warstwy',
+      marked: 'Jak oznaczane',
+      results: { observed: 'tylko obserwacje', measured: 'zmierzone', derived: 'wyliczone', estimated: 'szacowane' }
+    },
+    sources: {
+      title: 'Dane i źródła',
+      lead: 'Każdy zbiór: skąd pochodzi i jak został przetworzony. Okresy są odczytywane z plików danych.',
+      licence: 'Wszystkie dane źródłowe pochodzą z publicznych archiwów NASA (PDS), MSSS i Emirates Mars Mission Science Data Center. Przetwarzanie i mapy: KMD Labs. Korzystając z danych, cytuj zespoły instrumentów.',
+      refs: 'Literatura'
+    },
+    outro: { title: 'Zobacz pogodę na Marsie', text: 'Otwórz mapę, wybierz zbiór i warstwę, i odtwórz porę roku.' }
   },
   compare: 'Porównaj',
   compareNone: 'Wyłączone',

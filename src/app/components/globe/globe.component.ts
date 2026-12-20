@@ -160,6 +160,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     e.stopPropagation();
   }
 
+  private handledReset = 0;
+
   constructor() {
     effect(() => {
       this.theme.mode();
@@ -181,12 +183,29 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     // The intro's story panel covers the left of the stage: re-centre the globe / map beside it
     effect(() => {
       this.state.stageInsetLeft();
+      this.state.stageInsetBottom();
+      this.state.entry();
       if (this.renderer) this.ngZone.runOutsideAngular(() => this.handleResize());
     });
 
     effect(() => {
       const f = this.state.flyRequest();
       if (f && this.renderer && !this.region) this.flyTo(f.lat, f.lon, f.altitude);
+    });
+
+    // "Reset view": back to the default framing (globe) or the region's box (map). Only a new nonce counts.
+    effect(() => {
+      const nonce = this.state.resetRequest();
+      if (nonce === this.handledReset) return;
+      this.handledReset = nonce;
+      if (!this.renderer) return;
+      this.ngZone.runOutsideAngular(() => {
+        if (this.region) this.frameRegion(this.region, true);
+        else {
+          const c = this.canvasRef.nativeElement;
+          this.flyTo(10, -105, this.fitDistance((c.clientWidth || window.innerWidth) / (c.clientHeight || window.innerHeight || 1)) - this.R);
+        }
+      });
     });
 
     // Recompose the comparison dataset's day when anything it depends on changes
@@ -1280,7 +1299,13 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   private applyViewOffset(w: number, h: number): void {
     // A panel over the left of the stage (the intro story) pushes the globe right of it
     const inset = isAtMost('mobile') ? 0 : this.state.stageInsetLeft();
-    this.camera.setViewOffset(w, h, Math.round(-inset / 2), Math.round(h * (isAtMost('mobile') ? 0.14 : 0.09)), w, h);
+    // Frame the planet between the header (~64 px) and the dock, shrinking it when the dock is tall
+    const mobile = isAtMost('mobile');
+    const bottom = mobile || this.state.entry() !== null ? 0 : this.state.stageInsetBottom();
+    const top = 64;
+    const shiftY = bottom ? Math.max(Math.round(h * 0.09), Math.round((bottom - top) / 2)) : Math.round(h * (mobile ? 0.14 : 0.09));
+    this.camera.zoom = bottom ? Math.min(1, Math.max(0.62, (h - bottom - top) / (h * 0.78))) : 1;
+    this.camera.setViewOffset(w, h, Math.round(-inset / 2), shiftY, w, h);
     this.camera.updateProjectionMatrix();
   }
 }

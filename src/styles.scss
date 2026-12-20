@@ -1,2 +1,18 @@
 @use "variables" as *;
 @use "base";
+
+// Clouds on Mars: the dark look is the default and leans to deep space navy rather than neutral charcoal.
+:root[data-theme="dark"] {
+  --color-bg-deep: #070b16;
+  --color-globe-bg: #04060d;
+  --color-map-bg: #070b16;
+  --color-panel-bg: rgba(13, 19, 34, 0.84);
+  --color-panel-bg-solid: #0d1322;
+  --color-panel-bg-heavy: rgba(13, 19, 34, 0.95);
+  --color-surface-muted: #18213a;
+  --color-surface-muted-strong: #222d4a;
+  --color-switcher-active-bg: #1c2642;
+  --color-tooltip-bg: rgba(10, 15, 28, 0.96);
+  --color-popup-backdrop: rgba(3, 5, 10, 0.65);
+  color-scheme: dark;
+}

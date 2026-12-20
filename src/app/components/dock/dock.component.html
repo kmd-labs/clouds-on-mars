@@ -26,7 +26,6 @@
             @if (r.aphelion) {
               <span class="dock__badge">{{ t.aphelionSeason }}</span>
             }
-            <span [appTooltip]="t.coverageHint">{{ t.coverage }} <b class="mono">{{ r.coverage }}</b></span>
             @if (state.species() === 'h2o' && lg) {
               <span [appTooltip]="lg.unit">{{ t.mean }} <b class="mono">{{ r.mean }}</b></span>
             }
@@ -34,6 +33,31 @@
               <span class="mono dock__shares">{{ r.mixShares }}</span>
             }
           </div>
+        }
+      </div>
+
+      <!-- Active layer, observed coverage of this day, reset view -->
+      <div class="dock__active">
+        <span class="dock__layer"><i>{{ t.panel.activeLayer }}</i><b>{{ activeLayerText() }}</b></span>
+        @if (r) {
+          <span class="dock__cov" [appTooltip]="t.coverageHint">
+            <i>{{ t.panel.observedCoverage }}</i>
+            <span class="dock__meter" role="meter" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="r.coveragePct" [attr.aria-label]="t.panel.observedCoverage">
+              <span class="dock__meter-fill" [style.width.%]="r.coveragePct"></span>
+            </span>
+            <b class="mono">{{ r.coverage }}</b>
+          </span>
+        }
+        <app-button class="dock__reset" variant="ghost" size="sm" [iconOnly]="bp.mobile()" [ariaLabel]="t.panel.resetView" [appTooltip]="t.panel.resetViewHint" (btnClick)="state.resetView()">
+          <lucide-icon [img]="icons.RotateCcw" [size]="14" aria-hidden="true"></lucide-icon>
+          @if (!bp.mobile()) {
+            <span>{{ t.panel.resetView }}</span>
+          }
+        </app-button>
+      </div>
+      <div class="dock__notice-live" aria-live="polite">
+        @if (emptyNotice(); as note) {
+          <p class="dock__notice"><lucide-icon [img]="icons.Info" [size]="13" aria-hidden="true"></lucide-icon>{{ note }}</p>
         }
       </div>
 
@@ -76,40 +100,65 @@
           <div class="dock__settings">
             <app-switcher class="dock__tabs" size="sm" variant="ghost" [options]="tabOptions()" [value]="tab()" [ariaLabel]="t.options" (valueChange)="$event && tab.set($event)">
             </app-switcher>
-            <div class="dock__controls" role="group">
+            <div class="dock__controls" role="group" [attr.aria-label]="groupTitle()">
+              <span class="dock__title">{{ groupTitle() }}</span>
               @switch (tab()) {
-                @case ('data') {
+                @case ('datasets') {
                   <div class="dock__group">
-                    <span class="dock__group-label">{{ t.species }}</span>
-                    <app-switcher size="sm" [options]="speciesOptions()" [value]="state.species()" [ariaLabel]="t.species" (valueChange)="$event && state.species.set($event)">
-                    </app-switcher>
-                  </div>
-                  <div class="dock__group">
-                    <span class="dock__group-label">{{ t.gaps }}</span>
-                    <app-switcher size="sm" [options]="gapOptions()" [value]="state.gapMode()" [ariaLabel]="t.gaps" (valueChange)="$event && state.gapMode.set($event)">
-                    </app-switcher>
-                    @if (state.gapMode() === 'A') {
-                      <app-switcher size="sm" [options]="windowOptions()" [value]="state.windowDays()" [ariaLabel]="t.windowDays" (valueChange)="$event !== undefined && state.windowDays.set($event)">
-                      </app-switcher>
-                      <span class="dock__unit">{{ t.days }}</span>
-                    }
-                  </div>
-                  <div class="dock__group dock__compare" [appTooltip]="t.compareHint">
-                    <span class="dock__group-label">{{ t.compare }}</span>
+                    <span class="dock__group-label">{{ t.dataset }}</span>
                     <app-dropdown
                       size="sm"
                       variant="ghost"
                       direction="up"
                       menuMinWidth="280px"
-                      [options]="compareOptions()"
-                      [value]="state.compareId() ?? ''"
-                      [icon]="icons.Columns2"
-                      [ariaLabel]="t.compare"
-                      (valueChange)="setCompare($event)">
+                      [options]="datasetOptions()"
+                      [value]="state.datasetId() ?? ''"
+                      [ariaLabel]="t.dataset"
+                      (valueChange)="setDataset($event)">
                     </app-dropdown>
                   </div>
+                  <app-button variant="ghost" size="sm" [ariaLabel]="t.dataSources" [appTooltip]="t.dataSources" (btnClick)="openSources()">
+                    <lucide-icon [img]="icons.Database" [size]="14" aria-hidden="true"></lucide-icon>
+                    <span>{{ t.dataSources }}</span>
+                  </app-button>
+                  <ng-container [ngTemplateOutlet]="advToggle"></ng-container>
+                  @if (advancedOpen()) {
+                    <div class="dock__group dock__compare" [appTooltip]="t.compareHint">
+                      <span class="dock__group-label">{{ t.compare }}</span>
+                      <app-dropdown
+                        size="sm"
+                        variant="ghost"
+                        direction="up"
+                        menuMinWidth="280px"
+                        [options]="compareOptions()"
+                        [value]="state.compareId() ?? ''"
+                        [icon]="icons.Columns2"
+                        [ariaLabel]="t.compare"
+                        (valueChange)="setCompare($event)">
+                      </app-dropdown>
+                    </div>
+                  }
                 }
-                @case ('look') {
+                @case ('layers') {
+                  <div class="dock__group">
+                    <span class="dock__group-label">{{ t.species }}</span>
+                    <app-switcher size="sm" [options]="speciesOptions()" [value]="state.species()" [ariaLabel]="t.species" (valueChange)="$event && state.species.set($event)">
+                    </app-switcher>
+                  </div>
+                  <div class="dock__layers" role="group" [attr.aria-label]="t.layers">
+                    @for (k of layerKeys; track k) {
+                      <app-toggle size="sm" [label]="layerLabel(k)" [swatchColor]="layerSwatch(k)" [checked]="state.layers()[k]" (checkedChange)="state.setLayer(k, $event)">
+                      </app-toggle>
+                    }
+                  </div>
+                  <div class="dock__group dock__focus" role="group" [attr.aria-label]="t.panel.focus">
+                    <span class="dock__group-label">{{ t.panel.focus }}</span>
+                    @for (p of focusPresets; track p.key) {
+                      <button type="button" class="dock__chip" (click)="focus(p)">{{ t.panel.focusNames[p.key] }}</button>
+                    }
+                  </div>
+                }
+                @case ('visual') {
                   <div class="dock__group">
                     <span class="dock__group-label">{{ t.style }}</span>
                     <app-switcher size="sm" [options]="styleOptions()" [value]="state.style()" [ariaLabel]="t.style" (valueChange)="$event && state.style.set($event)">
@@ -121,13 +170,28 @@
                     </app-switcher>
                   </div>
                 }
-                @case ('layers') {
-                  <div class="dock__layers" role="group" [attr.aria-label]="t.layers">
-                    @for (k of layerKeys; track k) {
-                      <app-toggle size="sm" [label]="layerLabel(k)" [swatchColor]="layerSwatch(k)" [checked]="state.layers()[k]" (checkedChange)="state.setLayer(k, $event)">
-                      </app-toggle>
-                    }
+                @case ('time') {
+                  <div class="dock__group">
+                    <span class="dock__group-label">{{ t.gaps }}</span>
+                    <app-switcher size="sm" [options]="gapOptions()" [value]="state.gapMode()" [ariaLabel]="t.gaps" (valueChange)="$event && state.gapMode.set($event)">
+                    </app-switcher>
                   </div>
+                  <ng-container [ngTemplateOutlet]="advToggle"></ng-container>
+                  @if (advancedOpen()) {
+                    @if (state.gapMode() === 'A') {
+                      <div class="dock__group">
+                        <span class="dock__group-label">{{ t.windowDays }}</span>
+                        <app-switcher size="sm" [options]="windowOptions()" [value]="state.windowDays()" [ariaLabel]="t.windowDays" (valueChange)="$event !== undefined && state.windowDays.set($event)">
+                        </app-switcher>
+                        <span class="dock__unit">{{ t.days }}</span>
+                      </div>
+                    }
+                    <div class="dock__group">
+                      <span class="dock__group-label">{{ t.speed }}</span>
+                      <app-switcher size="sm" [options]="speedOptions()" [value]="state.speed()" [ariaLabel]="t.speed" (valueChange)="$event !== undefined && state.speed.set($event)">
+                      </app-switcher>
+                    </div>
+                  }
                 }
               }
             </div>
@@ -135,26 +199,26 @@
 
           <div class="dock__side">
             @if (lg) {
-              <div class="dock__legend" [attr.aria-label]="lg.unit">
+              <div class="dock__legend" role="group" [attr.aria-label]="t.panel.legendTitle">
                 <span class="dock__legend-title">
-                  {{ lg.unit }}
-                  <span class="dock__legend-info" tabindex="0" [appTooltip]="legendKeysText()" [attr.aria-label]="t.legendKeys">
+                  <span class="dock__legend-name">{{ lg.name }}</span>
+                  <span class="dock__legend-info" tabindex="0" role="img" [appTooltip]="legendKeysText()" [attr.aria-label]="t.legendKeys">
                     <lucide-icon [img]="icons.Info" [size]="12" aria-hidden="true"></lucide-icon>
                   </span>
                 </span>
+                <span class="dock__legend-unit">{{ t.panel.unit }}: {{ lg.unitLine }}</span>
                 <span [class]="'dock__ramp ' + rampClass()" aria-hidden="true"></span>
                 <span class="dock__ramp-labels"><span>0 · {{ t.legendThin }}</span><span>{{ t.legendThick }} · {{ lg.max }}+</span></span>
+                <span class="dock__legend-src">{{ t.panel.source }}: {{ lg.source }}</span>
+                <span class="dock__quality">
+                  <span class="dock__q" [class.dock__q--est]="!lg.raw">{{ lg.raw ? t.panel.qualityObserved : t.panel.qualityEstimated }}</span>
+                  @if (lg.derived) {
+                    <span class="dock__q dock__q--derived">{{ t.panel.qualityDerived }}</span>
+                  }
+                </span>
               </div>
             }
             <div class="dock__actions">
-              <app-switcher size="sm" [options]="speedOptions()" [value]="state.speed()" [ariaLabel]="t.speed" (valueChange)="$event !== undefined && state.speed.set($event)">
-              </app-switcher>
-              <app-button variant="ghost" size="sm" [iconOnly]="bp.tablet()" [ariaLabel]="t.dataSources" [appTooltip]="t.dataSources" (btnClick)="openSources()">
-                <lucide-icon [img]="icons.Database" [size]="14" aria-hidden="true"></lucide-icon>
-                @if (!bp.tablet()) {
-                  <span>{{ t.dataSources }}</span>
-                }
-              </app-button>
               <app-button variant="ghost" size="sm" [iconOnly]="bp.tablet()" [ariaLabel]="t.glossary" [appTooltip]="t.glossary" (btnClick)="openGlossary()">
                 <lucide-icon [img]="icons.BookOpen" [size]="14" aria-hidden="true"></lucide-icon>
                 @if (!bp.tablet()) {
@@ -171,3 +235,9 @@
     }
   }
 </div>
+
+<ng-template #advToggle>
+  <button type="button" class="dock__adv" [attr.aria-expanded]="advancedOpen()" [attr.title]="t.panel.advancedHint" (click)="advancedOpen.set(!advancedOpen())">
+    <lucide-icon [img]="icons.ChevronDown" [size]="13" aria-hidden="true"></lucide-icon>{{ t.panel.advanced }}
+  </button>
+</ng-template>

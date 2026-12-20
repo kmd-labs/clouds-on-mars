@@ -7,7 +7,7 @@
   <header class="header" [class.header--popup-open]="isPopupOpen()">
     <div class="header__left">
       <app-brand
-        [appName]="'Mars Clouds'"
+        [appName]="t.landing.appName"
         [lang]="i18n.lang()"
         (btnClick)="about.open({ lang: i18n.lang() })">
       </app-brand>
@@ -51,7 +51,7 @@
           (valueChange)="state.view.set($event)">
         </app-dropdown>
       </div>
-      <div class="header__view glass-panel">
+      <div class="header__view header__view--dataset glass-panel">
         <app-dropdown
           variant="ghost"
           [size]="bp.mobileLandscape() ? 'sm' : 'md'"

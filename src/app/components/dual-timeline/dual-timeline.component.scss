@@ -70,6 +70,38 @@ $inset: calc(#{$thumb} / 2);
   }
 }
 
+.dt__sel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(#{$inset} + (100% - #{$thumb}) * var(--f, 0));
+  width: 1px;
+  background: color("accent");
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.dt__gap {
+  position: absolute;
+  top: 9px;
+  height: 4px;
+  left: calc(#{$inset} + (100% - #{$thumb}) * var(--from, 0));
+  width: max(3px, calc((100% - #{$thumb}) * (var(--to, 0) - var(--from, 0))));
+  background: repeating-linear-gradient(
+    45deg,
+    color("danger") 0 2px,
+    transparent 2px 4px
+  );
+  opacity: 0.35;
+  border-radius: 1px;
+  pointer-events: none;
+  transition: opacity 0.15s;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
 .dt__ticks--mars .dt__tick {
   bottom: 0;
 }
@@ -198,6 +230,12 @@ $inset: calc(#{$thumb} / 2);
 
   b {
     color: #b35a2c;
+  }
+
+  .dt__bubble-gap {
+    font-style: normal;
+    font-weight: 600;
+    color: color("danger");
   }
 
   span {

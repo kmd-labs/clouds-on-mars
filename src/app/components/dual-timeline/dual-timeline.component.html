@@ -20,6 +20,7 @@
         }
       </span>
     }
+    <span class="dt__sel" [style.--f]="thumbF()"></span>
   </div>
 
   <!-- The line: coverage strip + range input -->
@@ -28,11 +29,17 @@
       <span class="dt__bubble" [style.--f]="h.f" aria-hidden="true">
         <b>{{ h.mars }}</b>
         <span>{{ h.earth }} · {{ h.coverage }}%</span>
+        @if (hoverGap() !== null) {
+          <i class="dt__bubble-gap">{{ hoverGapText() }}</i>
+        }
       </span>
     }
     <svg class="dt__coverage" [attr.viewBox]="'0 0 ' + frames().length + ' 1'" preserveAspectRatio="none" aria-hidden="true">
       <path [attr.d]="coveragePath()" />
     </svg>
+    @for (g of gaps(); track g.from) {
+      <span class="dt__gap" [style.--from]="g.from" [style.--to]="g.to" aria-hidden="true"></span>
+    }
     <span class="dt__progress" [style.--f]="thumbF()" aria-hidden="true"></span>
     <input
       type="range"
@@ -42,6 +49,7 @@
       step="1"
       [value]="index()"
       [attr.aria-label]="l.ariaLabel"
+      [attr.aria-valuetext]="valueText()"
       (input)="onInput($event)"
       (keydown)="onKey($event)" />
   </div>
@@ -55,5 +63,6 @@
         }
       </span>
     }
+    <span class="dt__sel" [style.--f]="thumbF()"></span>
   </div>
 </div>

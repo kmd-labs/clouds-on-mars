@@ -58,6 +58,8 @@ export class MarsStateService {
   readonly entryDone = signal(false);
   /** Width (px) of a panel covering the left of the stage, so the globe can shift right of it. */
   readonly stageInsetLeft = signal(0);
+  /** Height (CSS px) of the bottom dock over the stage, so the globe can be framed above it. */
+  readonly stageInsetBottom = signal(0);
 
   /** Rover or lander whose info card is open (id from core/constants/objects.ts). */
   readonly selected = signal<string | null>(null);
@@ -66,6 +68,12 @@ export class MarsStateService {
 
   flyTo(lat: number, lon: number, altitude: number): void {
     this.flyRequest.set({ lat, lon, altitude, nonce: Date.now() });
+  }
+  /** Bumped by `resetView()`; the globe reframes the default view (or the region box) on each new value. */
+  readonly resetRequest = signal(0);
+
+  resetView(): void {
+    this.resetRequest.update(n => n + 1);
   }
   readonly split = signal(0.5);
   /** Index of the frame whose textures are on the globe (playback waits for it). */

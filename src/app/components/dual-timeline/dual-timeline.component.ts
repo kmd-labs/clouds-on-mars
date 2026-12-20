@@ -22,6 +22,14 @@ export interface DualTimelineLabels {
   seasons: Record<string, string>;
   northernShort: string;
   ariaLabel: string;
+  /** Template for hover text inside a gap, `{n}` = missing days, e.g. "{n} days without observations". */
+  gapLabel?: string;
+}
+
+interface Gap {
+  from: number;
+  to: number;
+  days: number;
 }
 
 /**
@@ -133,6 +141,39 @@ export class DualTimelineComponent {
     return this.thin(out);
   });
 
+  /** Calendar holes: consecutive frames more than one UTC day apart. */
+  readonly gaps = computed<Gap[]>(() => {
+    const fr = this.frames();
+    const out: Gap[] = [];
+    const day = (d: string) => Math.floor(Date.parse(d) / 86400000);
+    for (let i = 1; i < fr.length; i++) {
+      const diff = day(fr[i].date) - day(fr[i - 1].date);
+      if (diff > 1) out.push({ from: this.pos(i - 1), to: this.pos(i), days: diff - 1 });
+    }
+    return out;
+  });
+
+  /** Gap lookup by the index of the frame that ends it. */
+  private readonly gapByEnd = computed(() => {
+    const m = new Map<number, number>();
+    const fr = this.frames();
+    const day = (d: string) => Math.floor(Date.parse(d) / 86400000);
+    for (let i = 1; i < fr.length; i++) {
+      const diff = day(fr[i].date) - day(fr[i - 1].date);
+      if (diff > 1) m.set(i, diff - 1);
+    }
+    return m;
+  });
+
+  /** Accessible description of the current day. */
+  readonly valueText = computed(() => {
+    const f = this.frames()[this.index()];
+    if (!f) return '';
+    const l = this.labels();
+    const earth = new Intl.DateTimeFormat(l.lang, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(f.date));
+    return `${earth} · ${l.marsYear} ${f.my} · Ls ${f.ls.toFixed(1)}°`;
+  });
+
   /** Coverage strip as an SVG path, one column per day. */
   readonly coveragePath = computed(() => {
     const fr = this.frames();
@@ -141,6 +182,14 @@ export class DualTimelineComponent {
 
   /** Hovered day (index), shown as a bubble with both calendars before clicking. */
   readonly hover = signal<number | null>(null);
+  /** Missing days when the pointer is inside a gap, else null. */
+  readonly hoverGap = signal<number | null>(null);
+  readonly hoverGapText = computed(() => {
+    const n = this.hoverGap();
+    if (n === null) return '';
+    const t = this.labels().gapLabel;
+    return t ? t.replace('{n}', String(n)) : `−${n} d`;
+  });
   readonly hoverInfo = computed(() => {
     const i = this.hover();
     const f = i === null ? null : this.frames()[i];
@@ -155,7 +204,10 @@ export class DualTimelineComponent {
     const el = e.currentTarget as HTMLElement;
     const r = el.getBoundingClientRect();
     const f = (e.clientX - r.left - 8) / Math.max(1, r.width - 16);
-    this.hover.set(Math.round(Math.max(0, Math.min(1, f)) * (this.frames().length - 1)));
+    const x = Math.max(0, Math.min(1, f)) * (this.frames().length - 1);
+    this.hover.set(Math.round(x));
+    const k = Math.ceil(x);
+    this.hoverGap.set(k - x > 1e-6 && x > k - 1 + 1e-6 ? (this.gapByEnd().get(k) ?? null) : null);
   }
 
   onInput(e: Event): void {

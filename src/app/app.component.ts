@@ -1,4 +1,4 @@
-import { Component, HostListener, computed, inject } from '@angular/core';
+import { Component, HostListener, afterNextRender, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { LucideAngularModule, Settings, Satellite, Archive, Globe, Mountain, BookOpenText } from 'lucide-angular';
 import {
@@ -71,23 +71,32 @@ export class AppComponent {
 
   constructor() {
     this.seo.update({
-      title: 'KMD · Mars Clouds',
+      title: 'KMD · Clouds on Mars',
       description: 'Daily global water-ice cloud maps of Mars on an interactive globe'
     });
     void this.start();
     void this.rovers.load();
+    // The globe frames itself above the dock: report the dock height whenever it changes
+    afterNextRender(() => {
+      const dock = document.querySelector<HTMLElement>('.dock-wrap');
+      if (!dock || typeof ResizeObserver === 'undefined') return;
+      new ResizeObserver(() => this.state.stageInsetBottom.set(Math.max(0, Math.round(innerHeight - dock.getBoundingClientRect().top)))).observe(dock);
+    });
     try {
       const saved = localStorage.getItem(THEME_KEY);
-      if (saved === 'dark' || saved === 'light') this.theme.setMode(saved);
-    } catch {}
+      // Dark ("Midnight") is the default look of this app; a saved choice wins
+      this.theme.setMode(saved === 'light' ? 'light' : 'dark');
+    } catch {
+      this.theme.setMode('dark');
+    }
   }
 
   private readonly url = inject(UrlStateService);
 
   private async start(): Promise<void> {
     const fresh = !location.hash;
-    // A fresh visit starts at the entry (look, then the story); a shared link opens the map directly
-    if (fresh) this.state.entry.set('look');
+    // A fresh visit starts at the landing page; a shared link opens the map directly
+    if (fresh) this.state.entry.set('intro');
     const wanted = this.url.restore();
     await this.clouds.init();
     const idx = this.clouds.index();
@@ -103,7 +112,7 @@ export class AppComponent {
     this.url.track();
   }
 
-  /** Reopen the story (the look is kept; it can be changed from the story's toolbar). */
+  /** Reopen the landing page (introduction and the science). */
   openIntro(): void {
     this.state.playing.set(false);
     this.state.entry.set('intro');
