@@ -157,7 +157,7 @@ export const EN: Dict = {
       observationDays: 'daily maps',
       validCells: 'observed cells',
       missingCells: 'cells without observations',
-      coverage: 'mean observed coverage',
+      coverage: 'mean share of map cells observed per day (cells, not area)',
       range: 'period covered',
       exiImages: 'EXI images',
       mcsProfiles: 'MCS daytime profiles',
@@ -173,7 +173,7 @@ export const EN: Dict = {
       estCells: 'Estimated cells',
       estText: 'The number of estimated cells depends on the gap mode you choose (A, C, D or E), so no single figure is given here. On the live map, the coverage panel counts observed, estimated and missing cells for the day shown.'
     },
-    cols: { dataset: 'Dataset', mission: 'Mission / instrument', period: 'Period', days: 'Days', missing: 'Missing days', coverage: 'Mean coverage', processing: 'Processing', limits: 'Limitations', archive: 'Archive' },
+    cols: { dataset: 'Dataset', mission: 'Mission / instrument', period: 'Period', days: 'Days', missing: 'Missing days', coverage: 'Mean share of cells observed', processing: 'Processing', limits: 'Limitations', archive: 'Archive' },
     layers: {
       title: 'What are we observing?',
       lead: 'Three atmospheric layers can be shown on the globe. They are not equally direct: some are measured, one is a derived indicator of favourable conditions.',
@@ -195,7 +195,7 @@ export const EN: Dict = {
     },
     gaps: {
       title: 'Data gaps',
-      lead: 'No orbiter sees the whole planet every day. Strips between orbits, the night side and the polar night leave gaps. You can see them as they are, or fill them in one of four ways; every filled value is marked as an estimate.',
+      lead: 'No orbiter sees the whole planet every day. Strips between orbits, the night side and the polar night leave gaps. You can see them as they are, or fill them in one of four ways; every value filled this way is marked as an estimate (the one exception is the hairline seams between IUVS scan swaths, which are mended during processing and shown as observed).',
       pros: 'Advantages',
       cons: 'Drawbacks',
       layers: 'Layers',
@@ -239,10 +239,10 @@ export const EN: Dict = {
   },
   datasetDesc: {
     'mix-2025': 'UV images where available, infrared elsewhere; plus CO₂ and dust',
-    'mix-uv-2025': 'Two UV cameras, the same physics: more of the planet each day',
+    'mix-uv-2025': 'Two UV cameras, the same physics: more of the planet each day (IUVS only before 6 Nov)',
     'exi-2025': 'UV full-disk camera of the UAE Hope orbiter',
     'mcs-2025': 'Infrared limb sounder: water ice, CO₂ conditions, dust',
-    'iuvs-2025': 'Last month of the MAVEN mission (preview)',
+    'iuvs-2025': 'Last two months of the MAVEN mission (preview)',
     'marci-my36': 'Daily calibrated cloud maps, archive (2021–2022)'
   },
   tabs: { data: 'Data', look: 'Look', layers: 'Layers' },
@@ -335,7 +335,7 @@ export const EN: Dict = {
   northernShort: '(N)',
   aphelionSeason: 'Aphelion cloud belt season',
   coverage: 'Observed',
-  coverageHint: 'Share of the planet observed on this day (before gap filling)',
+  coverageHint: 'Share of the 0.5° map cells observed on this day (before gap filling; cells shrink towards the poles)',
   mean: 'Mean',
   earth: 'Earth',
   mars: 'Mars',

@@ -5,8 +5,10 @@
  *   marci-my36  MRO MARCI water-ice optical depth, MY36 (archive)
  *   exi-2025    Hope EXI 320 nm cloud index, Nov-Dec 2025
  *   mcs-2025    MRO MCS infrared water-ice + dust columns and CO2 cloud-forming index, Nov-Dec 2025
- *   iuvs-2025   MAVEN IUVS mid-UV cloud index, the last month of the mission (Nov 1 - Dec 5, 2025; no data Nov 5-6)
- *   mix-uv-2025 Mix UV: EXI + IUVS (same mid-UV physics), IUVS quantile-mapped onto the EXI scale
+ *   iuvs-2025   MAVEN IUVS mid-UV cloud index, the last two months of the mission (Oct 1 - Dec 5, 2025; no data Nov 5-6)
+ *   mix-uv-2025 Mix UV: EXI + IUVS (same mid-UV physics), IUVS quantile-mapped onto the EXI scale; the map is
+ *               fitted only on cells both observed on the same date, then applied to every IUVS day (IUVS
+ *               alone before EXI starts on 2025-11-06)
  *   mix-2025    merged cloud index: EXI where it saw the surface that day, else MCS mapped onto the EXI
  *               scale by quantile matching over the whole period; dust and CO2 index from MCS
  *
@@ -19,7 +21,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT } from './lib/util.mjs';
+import { ROOT, marsYear } from './lib/util.mjs';
 import { N, W, compositeCaps, listDayPlanes, lsBin, readClimatology, readDayPlanes, writeDataset } from './lib/grid.mjs';
 
 const OUT = path.join(ROOT, 'src/assets/data/datasets');
@@ -48,7 +50,9 @@ function climGain(days, field = 'value') {
 function load(source) {
   return listDayPlanes(source).map(date => {
     const p = readDayPlanes(source, date);
-    return { date, ...p.info, fields: p.fields };
+    // Mars Year from the date and the day's own Ls, so labels agree across datasets whatever each fetch
+    // script wrote (the MARCI FITS MARSYEAR flips to MY37 a few days before Ls 360).
+    return { date, ...p.info, my: marsYear(date, p.info.ls), fields: p.fields };
   });
 }
 
@@ -115,19 +119,32 @@ finish(
   exi
 );
 
-// MAVEN IUVS: same relative-brightness index as EXI (fetch-iuvs normalises by a fitted surface model)
-const iuvs = load('iuvs').map(d => ({
-  date: d.date,
-  ls: d.ls,
-  my: d.my,
-  value: d.fields.uv.map(exiIndex),
-  extra: { images: d.orbits }
-}));
+// MAVEN IUVS: same relative-brightness index as EXI (fetch-iuvs normalises by a fitted surface model).
+// That fit rejects pixels more than 15% above the model, so clear surface sits above 1 (standalone p50 index
+// 0.045 vs EXI 0.010). Divide each day by its median over valid cells with |lat| < 50 (rows 80..279 of the
+// 0.5° grid, row 0 = north) to put the clear-surface baseline at 1, as for EXI.
+function medianBaseline(uv) {
+  const vals = [];
+  for (let i = 80 * W; i < 280 * W; i++) if (Number.isFinite(uv[i])) vals.push(uv[i]);
+  if (vals.length < 500) return 1;
+  const s = Float32Array.from(vals).sort();
+  return s[s.length >> 1] > 0 ? s[s.length >> 1] : 1;
+}
+const iuvs = load('iuvs').map(d => {
+  const base = medianBaseline(d.fields.uv);
+  return {
+    date: d.date,
+    ls: d.ls,
+    my: d.my,
+    value: d.fields.uv.map(v => exiIndex(v / base)),
+    extra: { images: d.orbits }
+  };
+});
 finish(
   {
     id: 'iuvs-2025',
     group: 'recent',
-    title: 'MAVEN IUVS · UV cloud index · last month (Nov–Dec 2025)',
+    title: 'MAVEN IUVS · UV cloud index · last two months (Oct–Dec 2025)',
     sources: ['iuvs'],
     encoding: { scale: 0.005, unit: 'UV cloud index (IUVS)', displayMax: 1, kind: 'index' }
   },
@@ -256,8 +273,24 @@ if (exi.length && mcs.length) {
 
 // Mix UV: Hope EXI + MAVEN IUVS, the same physics (mid-UV brightness of ice). IUVS is quantile-mapped onto
 // the EXI scale; where both observed a cell the two are averaged, weighted toward EXI's finer pixels.
+// The map is fitted only on cells observed by both instruments on the same date (IUVS covers Oct 2025, when
+// EXI has no data, and the two sample different areas), then applied to every IUVS day.
 if (exi.length && iuvs.length) {
-  const mapIuvs = quantileMap(sortedValues(iuvs), exiSorted);
+  const exiByDate = new Map(exi.map(d => [d.date, d]));
+  const a = [];
+  const b = [];
+  for (const v of iuvs) {
+    const e = exiByDate.get(v.date);
+    if (!e) continue;
+    for (let i = 40 * W; i < N - 40 * W; i += 3) {
+      if (Number.isFinite(v.value[i]) && Number.isFinite(e.value[i])) {
+        a.push(v.value[i]);
+        b.push(e.value[i]);
+      }
+    }
+  }
+  console.log(`mix-uv: quantile map fitted on ${a.length} co-observed cells`);
+  const mapIuvs = a.length >= 2000 ? quantileMap(Float32Array.from(a).sort(), Float32Array.from(b).sort()) : quantileMap(sortedValues(iuvs.filter(d => exiByDate.has(d.date))), exiSorted);
   const byDate = new Map();
   for (const d of exi) byDate.set(d.date, { exi: d });
   for (const d of iuvs) byDate.set(d.date, { ...(byDate.get(d.date) ?? {}), iuvs: d });
@@ -290,7 +323,7 @@ if (exi.length && iuvs.length) {
     {
       id: 'mix-uv-2025',
       group: 'recent',
-      title: 'Mix UV · Hope EXI + MAVEN IUVS · Nov–Dec 2025',
+      title: 'Mix UV · Hope EXI + MAVEN IUVS · Oct–Dec 2025',
       sources: ['exi', 'iuvs'],
       encoding: { scale: 0.005, unit: 'UV cloud index (EXI + IUVS)', displayMax: 1, kind: 'index' }
     },

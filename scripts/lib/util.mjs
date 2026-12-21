@@ -58,8 +58,13 @@ export function dayRange(from, to) {
   return out;
 }
 
-/** Mars Year (Clancy et al. 2000 numbering: MY1 began 1955-04-11 at Ls 0), from a date. */
-export function marsYear(date) {
-  const days = (Date.parse(date) - Date.UTC(1955, 3, 11)) / 86400000;
-  return Math.floor(days / 686.9725) + 1;
+/**
+ * Mars Year (Clancy et al. 2000 numbering: MY1 began 1955-04-11 at Ls 0), from a date and its solar longitude.
+ * Same rule as src/app/core/utils/mars-clock.ts: yearsSinceMY1 = (date - MY1 start) / 686.9726 d is about
+ * (whole years) + Ls/360, so rounding (years - Ls/360) gives the exact year at the Ls 0 crossing. Without `ls`
+ * it falls back to a plain floor, which can be off by one near the year boundary.
+ */
+export function marsYear(date, ls) {
+  const years = (Date.parse(String(date).slice(0, 10) + 'T12:00:00Z') - Date.UTC(1955, 3, 11)) / 86400000 / 686.9726;
+  return Number.isFinite(ls) ? Math.round(years - ls / 360) + 1 : Math.floor(years) + 1;
 }

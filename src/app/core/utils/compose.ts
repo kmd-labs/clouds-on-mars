@@ -26,9 +26,30 @@ export interface ComposeInput {
   species: Species;
   mode: GapMode;
   windowDays: number;
-  /** Today first, then earlier days (up to windowDays - 1). */
+  /** Today first, then earlier frames dated within windowDays - 1 calendar days (see windowIndices). */
   frames: Frame[];
   clim: ClimatologyBin | null;
+}
+
+const DAY_MS = 86400000;
+
+function dayNumber(date: string): number {
+  return Math.round(Date.parse(date.slice(0, 10)) / DAY_MS);
+}
+
+/**
+ * Frame indices (newest first, starting with `index`) whose date lies within `windowDays - 1`
+ * calendar days before the date of frame `index`. Frames exist only for days with data, so the
+ * window is counted in calendar days, not frames.
+ */
+export function windowIndices(meta: DatasetMeta, index: number, windowDays: number): number[] {
+  const t0 = meta.frames[index] ? dayNumber(meta.frames[index].date) : NaN;
+  const out = [index];
+  for (let i = index - 1; i >= 0 && !Number.isNaN(t0); i--) {
+    if (t0 - dayNumber(meta.frames[i].date) > windowDays - 1) break;
+    out.push(i);
+  }
+  return out;
 }
 
 /** The plane and its byte -> display-unit factor for a species. */
@@ -61,7 +82,14 @@ export function compose(inp: ComposeInput, out: Uint8Array, capOut: Uint8Array):
       x[i] = plane[i] * toX;
       q[i] = Q_OBSERVED;
     }
-    if (mode === 'A') fillRecent(x, q, frames.map(pick), noData, toX, inp.windowDays);
+    if (mode === 'A') {
+      const t0 = dayNumber(meta.frames[today.index]?.date ?? '');
+      const ages = frames.map((f, k) => {
+        const d = meta.frames[f.index]?.date;
+        return d && !Number.isNaN(t0) ? t0 - dayNumber(d) : k;
+      });
+      fillRecent(x, q, frames.map(pick), ages, noData, toX, inp.windowDays);
+    }
     else if (mode === 'C') pushPullFill(x, q, W, H);
     else if (CLIMATOLOGY_MODES.includes(mode) && inp.species === 'h2o' && inp.clim && meta.climGain) {
       const gain = meta.climGain / meta.encoding.displayMax;
@@ -128,13 +156,13 @@ export function boxCoverage(meta: DatasetMeta, species: Species, frame: Frame, b
 }
 
 /** Option A: newest earlier observation within the window, quality falling with age. */
-function fillRecent(x: Float32Array, q: Uint8Array, planes: (Uint8Array | null)[], noData: number, toX: number, windowDays: number): void {
+function fillRecent(x: Float32Array, q: Uint8Array, planes: (Uint8Array | null)[], ages: number[], noData: number, toX: number, windowDays: number): void {
   const n = x.length;
-  const days = Math.min(windowDays, planes.length);
-  for (let k = 1; k < days; k++) {
+  for (let k = 1; k < planes.length; k++) {
     const p = planes[k];
-    if (!p) continue;
-    const qual = Math.max(70, Math.round(Q_OBSERVED - (k * 175) / Math.max(1, windowDays - 1)));
+    const age = ages[k]; // calendar days before today
+    if (!p || age > windowDays - 1) continue;
+    const qual = Math.max(70, Math.round(Q_OBSERVED - (age * 175) / Math.max(1, windowDays - 1)));
     for (let i = 0; i < n; i++) {
       if (!Number.isNaN(x[i]) || p[i] === noData) continue;
       x[i] = p[i] * toX;

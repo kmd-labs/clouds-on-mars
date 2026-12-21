@@ -157,7 +157,7 @@ export const PL: Dict = {
       observationDays: 'map dziennych',
       validCells: 'komórek z obserwacją',
       missingCells: 'komórek bez obserwacji',
-      coverage: 'średnie pokrycie obserwacjami',
+      coverage: 'średni udział komórek mapy zaobserwowanych dziennie (komórki, nie powierzchnia)',
       range: 'okres danych',
       exiImages: 'zdjęć EXI',
       mcsProfiles: 'dziennych profili MCS',
@@ -173,7 +173,7 @@ export const PL: Dict = {
       estCells: 'Komórki szacowane',
       estText: 'Liczba komórek szacowanych zależy od wybranego trybu luk (A, C, D lub E), więc nie podajemy tu jednej liczby. Na mapie na żywo panel pokrycia zlicza komórki obserwowane, szacowane i brakujące dla wyświetlanego dnia.'
     },
-    cols: { dataset: 'Zbiór', mission: 'Misja / instrument', period: 'Okres', days: 'Dni', missing: 'Brakujące dni', coverage: 'Średnie pokrycie', processing: 'Przetwarzanie', limits: 'Ograniczenia', archive: 'Archiwum' },
+    cols: { dataset: 'Zbiór', mission: 'Misja / instrument', period: 'Okres', days: 'Dni', missing: 'Brakujące dni', coverage: 'Średni udział komórek z obserwacją', processing: 'Przetwarzanie', limits: 'Ograniczenia', archive: 'Archiwum' },
     layers: {
       title: 'Co obserwujemy?',
       lead: 'Na globie można pokazać trzy warstwy atmosfery. Nie są równie bezpośrednie: część jest mierzona, jedna to wyliczony wskaźnik sprzyjających warunków.',
@@ -195,7 +195,7 @@ export const PL: Dict = {
     },
     gaps: {
       title: 'Luki w danych',
-      lead: 'Żaden orbiter nie widzi całej planety codziennie. Pasy między orbitami, strona nocna i noc polarna zostawiają luki. Można je oglądać takimi, jakie są, albo wypełnić na jeden z czterech sposobów; każda wypełniona wartość jest oznaczona jako szacunek.',
+      lead: 'Żaden orbiter nie widzi całej planety codziennie. Pasy między orbitami, strona nocna i noc polarna zostawiają luki. Można je oglądać takimi, jakie są, albo wypełnić na jeden z czterech sposobów; każda tak wypełniona wartość jest oznaczona jako szacunek (jedyny wyjątek to cienkie szwy między pasami skanów IUVS, naprawiane już przy przetwarzaniu i pokazywane jako zaobserwowane).',
       pros: 'Zalety',
       cons: 'Wady',
       layers: 'Warstwy',
@@ -239,10 +239,10 @@ export const PL: Dict = {
   },
   datasetDesc: {
     'mix-2025': 'Zdjęcia UV tam, gdzie są, a resztę podczerwień; do tego CO₂ i pył',
-    'mix-uv-2025': 'Dwie kamery UV, ta sama fizyka: więcej planety każdego dnia',
+    'mix-uv-2025': 'Dwie kamery UV, ta sama fizyka: więcej planety każdego dnia (przed 6 lis tylko IUVS)',
     'exi-2025': 'Kamera UV całej tarczy na orbiterze Hope (ZEA)',
     'mcs-2025': 'Sonda podczerwieni patrząca na horyzont: lód wodny, warunki CO₂, pył',
-    'iuvs-2025': 'Ostatni miesiąc misji MAVEN (poglądowo)',
+    'iuvs-2025': 'Ostatnie dwa miesiące misji MAVEN (poglądowo)',
     'marci-my36': 'Dzienne skalibrowane mapy chmur, archiwum (2021–2022)'
   },
   tabs: { data: 'Dane', look: 'Wygląd', layers: 'Warstwy' },
@@ -335,7 +335,7 @@ export const PL: Dict = {
   northernShort: '(płn.)',
   aphelionSeason: 'Sezon pasa chmur afelium',
   coverage: 'Pokrycie',
-  coverageHint: 'Część planety zaobserwowana tego dnia (przed uzupełnieniem luk)',
+  coverageHint: 'Udział komórek mapy 0,5° zaobserwowanych tego dnia (przed uzupełnieniem luk; komórki maleją ku biegunom)',
   mean: 'Średnio',
   earth: 'Ziemia',
   mars: 'Mars',

@@ -19,7 +19,7 @@ npm run build:gh-pages                    # production build with --base-href /c
 | Control | Options |
 |---|---|
 | **View** (top right) | Globe · flat regional maps of Arsia Mons, Alba Patera, Olympus Mons, Thaumasia Highlands (card with highlight, details, best season + jump, graticule in °E, landmarks, km scale, pan/zoom, double-click to reframe) |
-| **Dataset** (top right) | Merged Hope EXI + MRO MCS (Nov–Dec 2025) · Hope EXI · MRO MCS · MAVEN IUVS (last month of the mission, 1 Nov – 5 Dec 2025) · MRO MARCI MY36 archive |
+| **Dataset** (top right) | Merged Hope EXI + MRO MCS (Nov–Dec 2025) · Hope EXI · MRO MCS · MAVEN IUVS (last two months of the mission, 1 Oct – 5 Dec 2025, no data 5–6 Nov) · MRO MARCI MY36 archive |
 | **Show** | H₂O ice clouds · CO₂ ice (cloud-forming conditions) · Dust (CO₂ and dust need MCS) |
 | **Gaps** | Raw · **A** last N days (3/5/7, older = fainter) · **C** interpolation (push-pull) · **D** typical season (MY34–36 average, stippled) · **E** statistical model (seasonal average scaled per latitude by today's observations, stippled). D and E are for water ice only. |
 | **Colours** | Natural · Ice (one hue) · Viridis · Cividis (colour-vision safe) · Bands (5 classes + contours); near-zero values stay see-through |
@@ -38,9 +38,9 @@ them into the shipped datasets (`src/assets/data/datasets/<id>/meta.json` + `chu
 | Script | Source | Notes |
 |---|---|---|
 | `npm run fetch:clouds -- --my 34,35,36 --planes 36 --climatology` | MRO MARCI ice clouds, MSSS/SSI ([Wolff et al. 2019](https://doi.org/10.1016/j.icarus.2019.05.041)) | Daily τ ice (320 nm) + cap mask. Also builds the 72-bin (5° Ls) climatology in `src/assets/data/climatology/` used by gap modes D/E and the estimated caps. Archive ends Dec 2022. |
-| `npm run fetch:exi -- --from 2025-11-01 --to 2025-12-31` | Hope EXI L2a, F320 (EMM SDC, account in `.env`) | Each full-disk image is projected with its per-pixel LAT/LONG; cloud index = brightness ÷ cos(incidence) ÷ disk median. A relative index, not optical depth. |
+| `npm run fetch:exi -- --from 2025-11-01 --to 2025-12-31` | Hope EXI L2a, F320 (EMM SDC, account in `.env`) | Each full-disk image is projected with its per-pixel LAT/LONG; cloud index = brightness ÷ the image's median brightness for the same incidence × emission geometry (|lat| < 50°). A relative index, not optical depth. |
 | `npm run fetch:mcs -- --from 2025-11-01 --to 2025-12-31` | MRO MCS DDR v6 (PDS Atmospheres) | Daytime H₂O ice and dust columns splatted with a 1.6° Gaussian. CO₂: MCS publishes no CO₂-ice retrievals for this period, so the field is the coldest margin to the CO₂ frost point over each temperature profile (James et al. 1992), as an index. ~20 MB per 4-hour file; the server gives ~2 MB/s. |
-| `npm run fetch:iuvs -- --from 2025-11-01 --to 2025-12-05 --orbits 2` | MAVEN IUVS L1B apoapse MUV (PDS Atmospheres) | Scan swaths projected from per-pixel corner lat/lon; index = 280–315 nm radiance ÷ fitted Minnaert surface model (with quadratic terms); swath-edge integrations, the limb/terminator rim and slivers are dropped, so scan seams no longer show as bright lines. ~0.16 GB per day at 2 orbits/day. Last data 5 Dec 2025. |
+| `npm run fetch:iuvs -- --from 2025-10-01 --to 2025-12-05 --orbits 2` | MAVEN IUVS L1B apoapse MUV (PDS Atmospheres) | Scan swaths projected from per-pixel corner lat/lon; index = 280–315 nm radiance ÷ fitted Minnaert surface model (with quadratic terms); swath-edge integrations, the limb/terminator rim and slivers are dropped, so scan seams no longer show as bright lines. ~0.16 GB per day at 2 orbits/day. Last data 5 Dec 2025. |
 | `npm run build:datasets` | — | Builds all datasets; the merged one uses EXI where it observed and MCS elsewhere, mapped onto the EXI scale by quantile matching over the period. |
 | `npm run fetch:rovers` | NASA MMGIS | Daily in CI (`update-rovers.yml`). |
 | `npm run fetch:basemap` | USGS HRSC/MOLA hillshade | Once. |

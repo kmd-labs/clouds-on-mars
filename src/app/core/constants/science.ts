@@ -154,12 +154,12 @@ export const INSTRUMENTS: Instrument[] = [
       pl: 'Wyższa atmosfera, ozon, pył i chmury lodowe widziane w ultrafiolecie; źródło zdjęć Cloudspotting on Mars: Shapes.'
     },
     inApp: {
-      en: 'Mid-UV radiance averaged over 280–315 nm, where ice is bright and ozone absorbs weakly. Each orbit is normalised by a fitted Minnaert-type surface model, log I = a + k·log cos(SZA) + m·log cos(EMA) plus quadratic terms, refitted without bright (cloudy) pixels; each pixel fills the grid cells inside its corner coordinates. The edges of each scan and the rim of the disk (SZA > 72°, EMA > 66°) are dropped, because they came out too bright and looked like clouds. Two orbits a day are used.',
-      pl: 'Radiancja w średnim UV uśredniona dla 280–315 nm, gdzie lód jest jasny, a ozon słabo pochłania. Każda orbita jest normalizowana dopasowanym modelem powierzchni typu Minnaerta, log I = a + k·log cos(SZA) + m·log cos(EMA) z wyrazami kwadratowymi, dopasowywanym ponownie bez jasnych (pochmurnych) pikseli; każdy piksel wypełnia komórki siatki wewnątrz swoich narożników. Krawędzie każdego skanu i obrzeże tarczy (SZA > 72°, EMA > 66°) są odrzucane, bo wychodziły za jasne i udawały chmury. Używane są dwie orbity dziennie.'
+      en: 'Mid-UV radiance averaged over 280–315 nm, where ice is bright and ozone absorbs only weakly at low latitudes. Each orbit is normalised by a fitted Minnaert-type surface model, log I = a + k·log cos(SZA) + m·log cos(EMA) plus quadratic terms, refitted without bright (cloudy) pixels; each pixel fills the grid cells inside its corner coordinates. The edges of each scan and the rim of the disk (SZA > 72°, EMA > 66°) are dropped, because they came out too bright and looked like clouds. Seams 1–2 cells wide between scans are filled with the mean of the observed neighbours and shown as observed. Two orbits a day are used, and each day is divided by its own median over 50°S–50°N.',
+      pl: 'Radiancja w średnim UV uśredniona dla 280–315 nm, gdzie lód jest jasny, a ozon pochłania tylko słabo na niskich szerokościach. Każda orbita jest normalizowana dopasowanym modelem powierzchni typu Minnaerta, log I = a + k·log cos(SZA) + m·log cos(EMA) z wyrazami kwadratowymi, dopasowywanym ponownie bez jasnych (pochmurnych) pikseli; każdy piksel wypełnia komórki siatki wewnątrz swoich narożników. Krawędzie każdego skanu i obrzeże tarczy (SZA > 72°, EMA > 66°) są odrzucane, bo wychodziły za jasne i udawały chmury. Szwy o szerokości 1–2 komórek między skanami są wypełniane średnią z obserwowanych sąsiadów i pokazywane jako zaobserwowane. Używane są dwie orbity dziennie, a każdy dzień jest dzielony przez własną medianę z pasa 50°S–50°N.'
     },
     limits: {
-      en: 'A relative index, coarser than EXI; faint darker seams can remain between scans. A preview of the last month of the mission only (no data on 5–6 Nov 2025).',
-      pl: 'Względny wskaźnik, grubszy niż EXI; między skanami mogą zostać delikatne, ciemniejsze szwy. Podgląd tylko ostatniego miesiąca misji (brak danych 5–6 lis 2025).'
+      en: 'A relative index, coarser than EXI; faint darker seams can remain between scans. 1 means this orbit’s typical surface between 50°S and 50°N (also re-centred on the day’s median), so disk-wide hazes and clouds near the terminator are partly removed; at high latitudes ozone absorption in the 280–315 nm band can dim clouds. A preview of the last two months of the mission only (1 Oct – 5 Dec 2025, no data 5–6 Nov).',
+      pl: 'Względny wskaźnik, grubszy niż EXI; między skanami mogą zostać delikatne, ciemniejsze szwy. Wartość 1 oznacza typową powierzchnię tej orbity między 50°S a 50°N (dodatkowo wycentrowaną na medianie dnia), więc mgły obejmujące całą tarczę i chmury przy terminatorze są częściowo usuwane; na wysokich szerokościach pochłanianie przez ozon w paśmie 280–315 nm może przyciemniać chmury. Podgląd tylko ostatnich dwóch miesięcy misji (1 paź – 5 gru 2025, brak danych 5–6 lis).'
     },
     archive: 'https://atmos.nmsu.edu/data_and_services/atmospheres_data/MAVEN/maven_iuvs.html',
     mission: 'https://science.nasa.gov/mission/maven/'
@@ -287,8 +287,8 @@ export const METHOD_STEPS: { no: string; title: T; text: T }[] = [
     no: '05',
     title: { en: 'Gap handling', pl: 'Obsługa luk' },
     text: {
-      en: 'No spacecraft sees the whole planet every day. Gaps can be left visible or filled from recent days, by interpolation, or from the season; every filled value is marked as an estimate.',
-      pl: 'Żadna sonda nie widzi całej planety każdego dnia. Luki można zostawić widoczne albo wypełnić: z ostatnich dni, interpolacją lub sezonowo; każda wypełniona wartość jest oznaczona jako szacunek.'
+      en: 'No spacecraft sees the whole planet every day. Gaps can be left visible or filled from recent days, by interpolation, or from the season; every value filled this way is marked as an estimate (the exception is the 1–2 cell seams between IUVS scan swaths, mended during processing and shown as observed).',
+      pl: 'Żadna sonda nie widzi całej planety każdego dnia. Luki można zostawić widoczne albo wypełnić: z ostatnich dni, interpolacją lub sezonowo; każda tak wypełniona wartość jest oznaczona jako szacunek (wyjątek to szwy o szerokości 1–2 komórek między pasami skanów IUVS, naprawiane przy przetwarzaniu i pokazywane jako zaobserwowane).'
     }
   },
   {
@@ -349,8 +349,8 @@ export const GAP_MODES: {
     id: 'A',
     name: { en: 'A · Last N days', pl: 'A · Ostatnie N dni' },
     does: {
-      en: 'Each empty cell takes its newest observation from the previous 3, 5 or 7 days.',
-      pl: 'Każda pusta komórka bierze najnowszą obserwację z poprzednich 3, 5 lub 7 dni.'
+      en: 'Each empty cell takes its newest observation from the previous 3, 5 or 7 calendar days (days without data count too).',
+      pl: 'Każda pusta komórka bierze najnowszą obserwację z poprzednich 3, 5 lub 7 dni kalendarzowych (dni bez danych też się liczą).'
     },
     result: 'estimated',
     pros: { en: 'Still real observations; fills most stripes.', pl: 'Nadal prawdziwe obserwacje; wypełnia większość pasów.' },
@@ -375,8 +375,8 @@ export const GAP_MODES: {
     id: 'D',
     name: { en: 'D · Typical season', pl: 'D · Typowa pora roku' },
     does: {
-      en: 'Empty cells take the MARCI average for the same 5° of solar longitude in Mars Years 34–36, scaled to the dataset’s units.',
-      pl: 'Puste komórki biorą średnią MARCI dla tych samych 5° długości areocentrycznej w latach marsjańskich 34–36, przeskalowaną do jednostek zbioru.'
+      en: 'Empty cells take the MARCI average for the same 5° of solar longitude in Mars Years 34–36, scaled to the dataset’s units. The average includes the 2018 global dust storm of Mars Year 34 (from about Ls 186), and for the MARCI MY36 dataset it includes MY36 itself.',
+      pl: 'Puste komórki biorą średnią MARCI dla tych samych 5° długości areocentrycznej w latach marsjańskich 34–36, przeskalowaną do jednostek zbioru. Średnia obejmuje globalną burzę pyłową z 2018 r. (MY34, od ok. Ls 186), a dla zbioru MARCI MY36 także sam rok MY36.'
     },
     result: 'estimated',
     pros: { en: 'Shows what is usual for the season.', pl: 'Pokazuje, co typowe dla pory roku.' },
@@ -425,15 +425,18 @@ export const DATASET_INFO: Record<string, { mission: string; instrument: string;
   'iuvs-2025': {
     mission: 'MAVEN',
     instrument: 'IUVS',
-    processing: { en: 'Apoapse MUV scans, 280–315 nm, Minnaert-normalised (quadratic); scan edges and disk rim dropped; 2 orbits a day.', pl: 'Skany MUV z apocentrum, 280–315 nm, normalizacja Minnaerta (kwadratowa); bez krawędzi skanów i obrzeża tarczy; 2 orbity dziennie.' },
-    limits: { en: 'Preview of the mission’s last month; relative index.', pl: 'Podgląd ostatniego miesiąca misji; wskaźnik względny.' },
+    processing: {
+      en: 'Apoapse MUV scans, 280–315 nm, Minnaert-normalised (quadratic) and divided by the day’s median over 50°S–50°N; scan edges and disk rim dropped; seams 1–2 cells wide filled with the mean of observed neighbours (shown as observed); 2 orbits a day. 1 = this orbit’s typical surface, so disk-wide hazes and clouds near the terminator are partly removed; at high latitudes ozone absorption (280–315 nm) can dim clouds.',
+      pl: 'Skany MUV z apocentrum, 280–315 nm, normalizacja Minnaerta (kwadratowa) i podział przez medianę dnia z pasa 50°S–50°N; bez krawędzi skanów i obrzeża tarczy; szwy o szerokości 1–2 komórek wypełnione średnią z obserwowanych sąsiadów (pokazane jako zaobserwowane); 2 orbity dziennie. 1 = typowa powierzchnia tej orbity, więc mgły na całej tarczy i chmury przy terminatorze są częściowo usuwane; na wysokich szerokościach ozon (280–315 nm) może przyciemniać chmury.'
+    },
+    limits: { en: 'Preview of the mission’s last two months (1 Oct – 5 Dec 2025, no data 5–6 Nov); relative index.', pl: 'Podgląd ostatnich dwóch miesięcy misji (1 paź – 5 gru 2025, brak danych 5–6 lis); wskaźnik względny.' },
     archive: 'https://atmos.nmsu.edu/data_and_services/atmospheres_data/MAVEN/maven_iuvs.html'
   },
   'mix-uv-2025': {
     mission: 'Hope + MAVEN',
     instrument: 'EXI + IUVS',
-    processing: { en: 'IUVS quantile-mapped to EXI; weighted mean (0.65 EXI / 0.35 IUVS) where both observed.', pl: 'IUVS dopasowany kwantylowo do EXI; średnia ważona (0,65 EXI / 0,35 IUVS) tam, gdzie oba obserwowały.' },
-    limits: { en: 'Different local times are combined on one day.', pl: 'Łączy różne pory lokalne tego samego dnia.' },
+    processing: { en: 'IUVS quantile-mapped to EXI; weighted mean (0.65 EXI / 0.35 IUVS) where both observed. The mapping is fitted on dates and cells seen by both.', pl: 'IUVS dopasowany kwantylowo do EXI; średnia ważona (0,65 EXI / 0,35 IUVS) tam, gdzie oba obserwowały. Dopasowanie opiera się na datach i komórkach widzianych przez oba instrumenty.' },
+    limits: { en: 'Different local times are combined on one day. Before 6 Nov 2025 (EXI starts then) the map is IUVS only.', pl: 'Łączy różne pory lokalne tego samego dnia. Przed 6 lis 2025 (wtedy zaczyna EXI) mapa pochodzi tylko z IUVS.' },
     archive: 'https://sdc.emiratesmarsmission.ae/'
   },
   'mix-2025': {

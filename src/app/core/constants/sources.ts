@@ -35,8 +35,8 @@ export const SOURCES: DataSource[] = [
     coverage: { en: 'Full-disk images, several a day; public to Jan 2026 (app: Nov–Dec 2025)', pl: 'Zdjęcia całej tarczy, kilka dziennie; publiczne do stycznia 2026 (w aplikacji: lis–gru 2025)' },
     latency: { en: '~11 months', pl: '~11 miesięcy' },
     method: {
-      en: 'Ice clouds are bright over the UV-dark surface. The app projects each image with its per-pixel latitude/longitude and computes a relative cloud index (brightness ÷ cos incidence ÷ disk median). Not a calibrated optical depth.',
-      pl: 'Chmury lodowe są jasne na tle ciemnej w UV powierzchni. Aplikacja rzutuje każde zdjęcie na mapę według szerokości/długości każdego piksela i liczy względny wskaźnik zachmurzenia (jasność ÷ cos kąta padania ÷ mediana tarczy). To nie jest skalibrowana grubość optyczna.'
+      en: 'Ice clouds are bright over the UV-dark surface. The app projects each image with its per-pixel latitude/longitude and computes a relative cloud index (brightness ÷ the image’s median brightness for the same incidence × emission geometry, |lat| < 50°). Not a calibrated optical depth.',
+      pl: 'Chmury lodowe są jasne na tle ciemnej w UV powierzchni. Aplikacja rzutuje każde zdjęcie na mapę według szerokości/długości każdego piksela i liczy względny wskaźnik zachmurzenia (jasność ÷ mediana jasności zdjęcia dla tej samej geometrii kąta padania × emisji, |szer.| < 50°). To nie jest skalibrowana grubość optyczna.'
     },
     access: { en: 'Free EMM SDC account', pl: 'Darmowe konto EMM SDC' },
     url: 'https://sdc.emiratesmarsmission.ae/',
@@ -132,13 +132,13 @@ export const SOURCES: DataSource[] = [
     status: 'in-app',
     operating: false,
     coverage: {
-      en: 'Disk scans 2014 – 5 Dec 2025 (contact lost 6 Dec 2025). App: the last month (6 Nov – 5 Dec 2025), 2 orbits a day, as a preview; used by Cloudspotting on Mars: Shapes',
-      pl: 'Skany tarczy 2014 – 5 gru 2025 (utrata łączności 6 gru 2025). W aplikacji: ostatni miesiąc (6 lis – 5 gru 2025), 2 orbity dziennie, poglądowo; używane w Cloudspotting on Mars: Shapes'
+      en: 'Disk scans 2014 – 5 Dec 2025 (contact lost 6 Dec 2025). App: the last two months (1 Oct – 5 Dec 2025, no data 5–6 Nov), 2 orbits a day, as a preview; used by Cloudspotting on Mars: Shapes',
+      pl: 'Skany tarczy 2014 – 5 gru 2025 (utrata łączności 6 gru 2025). W aplikacji: ostatnie dwa miesiące (1 paź – 5 gru 2025, brak danych 5–6 lis), 2 orbity dziennie, poglądowo; używane w Cloudspotting on Mars: Shapes'
     },
     latency: { en: 'Archive (mission ended)', pl: 'Archiwum (misja zakończona)' },
     method: {
-      en: 'Mid-UV scan swaths projected pixel by pixel from their corner coordinates; cloud index = 280–315 nm radiance ÷ a fitted surface-brightness model (Minnaert). Relative, not optical depth.',
-      pl: 'Pasy skanów w średnim UV rzutowane piksel po pikselu według współrzędnych narożników; wskaźnik = radiancja 280–315 nm ÷ dopasowany model jasności powierzchni (Minnaert). Względny, nie grubość optyczna.'
+      en: 'Mid-UV scan swaths projected pixel by pixel from their corner coordinates; cloud index = 280–315 nm radiance ÷ a fitted surface-brightness model (Minnaert), then divided by the day’s median. Relative, not optical depth.',
+      pl: 'Pasy skanów w średnim UV rzutowane piksel po pikselu według współrzędnych narożników; wskaźnik = radiancja 280–315 nm ÷ dopasowany model jasności powierzchni (Minnaert), potem dzielona przez medianę dnia. Względny, nie grubość optyczna.'
     },
     access: { en: 'Open (PDS Atmospheres)', pl: 'Otwarte (PDS Atmospheres)' },
     url: 'https://atmos.nmsu.edu/data_and_services/atmospheres_data/MAVEN/maven_iuvs.html',

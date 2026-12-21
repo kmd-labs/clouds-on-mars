@@ -31,7 +31,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { LANDERS } from '../../core/constants/landers';
 import { FLAGS, OBJECT_FLAGS } from '../../core/constants/flags';
 import { DatasetMeta, Frame } from '../../core/models/clouds.model';
-import { CLIMATOLOGY_MODES, boxCoverage, compose } from '../../core/utils/compose';
+import { CLIMATOLOGY_MODES, boxCoverage, compose, windowIndices } from '../../core/utils/compose';
 import { BASEMAPS, STYLES } from '../../core/services/mars-state.service';
 
 interface Marker {
@@ -859,9 +859,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     let frames: Frame[];
     let clim = null;
     try {
-      const want = mode === 'A' ? windowDays : 1;
-      const idx = Array.from({ length: want }, (_, k) => index - k).filter(i => i >= 0);
-      frames = (await Promise.all(idx.map(i => this.data.frame(i)))).filter((f): f is Frame => !!f);
+      const idx = mode === 'A' ? windowIndices(meta, index, windowDays) : [index];
+      frames =(await Promise.all(idx.map(i => this.data.frame(i)))).filter((f): f is Frame => !!f);
       if (CLIMATOLOGY_MODES.includes(mode) && species === 'h2o' && frames.length) clim = await this.data.climatology(meta.frames[index].ls);
     } catch (e) {
       console.warn('Could not load frame', index, e);
@@ -938,8 +937,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     const windowDays = this.state.windowDays();
     const species = this.state.species();
     try {
-      const want = mode === 'A' ? windowDays : 1;
-      const idx = Array.from({ length: want }, (_, k) => ci - k).filter(i => i >= 0);
+      const idx = mode === 'A' ? windowIndices(cmp, ci, windowDays) : [ci];
       const frames = (await Promise.all(idx.map(i => this.data.frameOf(cmp, i)))).filter((f): f is Frame => !!f);
       const clim = CLIMATOLOGY_MODES.includes(mode) && species === 'h2o' ? await this.data.climatology(cmp.frames[ci].ls) : null;
       if (seq !== this.compareSeq || !frames.length) return;
