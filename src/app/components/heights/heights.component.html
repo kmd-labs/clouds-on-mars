@@ -1,0 +1,76 @@
+@let t = i18n.t();
+@let h = t.heights;
+
+<canvas
+  #canvas
+  class="heights__canvas"
+  role="img"
+  [attr.aria-label]="h.chartAria"
+  (pointerdown)="onPointer($event)"
+  (pointermove)="onPointer($event)"
+  (pointerleave)="$event.pointerType !== 'touch' && clearHover()"></canvas>
+
+<!-- Controls and legend, over the top of the chart -->
+<div class="heights__top">
+<div #bar class="heights__bar glass-panel">
+  <div class="heights__row">
+    <app-switcher size="sm" [options]="qtyOptions()" [value]="qty()" [ariaLabel]="h.quantityLabel" (valueChange)="setQty($event)"></app-switcher>
+    <app-switcher size="sm" [options]="timeOptions()" [value]="'' + time()" [ariaLabel]="h.timeLabel" (valueChange)="setTime($event)"></app-switcher>
+    <app-button variant="ghost" size="sm" [iconOnly]="true" [active]="aboutOpen()" [ariaLabel]="h.aboutButton" [appTooltip]="h.aboutButton" (btnClick)="aboutOpen.set(!aboutOpen())">
+      <lucide-icon [img]="infoIcon" [size]="15" aria-hidden="true"></lucide-icon>
+    </app-button>
+  </div>
+  <div class="heights__legend" role="group" [attr.aria-label]="legendTitle()">
+    <span class="heights__legend-title">{{ legendTitle() }}</span>
+    <span class="heights__ramp" [style.background]="gradient()" aria-hidden="true"></span>
+    <span class="heights__ticks" aria-hidden="true">
+      @for (k of ticks(); track k.text) {
+        <span class="mono" [style.left.%]="k.pos">{{ k.text }}</span>
+      }
+    </span>
+  </div>
+  @if (note()) {
+    <p class="heights__note">{{ h.switchedNote }}</p>
+  }
+</div>
+
+@if (aboutOpen()) {
+  <aside class="heights__about glass-panel" role="note">
+    <b>{{ h.aboutTitle }}</b>
+    <p>{{ h.about }}</p>
+    <p>{{ h.earthCaption }}</p>
+  </aside>
+}
+</div>
+
+@if (hover(); as hv) {
+  <div class="heights__tip glass-panel" [style.left.px]="hv.x" [style.top.px]="hv.y" role="status">
+    <b>{{ hv.title }}</b>
+    @for (l of hv.lines; track l.k) {
+      <span><i>{{ l.k }}</i><span class="mono">{{ l.v }}</span></span>
+    }
+  </div>
+}
+
+@if (empty()) {
+  <div class="heights__empty glass-panel" role="status">
+    <b>{{ h.emptyTitle }}</b>
+    <p>{{ h.emptyBody }}</p>
+    <app-button variant="cta" size="md" (btnClick)="jump()">{{ h.emptyButton }}</app-button>
+  </div>
+} @else if (profiles.status() === 'loading') {
+  <div class="heights__empty glass-panel" role="status">{{ h.loading }}</div>
+} @else if (profiles.status() === 'error') {
+  <div class="heights__empty glass-panel" role="alert">{{ h.loadError }}</div>
+}
+
+<!-- Footer: frost-point key, source line and the Earth comparison caption -->
+<footer #foot class="heights__foot">
+  <span class="heights__key"><i class="heights__hatch" aria-hidden="true"></i>{{ h.frost }}</span>
+  @if (sourceLine()) {
+    <span class="heights__src">{{ sourceLine() }}</span>
+  }
+  @if (!bp.mobile()) {
+    <span class="heights__caption">{{ h.earthCaption }}</span>
+  }
+</footer>

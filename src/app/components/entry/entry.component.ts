@@ -8,6 +8,7 @@ import { northernSeason } from '../../core/utils/mars-season';
 import { DEFAULT_START, MarsStateService } from '../../core/services/mars-state.service';
 import { CloudsDataService } from '../../core/services/clouds-data.service';
 import { DatasetStats as DatasetStatsBase } from '../../core/models/clouds.model';
+import { EARTH_MARS } from '../../core/constants/earth-mars';
 import { DATASET_INFO, GAP_MODES, HERO, INSTRUMENTS, LAYERS, METHOD_STEPS, MISSIONS, QUALITY, REFERENCES } from '../../core/constants/science';
 
 export type Look = 'light' | 'dark';
@@ -19,6 +20,31 @@ const GRID = { width: 720, height: 360, step: 0.5, cells: 720 * 360 };
 const EXPLORE_MS = 700;
 /** Width (px) of the hero text column, so the live globe sits beside it. */
 const HERO_W = 600;
+
+/** Geometry of the cloud-height diagram (viewBox units): linear 0-100 km axis, 3.6 units per km. */
+const H_TOP = 40;
+const H_PER_KM = 3.6;
+/** Geometry of the circulation schematic: a meridian half-disc (planet) with an exaggerated atmosphere shell. */
+const C = { x: 40, y: 100, ground: 56, low: 64, high: 82, shell: 90 };
+
+const px = (r: number, deg: number) => +(C.x + r * Math.cos((deg * Math.PI) / 180)).toFixed(1);
+const py = (r: number, deg: number) => +(C.y - r * Math.sin((deg * Math.PI) / 180)).toFixed(1);
+const arc = (r: number, from: number, to: number) => `M${px(r, from)} ${py(r, from)} A${r} ${r} 0 0 ${to > from ? 0 : 1} ${px(r, to)} ${py(r, to)}`;
+const rad = (r1: number, r2: number, deg: number) => `M${px(r1, deg)} ${py(r1, deg)} L${px(r2, deg)} ${py(r2, deg)}`;
+
+/** One circulation cell: air rises at `rise` (latitude, degrees), flows aloft to `sink`, descends, returns along the surface. */
+function cell(rise: number, sink: number): { aloft: string; surface: string; links: string } {
+  return { aloft: arc(C.high, rise, sink), surface: arc(C.low, sink, rise), links: rad(C.low, C.high, rise) + rad(C.low, C.high, sink) };
+}
+
+const GEO = {
+  earth: [cell(0, 30), cell(60, 30), cell(60, 90), cell(0, -30), cell(-60, -30), cell(-60, -90)],
+  mars: [cell(-20, 60)],
+  /** Label anchor (just outside the shell) at a latitude. */
+  label: (deg: number) => ({ x: px(C.shell + 6, deg), y: py(C.shell + 6, deg) + 3 }),
+  planet: `M${C.x} ${C.y - C.ground} A${C.ground} ${C.ground} 0 0 1 ${C.x} ${C.y + C.ground}Z`,
+  shell: `M${C.x} ${C.y - C.shell} A${C.shell} ${C.shell} 0 0 1 ${C.x} ${C.y + C.shell}`
+};
 
 interface DatasetStatsRow extends DatasetStatsBase {
   id: string;
@@ -57,6 +83,9 @@ export class EntryComponent {
   readonly gapModes = GAP_MODES;
   readonly datasetInfo = DATASET_INFO;
   readonly refs = REFERENCES;
+  readonly em = EARTH_MARS;
+  readonly geo = GEO;
+  readonly max = Math.max;
   readonly grid = GRID;
   readonly badgeKeys = ['measured', 'derived', 'estimated'] as const;
   readonly layerIcons = { h2o: Droplets, co2: Snowflake, dust: Wind };
@@ -82,6 +111,7 @@ export class EntryComponent {
       { id: 'spacecraft', label: t.nav.spacecraft },
       { id: 'numbers', label: t.nav.numbers },
       { id: 'layers', label: t.nav.layers },
+      { id: 'earth', label: EARTH_MARS.nav[this.lang()] },
       { id: 'method', label: t.nav.method },
       { id: 'gaps', label: t.nav.gaps },
       { id: 'sources', label: t.nav.sources }
@@ -216,6 +246,18 @@ export class EntryComponent {
       if (meta?.id === DEFAULT_START.dataset && this.state.frameIndex() === 0) this.state.setFrame(this.data.indexForDate(meta, DEFAULT_START.date));
       if (DEFAULT_START.autoplay && !this.state.playing()) this.state.togglePlay();
     }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 150 : EXPLORE_MS);
+  }
+
+  /** Cloud-height diagram: vertical position (viewBox units) of a height in km. */
+  hy(km: number): number {
+    return +(H_TOP + (100 - km) * H_PER_KM).toFixed(1);
+  }
+
+  /** "See real cloud heights measured by MCS": closes the landing and opens the "Cloud heights (MCS)" view. */
+  openCloudHeights(): void {
+    this.explore();
+    // explore() resets the start view after its slide-out; switch dataset once that has finished
+    setTimeout(() => void this.state.openHeights(), (matchMedia('(prefers-reduced-motion: reduce)').matches ? 150 : EXPLORE_MS) + 60);
   }
 
   close(): void {

@@ -1,6 +1,6 @@
 @let t = i18n.t();
 
-<main class="viewport" [class.viewport--entry]="state.entry() !== null">
+<main class="viewport" [class.viewport--entry]="state.entry() !== null" [class.viewport--heights]="state.view() === 'heights'">
   <app-splash (revealed)="onSplashRevealed()"></app-splash>
 
   <!-- Top HUD: Left Logotype + Language, Right View Switcher -->
@@ -48,7 +48,7 @@
           [value]="state.view()"
           [icon]="currentRegionIcon()"
           [ariaLabel]="t.viewLabel"
-          (valueChange)="state.view.set($event)">
+          (valueChange)="setView($event)">
         </app-dropdown>
       </div>
       <div class="header__view header__view--dataset glass-panel">
@@ -72,6 +72,10 @@
   <section class="stage" [attr.aria-label]="t.stageAriaLabel">
     <app-globe></app-globe>
   </section>
+
+  @if (state.view() === 'heights') {
+    <app-heights></app-heights>
+  }
 
   <app-region-card></app-region-card>
   <app-object-card></app-object-card>

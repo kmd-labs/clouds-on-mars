@@ -73,8 +73,8 @@ export const INSTRUMENTS: Instrument[] = [
       pl: 'Atmosfera w trzech wymiarach: na jakiej wysokości są pył i lód, w dzień i w nocy, i jak zimne jest powietrze.'
     },
     inApp: {
-      en: 'Daytime profiles (09–19 local time) give the water-ice and dust column opacities, spread onto the grid with a Gaussian kernel of 1.6°. The CO₂ layer comes from all profiles: the coldest margin between temperature and the CO₂ frost point.',
-      pl: 'Profile dzienne (09–19 czasu lokalnego) dają grubość optyczną kolumny lodu wodnego i pyłu, rozkładaną na siatkę jądrem Gaussa o szerokości 1,6°. Warstwa CO₂ pochodzi ze wszystkich profili: najmniejszy zapas temperatury nad punktem szronu CO₂.'
+      en: 'Daytime profiles (09–19 local time) give the water-ice and dust column opacities, spread onto the grid with a Gaussian kernel of 1.6°. The CO₂ layer comes from all profiles: the coldest margin between temperature and the CO₂ frost point. The “Cloud heights (MCS)” view shows the profiles themselves: daily zonal means in 3° latitude × 2 km height bins (day and night), with a hatched overlay where the air is cold enough for CO₂ to freeze.',
+      pl: 'Profile dzienne (09–19 czasu lokalnego) dają grubość optyczną kolumny lodu wodnego i pyłu, rozkładaną na siatkę jądrem Gaussa o szerokości 1,6°. Warstwa CO₂ pochodzi ze wszystkich profili: najmniejszy zapas temperatury nad punktem szronu CO₂. Widok „Wysokość chmur (MCS)” pokazuje same profile: dzienne średnie strefowe w przedziałach 3° szerokości × 2 km wysokości (dzień i noc), z kreskowaniem tam, gdzie powietrze jest dość zimne, by CO₂ zamarzało.'
     },
     limits: {
       en: 'Measures along narrow orbit tracks: each day covers only a small share of the planet. Column values are infrared opacities, not the same quantity as the UV optical depth from MARCI.',

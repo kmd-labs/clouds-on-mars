@@ -15,6 +15,7 @@
     "fetch:basemap": "node scripts/fetch-basemap.mjs",
     "fetch:exi": "node scripts/fetch-exi.mjs",
     "fetch:mcs": "node scripts/fetch-mcs.mjs",
+    "fetch:mcs-profiles": "node scripts/fetch-mcs-profiles.mjs",
     "build:datasets": "node scripts/build-datasets.mjs",
     "fetch:iuvs": "node scripts/fetch-iuvs.mjs",
     "fetch:iuvs-color": "node scripts/fetch-iuvs-color.mjs"

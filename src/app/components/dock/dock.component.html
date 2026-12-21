@@ -16,7 +16,7 @@
       </div>
     }
     @case ('ready') {
-      @if (bp.mobile()) {
+      @if (bp.mobile() && !heights()) {
         <!-- Bottom-sheet handle: the settings open above the timeline -->
         <button type="button" class="dock__handle" [attr.aria-expanded]="showOptions()" [attr.aria-label]="showOptions() ? t.panel.sheetCollapse : t.panel.sheetExpand" (click)="toggleOptions()">
           <span class="dock__grip" aria-hidden="true"></span>
@@ -43,7 +43,7 @@
             @if (r.aphelion) {
               <span class="dock__badge">{{ t.aphelionSeason }}</span>
             }
-            @if (state.species() === 'h2o' && lg && !state.baselineOn()) {
+            @if (state.species() === 'h2o' && lg && !state.baselineOn() && !heights()) {
               <span [appTooltip]="lg.unitLine">{{ t.mean }} <b class="mono">{{ r.mean }}</b></span>
             }
             @if (r.mixShares) {
@@ -68,13 +68,13 @@
 
       <!-- Notices: observation gaps passed over, empty layer, failed download (polite live region) -->
       <div class="dock__notice-live" aria-live="polite">
-        @if (baselineLine(); as line) {
+        @if (!heights() && baselineLine(); as line) {
           <p class="dock__notice dock__notice--base"><lucide-icon [img]="icons.Info" [size]="13" aria-hidden="true"></lucide-icon>{{ line }}</p>
         }
         @if (gapNote(); as note) {
           <p class="dock__notice"><lucide-icon [img]="icons.Info" [size]="13" aria-hidden="true"></lucide-icon>{{ note }}</p>
         }
-        @if (emptyNotice(); as note) {
+        @if (!heights() && emptyNotice(); as note) {
           <p class="dock__notice"><lucide-icon [img]="icons.Info" [size]="13" aria-hidden="true"></lucide-icon>{{ note }}</p>
         }
         @if (dayFailed()) {
@@ -122,7 +122,7 @@
         <span class="dock__loadbar" role="progressbar" [attr.aria-label]="t.loadingDay"></span>
       }
 
-      @if (bp.mobile() && !showOptions() && lg) {
+      @if (bp.mobile() && !showOptions() && !heights() && lg) {
         <!-- Collapsed sheet: a compact legend ramp stays visible -->
         <div class="dock__legend dock__legend--compact" role="group" [attr.aria-label]="t.panel.legendTitle">
           <span [class]="'dock__ramp ' + rampClass()" aria-hidden="true"></span>

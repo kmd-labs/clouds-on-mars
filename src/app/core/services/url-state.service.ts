@@ -53,7 +53,7 @@ export class UrlStateService {
       const v = p.get(key) as T | null;
       return v && allowed.includes(v) ? v : null;
     };
-    const views: View[] = ['globe', ...REGIONS.map(r => r.id)];
+    const views: View[] = ['globe', 'heights', ...REGIONS.map(r => r.id)];
     const view = pick('v', views);
     const species = pick('s', SPECIES);
     const gaps = pick('g', GAPS);

@@ -4,8 +4,11 @@ import { ComposeCounts, GapMode } from '../utils/compose';
 import { LayerChoice, Species } from '../models/clouds.model';
 import { RegionId } from '../constants/regions';
 
-/** What the stage shows: the 3D globe or a flat regional map. */
-export type View = 'globe' | RegionId;
+/** What the stage shows: the 3D globe, a flat regional map, or the latitude x height chart of MCS profiles. */
+export type View = 'globe' | 'heights' | RegionId;
+
+/** Datasets whose days have MCS vertical profiles (the "Cloud heights" view). */
+export const HEIGHTS_DATASETS = ['mcs-2025', 'mix-2025'] as const;
 
 /** Colour scales: natural white clouds, or one of four value scales (see globe shader and legend). */
 export type CloudStyle = 'natural' | 'ice' | 'viridis' | 'cividis' | 'bands';
@@ -71,6 +74,8 @@ export class MarsStateService {
   readonly baselineInfo = signal<{ lsFrom: number; lsTo: number; days: number; avgDays: number } | null>(null);
   readonly basemap = signal<Basemap>('red');
   readonly view = signal<View>('globe');
+  /** Set when opening the heights view switched the dataset to MCS (the view shows a one-line note). */
+  readonly heightsNote = signal(false);
   /** Split-screen comparison: dataset shown right of the divider (null = off), divider position 0..1. */
   readonly compareId = signal<string | null>(null);
   /** Split-screen comparison with a pinned day of the same dataset: its frame index (null = off). */
@@ -151,6 +156,19 @@ export class MarsStateService {
       idx = frames.reduce((best, f, i) => (Math.abs(Date.parse(f.date) - t) < Math.abs(Date.parse(frames[best].date) - t) ? i : best), 0);
     }
     this.frameIndex.set(Math.max(0, idx));
+  }
+
+  /**
+   * Open the "Cloud heights (MCS)" view (also the entry point for the landing page). Only MCS has vertical
+   * profiles, so any other dataset is replaced by mcs-2025 (staying near the current date when covered).
+   */
+  async openHeights(): Promise<void> {
+    this.selected.set(null);
+    this.view.set('heights');
+    const id = this.datasetId();
+    const ok = !!id && (HEIGHTS_DATASETS as readonly string[]).includes(id);
+    this.heightsNote.set(!ok);
+    if (!ok) await this.selectDataset('mcs-2025');
   }
 
   async selectCompare(id: string | null): Promise<void> {

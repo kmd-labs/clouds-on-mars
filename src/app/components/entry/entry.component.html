@@ -304,6 +304,140 @@
       </div>
     </section>
 
+    <!-- Mars and Earth: one sky physics, two worlds -->
+    <section id="earth" class="block earth" aria-labelledby="h-earth">
+      <p class="kicker">{{ em.nav[l] }}</p>
+      <h2 id="h-earth" class="block__title">{{ em.title[l] }}</h2>
+      <p class="block__lead">{{ em.lead[l] }}</p>
+
+      <h3 class="block__sub">{{ em.glance.title[l] }}</h3>
+      <div class="glance">
+        @for (c of em.glance.cards; track c.label.en) {
+          <article class="glance__card">
+            <h4 class="glance__label">{{ c.label[l] }}</h4>
+            <p class="glance__row glance__row--mars"><b>{{ em.glance.mars[l] }}</b><span>{{ c.mars[l] }}</span></p>
+            <p class="glance__row glance__row--earth"><b>{{ em.glance.earth[l] }}</b><span>{{ c.earth[l] }}</span></p>
+          </article>
+        }
+      </div>
+
+      <h3 class="block__sub">{{ em.heights.title[l] }}</h3>
+      <p class="block__note block__note--lead">{{ em.heights.lead[l] }}</p>
+      <figure class="eg-fig">
+        <svg class="eg-heights" viewBox="0 0 420 424" role="img" [attr.aria-label]="em.heights.aria[l]">
+          @for (k of [0, 20, 40, 60, 80, 100]; track k) {
+            <line class="eg-grid" x1="34" x2="414" [attr.y1]="hy(k)" [attr.y2]="hy(k)" />
+            <text class="eg-tick" x="28" [attr.y]="hy(k) + 3.5" text-anchor="end">{{ k }}</text>
+          }
+          <text class="eg-axis" transform="translate(9 220) rotate(-90)" text-anchor="middle">{{ em.heights.axis[l] }}</text>
+          <text class="eg-col eg-col--earth" x="84" y="18" text-anchor="middle">{{ em.heights.earth[l] }}</text>
+          <text class="eg-col eg-col--mars" x="240" y="18" text-anchor="middle">{{ em.heights.mars[l] }}</text>
+          @for (it of em.heights.items; track it.id) {
+            @let bx = it.col === 'earth' ? 70 : 226;
+            @if (it.kind === 'bar') {
+              <rect class="eg-bar eg-bar--{{ it.col }}" [attr.x]="bx" [attr.y]="hy(it.to)" width="28" [attr.height]="max(hy(it.from) - hy(it.to), 4)" rx="4" />
+            } @else if (it.kind === 'line') {
+              <line class="eg-ref" [attr.x1]="bx - 8" [attr.x2]="bx + 36" [attr.y1]="hy(it.at)" [attr.y2]="hy(it.at)" />
+            } @else {
+              <circle class="eg-pt eg-pt--{{ it.col }}" [attr.cx]="bx + 14" [attr.cy]="hy(it.at)" r="5" />
+            }
+            <text class="eg-label" [class.eg-label--ref]="it.kind === 'line'" [attr.x]="bx + 38" [attr.y]="hy(it.labelAt) + 3.5">{{ it.label[l] }}</text>
+          }
+        </svg>
+        <figcaption class="block__note">{{ em.heights.note[l] }}</figcaption>
+        <button type="button" class="eg-link" (click)="openCloudHeights()">
+          <span>{{ em.heights.cta[l] }}</span>
+          <lucide-icon [img]="icons.ArrowRight" [size]="15" aria-hidden="true"></lucide-icon>
+        </button>
+      </figure>
+
+      <h3 class="block__sub">{{ em.types.title[l] }}</h3>
+      <p class="block__note block__note--lead">{{ em.types.lead[l] }}</p>
+      <div class="cards">
+        @for (c of em.types.cards; track c.mars.en) {
+          <article class="card eg-type">
+            <p class="eg-type__tag">{{ em.types.marsLabel[l] }}</p>
+            <h4 class="eg-type__mars">{{ c.mars[l] }}</h4>
+            <p class="eg-type__tag eg-type__tag--earth">{{ em.types.earthLabel[l] }}</p>
+            <h4 class="eg-type__earth">{{ c.earth[l] }}</h4>
+            <p class="card__text">{{ c.text[l] }}</p>
+            @if (c.cite) {
+              <p class="eg-type__cite">{{ c.cite }}</p>
+            }
+          </article>
+        }
+      </div>
+      <p class="eg-zoo">
+        <span>{{ em.types.zoo[l] }}</span>
+        <a class="eg-link" [href]="em.types.zooUrl" target="_blank" rel="noopener">
+          <span>{{ em.types.zooCta[l] }}</span>
+          <lucide-icon [img]="icons.ExternalLink" [size]="14" aria-hidden="true"></lucide-icon>
+        </a>
+      </p>
+
+      <h3 class="block__sub">{{ em.air.title[l] }}</h3>
+      <p class="block__note block__note--lead">{{ em.air.lead[l] }}</p>
+      <div class="eg-air">
+        <figure class="eg-fig eg-fig--air">
+          <svg viewBox="0 0 280 200" role="img" [attr.aria-label]="em.air.ariaEarth[l]">
+            <defs>
+              <marker id="eg-head-earth" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path class="eg-head eg-head--earth" d="M0 0 L8 4 L0 8Z" /></marker>
+            </defs>
+            <path class="eg-planet" [attr.d]="geo.planet" />
+            <path class="eg-shell" [attr.d]="geo.shell" />
+            @for (c of geo.earth; track $index) {
+              <path class="eg-link-line" [attr.d]="c.links" />
+              <path class="eg-flow eg-flow--earth" [attr.d]="c.aloft" marker-end="url(#eg-head-earth)" />
+              <path class="eg-flow eg-flow--earth" [attr.d]="c.surface" marker-end="url(#eg-head-earth)" />
+            }
+            <text class="eg-small" [attr.x]="geo.label(15).x" [attr.y]="geo.label(15).y">{{ em.air.hadley[l] }}</text>
+            <text class="eg-small" [attr.x]="geo.label(45).x" [attr.y]="geo.label(45).y">{{ em.air.ferrel[l] }}</text>
+            <text class="eg-small" [attr.x]="geo.label(75).x" [attr.y]="geo.label(75).y">{{ em.air.polar[l] }}</text>
+            <text class="eg-small" [attr.x]="geo.label(-15).x" [attr.y]="geo.label(-15).y">{{ em.air.hadley[l] }}</text>
+            <text class="eg-small" [attr.x]="geo.label(-45).x" [attr.y]="geo.label(-45).y">{{ em.air.ferrel[l] }}</text>
+            <text class="eg-small" [attr.x]="geo.label(-75).x" [attr.y]="geo.label(-75).y">{{ em.air.polar[l] }}</text>
+          </svg>
+          <figcaption class="eg-fig__cap">{{ em.air.earthTitle[l] }}</figcaption>
+        </figure>
+        <figure class="eg-fig eg-fig--air">
+          <svg viewBox="0 0 280 200" role="img" [attr.aria-label]="em.air.ariaMars[l]">
+            <defs>
+              <marker id="eg-head-mars" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path class="eg-head eg-head--mars" d="M0 0 L8 4 L0 8Z" /></marker>
+            </defs>
+            <path class="eg-planet" [attr.d]="geo.planet" />
+            <path class="eg-shell" [attr.d]="geo.shell" />
+            @for (c of geo.mars; track $index) {
+              <path class="eg-link-line" [attr.d]="c.links" />
+              <path class="eg-flow eg-flow--mars" [attr.d]="c.aloft" marker-end="url(#eg-head-mars)" />
+              <path class="eg-flow eg-flow--mars" [attr.d]="c.surface" marker-end="url(#eg-head-mars)" />
+            }
+            <text class="eg-small" [attr.x]="geo.label(20).x" [attr.y]="geo.label(20).y">{{ em.air.marsCell[l] }}</text>
+            <text class="eg-small eg-small--dim" [attr.x]="geo.label(55).x" [attr.y]="geo.label(55).y - 2">{{ em.air.sinks[l] }}</text>
+            <text class="eg-small eg-small--dim" [attr.x]="geo.label(-35).x" [attr.y]="geo.label(-35).y + 2">{{ em.air.rises[l] }}</text>
+          </svg>
+          <figcaption class="eg-fig__cap">{{ em.air.marsTitle[l] }}</figcaption>
+        </figure>
+      </div>
+      <p class="block__note eg-schematic">{{ em.air.schematic[l] }}</p>
+      <div class="eg-facts">
+        @for (f of em.air.facts; track f.title.en) {
+          <article class="eg-fact">
+            <h4 class="eg-fact__title">{{ f.title[l] }}</h4>
+            <p class="card__text">{{ f.text[l] }}</p>
+          </article>
+        }
+      </div>
+
+      <details class="more eg-refs">
+        <summary>{{ em.refsTitle[l] }}</summary>
+        <ul class="refs">
+          @for (r of em.refs; track r.text) {
+            <li>@if (r.url) {<a [href]="r.url" target="_blank" rel="noopener">{{ r.text }}</a>} @else {{{ r.text }}}</li>
+          }
+        </ul>
+      </details>
+    </section>
+
     <!-- How it works -->
     <section id="method" class="block" aria-labelledby="h-method">
       <p class="kicker">{{ g.nav.method }}</p>

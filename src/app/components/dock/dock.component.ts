@@ -167,7 +167,9 @@ export class DockComponent {
 
   /** On phones the dock is a bottom sheet: collapsed it keeps dates, timeline, play and a compact legend. */
   private readonly optionsOpen = signal(false);
-  readonly showOptions = computed(() => !this.bp.mobile() || this.optionsOpen());
+  /** The latitude x height chart has its own controls: the dock keeps only the timeline there. */
+  readonly heights = computed(() => this.state.view() === 'heights');
+  readonly showOptions = computed(() => !this.heights() && (!this.bp.mobile() || this.optionsOpen()));
 
   toggleOptions(): void {
     this.optionsOpen.update(v => !v);

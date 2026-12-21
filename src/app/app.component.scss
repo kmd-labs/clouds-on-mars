@@ -109,8 +109,15 @@
 }
 
 
+// The heights chart replaces the globe (the globe keeps running underneath, so playback and the splash still work)
+.viewport--heights .stage {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 // While the entry (look choice and story) is open, only the globe stays on screen, not interactive
 .viewport--entry {
+  app-heights,
   .header,
   .dock-wrap,
   app-region-card,

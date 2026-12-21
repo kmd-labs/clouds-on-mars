@@ -1,6 +1,6 @@
 import { Component, HostListener, afterNextRender, computed, effect, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { LucideAngularModule, Settings, Satellite, Archive, Globe, Mountain, BookOpenText } from 'lucide-angular';
+import { LucideAngularModule, Settings, Satellite, Archive, Globe, Mountain, BookOpenText, Layers } from 'lucide-angular';
 import {
   BrandComponent,
   ButtonComponent,
@@ -21,6 +21,7 @@ import {
 import { I18nService } from './core/i18n/i18n.service';
 import { Lang } from './core/i18n/i18n.types';
 import { GlobeComponent } from './components/globe/globe.component';
+import { HeightsComponent } from './components/heights/heights.component';
 import { DockComponent } from './components/dock/dock.component';
 import { RegionCardComponent } from './components/region-card/region-card.component';
 import { ObjectCardComponent } from './components/object-card/object-card.component';
@@ -49,6 +50,7 @@ const SPLASH_MAX_MS = 15000;
     TooltipComponent,
     TooltipDirective,
     GlobeComponent,
+    HeightsComponent,
     DockComponent,
     RegionCardComponent,
     ObjectCardComponent,
@@ -194,6 +196,10 @@ export class AppComponent {
       case 'G':
         this.state.view.set('globe');
         break;
+      case 'h':
+      case 'H':
+        void this.state.openHeights();
+        break;
       case '1':
       case '2':
       case '3':
@@ -256,13 +262,20 @@ export class AppComponent {
     () => this.viewOptions().find(o => o.value === this.state.datasetId())?.icon ?? Satellite
   );
 
-  /** Globe or one of the regional map views. */
+  /** Globe, one of the regional map views, or the latitude x height chart of MCS profiles. */
   readonly regionOptions = computed<DropdownOption<View>[]>(() => [
     { value: 'globe', label: this.i18n.t().viewGlobe, icon: Globe },
+    { value: 'heights', label: this.i18n.t().heights.view, description: this.i18n.t().heights.viewDesc, icon: Layers },
     ...REGIONS.map(r => ({ value: r.id as View, label: regionName(r, this.i18n.lang() === 'pl' ? 'pl' : 'en'), description: r.highlight[this.i18n.lang() === 'pl' ? 'pl' : 'en'], icon: Mountain }))
   ]);
 
-  readonly currentRegionIcon = computed(() => (this.state.view() === 'globe' ? Globe : Mountain));
+  readonly currentRegionIcon = computed(() => (this.state.view() === 'globe' ? Globe : this.state.view() === 'heights' ? Layers : Mountain));
+
+  /** The view dropdown: the heights chart also picks the MCS dataset; the others just switch the view. */
+  setView(v: View): void {
+    if (v === 'heights') void this.state.openHeights();
+    else this.state.view.set(v);
+  }
 
   readonly isPopupOpen = computed(() => this.popup.config() !== null);
 }

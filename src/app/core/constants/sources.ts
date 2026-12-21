@@ -53,8 +53,8 @@ export const SOURCES: DataSource[] = [
     coverage: { en: 'Profiles along 13 orbits a day; public to Jul 2026 (app: Nov–Dec 2025)', pl: 'Profile wzdłuż 13 orbit dziennie; publiczne do lipca 2026 (w aplikacji: lis–gru 2025)' },
     latency: { en: '~5 months', pl: '~5 miesięcy' },
     method: {
-      en: 'Looks at the horizon and measures infrared emission; water ice is retrieved near 12 µm, dust near 22 µm, as vertical profiles. The app uses the daytime column totals, spread over ~1.6° around each profile.',
-      pl: 'Patrzy na horyzont i mierzy emisję w podczerwieni; lód wodny wyznaczany jest przy ~12 µm, pył przy ~22 µm, jako profile pionowe. Aplikacja używa dziennych sum kolumnowych, rozmytych ~1,6° wokół każdego profilu.'
+      en: 'Looks at the horizon and measures infrared emission; water ice is retrieved near 12 µm, dust near 22 µm, as vertical profiles. The app uses the daytime column totals, spread over ~1.6° around each profile, and shows the vertical profiles as daily zonal-mean latitude × height sections (“Cloud heights” view; heights above the local surface).',
+      pl: 'Patrzy na horyzont i mierzy emisję w podczerwieni; lód wodny wyznaczany jest przy ~12 µm, pył przy ~22 µm, jako profile pionowe. Aplikacja używa dziennych sum kolumnowych, rozmytych ~1,6° wokół każdego profilu, a profile pionowe pokazuje jako dzienne średnie strefowe przekroje szerokość × wysokość (widok „Wysokość chmur”; wysokość nad lokalną powierzchnią).'
     },
     access: { en: 'Open (PDS Atmospheres)', pl: 'Otwarte (PDS Atmospheres)' },
     url: 'https://atmos.nmsu.edu/data_and_services/atmospheres_data/MARS/mcs.html',
