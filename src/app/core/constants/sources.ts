@@ -142,7 +142,7 @@ export const SOURCES: DataSource[] = [
     },
     access: { en: 'Open (PDS Atmospheres)', pl: 'Otwarte (PDS Atmospheres)' },
     url: 'https://atmos.nmsu.edu/data_and_services/atmospheres_data/MAVEN/maven_iuvs.html',
-    datasets: ['mix-uv-2025', 'iuvs-2025']
+    datasets: ['mix-uv-2025', 'iuvs-2025', 'iuvs-color-2025']
   },
   {
     id: 'tianwen',

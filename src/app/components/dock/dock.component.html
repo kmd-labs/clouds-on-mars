@@ -2,6 +2,7 @@
 @let r = readout();
 @let lg = legend();
 @let cv = cov();
+@let ig = imageryLegend();
 
 <div class="dock glass-panel" [class.dock--mobile]="bp.mobile()" [class.dock--open]="showOptions()">
   @switch (data.status()) {
@@ -42,7 +43,7 @@
             @if (r.aphelion) {
               <span class="dock__badge">{{ t.aphelionSeason }}</span>
             }
-            @if (state.species() === 'h2o' && lg) {
+            @if (state.species() === 'h2o' && lg && !state.baselineOn()) {
               <span [appTooltip]="lg.unitLine">{{ t.mean }} <b class="mono">{{ r.mean }}</b></span>
             }
             @if (r.mixShares) {
@@ -67,6 +68,9 @@
 
       <!-- Notices: observation gaps passed over, empty layer, failed download (polite live region) -->
       <div class="dock__notice-live" aria-live="polite">
+        @if (baselineLine(); as line) {
+          <p class="dock__notice dock__notice--base"><lucide-icon [img]="icons.Info" [size]="13" aria-hidden="true"></lucide-icon>{{ line }}</p>
+        }
         @if (gapNote(); as note) {
           <p class="dock__notice"><lucide-icon [img]="icons.Info" [size]="13" aria-hidden="true"></lucide-icon>{{ note }}</p>
         }
@@ -187,6 +191,14 @@
                   <app-switcher size="sm" [options]="speciesOptions()" [value]="state.species()" [ariaLabel]="t.species" (valueChange)="$event && state.species.set($event)">
                   </app-switcher>
                 </div>
+                <div class="dock__group dock__display">
+                  <span class="dock__group-label">{{ t.displayMode }}</span>
+                  <app-switcher size="sm" [options]="displayOptions()" [value]="state.isImagery() ? 'day' : state.displayMode()" [ariaLabel]="t.displayMode" (valueChange)="$event && state.displayMode.set($event)">
+                  </app-switcher>
+                </div>
+                @if (state.baselineOn()) {
+                  <p class="dock__fill-hint">{{ t.baselineHint }}</p>
+                }
               }
               @if (advanced() && tab() === 'layers') {
                 <div class="dock__layers" role="group" [attr.aria-label]="t.layers">
@@ -223,13 +235,13 @@
                     <span class="dock__group-label dock__group-label--strong">{{ t.fullImages }}</span>
                     <app-switcher size="sm" [options]="gapOptions()" [value]="state.gapMode()" [ariaLabel]="t.fullImages" (valueChange)="$event && state.gapMode.set($event)">
                     </app-switcher>
-                    @if (state.gapMode() === 'A') {
+                    @if (state.gapMode() === 'A' && !gapOffNote()) {
                       <app-switcher size="sm" [options]="windowOptions()" [value]="state.windowDays()" [ariaLabel]="t.windowDays" (valueChange)="$event !== undefined && state.windowDays.set($event)">
                       </app-switcher>
                       <span class="dock__unit">{{ t.days }}</span>
                     }
                   </div>
-                  <p class="dock__fill-hint">{{ t.gapHints[state.gapMode()] }}</p>
+                  <p class="dock__fill-hint">{{ gapOffNote() ?? t.gapHints[state.gapMode()] }}</p>
                 </div>
               }
               @if (advanced() && tab() === 'time') {
@@ -267,7 +279,20 @@
               </div>
             }
 
+            @if (ig) {
+              <div class="dock__legend dock__legend--imagery" role="group" [attr.aria-label]="t.panel.legendTitle">
+                <span class="dock__legend-title"><span class="dock__legend-name">{{ ig.title }}</span></span>
+                <span class="dock__legend-interp">{{ ig.body }}</span>
+                <span class="dock__legend-unit">{{ ig.note }}</span>
+              </div>
+            } @else if (state.species() === 'none') {
+              <div class="dock__legend" role="group" [attr.aria-label]="t.panel.legendTitle">
+                <span class="dock__legend-interp">{{ t.panel.noneHint }}</span>
+              </div>
+            }
+
             <!-- Coverage of this day: observed / estimated / missing cells -->
+            @if (state.species() !== 'none') {
             <div class="dock__covp" role="group" [attr.aria-label]="t.panel.coverageTitle" [appTooltip]="t.coverageHint">
               <button type="button" class="dock__covp-head" [attr.aria-expanded]="covOpen()" [attr.aria-label]="covOpen() ? t.panel.covHideDetail : t.panel.covShowDetail" (click)="covOpen.set(!covOpen())">
                 <span class="dock__legend-name">{{ t.panel.coverageTitle }}</span>
@@ -292,9 +317,10 @@
                     </li>
                   }
                 </ul>
-                <span class="dock__covtotal">{{ t.panel.covCells }}: {{ cv.total }} · {{ t.panel.covEstimatedHint }}</span>
+                <span class="dock__covtotal">{{ t.panel.covCells }}: {{ cv.total }} · {{ cv.note }}</span>
               }
             </div>
+            }
 
             @if (advanced()) {
               <div class="dock__actions">

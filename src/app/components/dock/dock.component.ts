@@ -31,11 +31,11 @@ import {
 } from '@kmd/design-system';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { CloudsDataService } from '../../core/services/clouds-data.service';
-import { BASEMAPS, Basemap, COMPARE_DATE, CloudStyle, DEFAULT_START, Layers, MarsStateService, SPEEDS, STYLES, UiMode, WINDOWS } from '../../core/services/mars-state.service';
+import { BASEMAPS, Basemap, COMPARE_DATE, CloudStyle, DEFAULT_START, DisplayMode, Layers, MarsStateService, SPEEDS, STYLES, UiMode, WINDOWS } from '../../core/services/mars-state.service';
 import { isAphelionCloudSeason, northernSeason } from '../../core/utils/mars-season';
 import { CLIMATOLOGY_MODES, GapMode } from '../../core/utils/compose';
 import { RegionId } from '../../core/constants/regions';
-import { Species } from '../../core/models/clouds.model';
+import { LayerChoice } from '../../core/models/clouds.model';
 import { DualTimelineComponent, DualTimelineLabels } from '../dual-timeline/dual-timeline.component';
 import { SourcesBrowserComponent } from '../sources-browser/sources-browser.component';
 
@@ -97,11 +97,13 @@ export class DockComponent {
   readonly compareOptions = computed<DropdownOption<string>[]>(() => {
     const t = this.i18n.t();
     const current = this.state.datasetId();
+    const imagery = this.state.isImagery();
     return [
       { value: '', label: t.compareNone },
-      { value: COMPARE_DATE, label: t.compareDate, description: t.compareDateHint },
+      // The UV-colour pictures have no numeric values to compare, in either direction
+      ...(imagery ? [] : [{ value: COMPARE_DATE, label: t.compareDate, description: t.compareDateHint }]),
       ...(this.data.index()?.datasets ?? [])
-        .filter(d => d.id !== current)
+        .filter(d => d.id !== current && d.kind !== 'imagery' && !imagery)
         .map(d => ({ value: d.id, label: t.datasetShort[d.id] ?? d.title, description: t.datasetDesc[d.id] }))
     ];
   });
@@ -184,27 +186,50 @@ export class DockComponent {
     WINDOWS.map(w => ({ value: w, label: `${w}`, tooltip: `${w} ${this.i18n.t().days}` }))
   );
 
-  readonly speciesOptions = computed<SwitcherOption<Species>[]>(() => {
+  readonly speciesOptions = computed<SwitcherOption<LayerChoice>[]>(() => {
     const t = this.i18n.t();
     const avail = this.state.availableSpecies();
-    return (['h2o', 'co2', 'dust'] as Species[]).map(s => ({
-      value: s,
-      label: t.speciesNames[s],
-      tooltip: avail.includes(s) ? t.speciesHints[s] : `${t.speciesNames[s]}: ${t.speciesUnavailable}`,
-      disabled: !avail.includes(s)
+    const imagery = this.state.isImagery();
+    return (['h2o', 'co2', 'dust', 'none'] as LayerChoice[]).map(s => {
+      const ok = s === 'none' ? !imagery : avail.includes(s);
+      return {
+        value: s,
+        label: t.speciesNames[s],
+        tooltip: imagery ? t.speciesImagery : ok ? t.speciesHints[s] : `${t.speciesNames[s]}: ${t.speciesUnavailable}`,
+        disabled: !ok
+      };
+    });
+  });
+
+  /** Day vs seasonal baseline of the selected dataset. */
+  readonly displayOptions = computed<SwitcherOption<DisplayMode>[]>(() => {
+    const t = this.i18n.t();
+    const off = this.state.isImagery() || !this.data.meta()?.baseline;
+    return (['day', 'base'] as DisplayMode[]).map(m => ({
+      value: m,
+      label: t.displayModeNames[m],
+      tooltip: m === 'base' && off ? t.baselineUnavailable : t.displayModeHints[m],
+      disabled: m === 'base' && off
     }));
+  });
+
+  /** Why the gap-mode group is inactive (baseline or UV colour pictures), else null. */
+  readonly gapOffNote = computed(() => {
+    const t = this.i18n.t();
+    return this.state.isImagery() ? t.gapOffImagery : this.state.baselineOn() ? t.gapOffBaseline : null;
   });
 
   readonly gapOptions = computed<SwitcherOption<GapMode>[]>(() => {
     const t = this.i18n.t();
     const climOk = this.state.species() === 'h2o' && !!this.data.meta()?.climGain && !!this.data.climIndex();
+    const off = !!this.gapOffNote();
     return (['raw', 'A', 'C', 'D', 'E'] as GapMode[]).map(g => {
       const needsClim = CLIMATOLOGY_MODES.includes(g);
       return {
         value: g,
         label: this.bp.mobile() && g !== 'raw' ? g : t.gapNames[g],
         tooltip: needsClim && !climOk ? `${t.gapHints[g]} (${t.gapNeedsH2o})` : t.gapHints[g],
-        disabled: needsClim && !climOk
+        disabled: off || (needsClim && !climOk)
       };
     });
   });
@@ -269,7 +294,9 @@ export class DockComponent {
       const pct = (n / c.total) * 100;
       return { key, label, count: nf.format(n), pct, pctText: `${pf.format(pct)}%`, text: t.panel.covOfTotal.replace('{pct}', pf.format(pct)).replace('{n}', nf.format(c.total)) };
     };
+    const base = this.state.baselineInfo();
     return {
+      note: this.state.baselineOn() && base ? t.panel.covBaselineNote.replace('{n}', pf.format(base.avgDays)) : t.panel.covEstimatedHint,
       observedPct: `${pf.format((c.observed / c.total) * 100)}%`,
       total: nf.format(c.total),
       rows: [row('observed', t.panel.covObserved), row('estimated', t.panel.covEstimated), row('missing', t.panel.covMissing)],
@@ -287,7 +314,8 @@ export class DockComponent {
   private sourceNames(): string {
     const meta = this.data.meta();
     const inst = this.i18n.t().panel.instruments;
-    const ids = this.state.species() === 'h2o' ? (meta?.sources ?? []) : ['mcs'];
+    const sp = this.state.species();
+    const ids = sp === 'h2o' || sp === 'none' ? (meta?.sources ?? []) : ['mcs'];
     return ids.map(id => inst[id] ?? id.toUpperCase()).join(' · ');
   }
 
@@ -297,7 +325,9 @@ export class DockComponent {
     const meta = this.data.meta();
     if (!meta) return '';
     const id = this.state.datasetId() ?? meta.id;
-    return [t.speciesNames[this.state.species()], t.datasetShort[id] ?? meta.title, this.sourceNames()].join(' · ');
+    const base = this.state.baselineOn() ? [t.displayModeNames.base] : [];
+    if (meta.imagery) return [t.datasetShort[id] ?? meta.title, this.sourceNames()].join(' · ');
+    return [t.speciesNames[this.state.species()], ...base, t.datasetShort[id] ?? meta.title, this.sourceNames()].join(' · ');
   });
 
   /** Calendar days without observations that the last step or playback tick passed over. */
@@ -316,7 +346,7 @@ export class DockComponent {
     const t = this.i18n.t();
     const f = this.state.frame();
     const sp = this.state.species();
-    if (!f || this.loadingDay()) return null;
+    if (!f || this.loadingDay() || sp === 'none' || this.state.isImagery() || this.state.baselineOn()) return null;
     const layer = t.speciesNames[sp];
     if (!this.state.availableSpecies().includes(sp)) return t.panel.emptyNotMeasured.replace('{layer}', layer);
     if (f.coverage <= 0) return (this.state.gapMode() === 'raw' ? t.panel.emptyNoObs : t.panel.emptyNoObsFilled).replace('{layer}', layer);
@@ -328,7 +358,7 @@ export class DockComponent {
     const meta = this.data.meta();
     const sp = this.state.species();
     const t = this.i18n.t();
-    if (!meta) return null;
+    if (!meta || sp === 'none' || meta.imagery) return null;
     const e = meta.encoding;
     const max = sp === 'dust' ? e.dustDisplayMax : sp === 'co2' ? e.co2DisplayMax : e.displayMax;
     const v = t.panel.variables;
@@ -342,9 +372,30 @@ export class DockComponent {
       max: maxText,
       range: maxText ? `0–${maxText}` : '',
       source: this.sourceNames(),
-      raw: this.state.gapMode() === 'raw',
+      raw: this.state.baselineOn() || this.state.gapMode() === 'raw',
       derived: sp === 'co2'
     };
+  });
+
+  /** UV-colour pictures: no scale, a short reading guide with the three wavelength bands. */
+  readonly imageryLegend = computed(() => {
+    const ch = this.data.meta()?.imagery?.channels;
+    const t = this.i18n.t();
+    if (!ch) return null;
+    const nm = (k: 'r' | 'g' | 'b') => `${ch[k][0]}–${ch[k][1]}`;
+    return { title: t.panel.imgTitle, body: t.panel.imgBody.replace('{r}', nm('r')).replace('{g}', nm('g')).replace('{b}', nm('b')), note: t.panel.imgNote };
+  });
+
+  /** One-line baseline description: "Seasonal baseline · Ls 150–155° · average of 9 days of MAVEN/IUVS". */
+  readonly baselineLine = computed(() => {
+    const b = this.state.baselineInfo();
+    if (!b || !this.state.baselineOn()) return null;
+    return this.i18n
+      .t()
+      .panel.baselineLine.replace('{from}', String(b.lsFrom % 360))
+      .replace('{to}', String(b.lsTo))
+      .replace('{days}', String(b.days))
+      .replace('{source}', this.sourceNames());
   });
 
   layerLabel(k: keyof Layers): string {

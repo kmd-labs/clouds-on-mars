@@ -85,7 +85,13 @@ export const EN: Dict = {
       co2: 'CO₂ condensation-favourability index (0–1)',
       dust: 'Dust column opacity (infrared)'
     },
-    instruments: { marci: 'MRO/MARCI', exi: 'Hope/EXI', mcs: 'MRO/MCS', iuvs: 'MAVEN/IUVS' }
+    instruments: { marci: 'MRO/MARCI', exi: 'Hope/EXI', mcs: 'MRO/MCS', iuvs: 'MAVEN/IUVS' },
+    baselineLine: 'Seasonal baseline · Ls {from}–{to}° · average of {days} days of {source}',
+    covBaselineNote: 'Cells with at least one observation in the Ls window; on average {n} days each',
+    imgTitle: 'UV colour image',
+    imgBody: 'False colour from three mid-UV wavelength bands (red {r} nm, green {g} nm, blue {b} nm), stretched separately for each orbit. White or pale blue: ice clouds and haze. Tan: dust-coloured surface. Purple: ozone-rich air near the winter pole.',
+    imgNote: 'Display imagery, not a measurement. Style inspired by Cloudspotting on Mars: Shapes (Zooniverse).',
+    noneHint: 'Layer off: only the Mars basemap, regions and rovers are shown.'
   },
   entry: {
     lookTitle: 'Choose how Mars looks',
@@ -235,6 +241,7 @@ export const EN: Dict = {
     'exi-2025': 'Hope EXI',
     'mcs-2025': 'MRO MCS',
     'iuvs-2025': 'MAVEN IUVS',
+    'iuvs-color-2025': 'MAVEN IUVS · UV colour',
     'marci-my36': 'MRO MARCI · MY36'
   },
   datasetDesc: {
@@ -243,6 +250,7 @@ export const EN: Dict = {
     'exi-2025': 'UV full-disk camera of the UAE Hope orbiter',
     'mcs-2025': 'Infrared limb sounder: water ice, CO₂ conditions, dust',
     'iuvs-2025': 'Last two months of the MAVEN mission (preview)',
+    'iuvs-color-2025': 'Daily false-colour pictures from three UV bands (display imagery)',
     'marci-my36': 'Daily calibrated cloud maps, archive (2021–2022)'
   },
   tabs: { data: 'Data', look: 'Look', layers: 'Layers' },
@@ -305,12 +313,24 @@ export const EN: Dict = {
   objMission: 'Mission page',
   regionOpen: 'click to open the regional map',
   species: 'Show',
-  speciesNames: { h2o: 'H₂O ice', co2: 'CO₂ ice', dust: 'Dust' },
+  speciesNames: { h2o: 'H₂O ice', co2: 'CO₂ ice', dust: 'Dust', none: 'None (Mars only)' },
   speciesHints: {
     h2o: 'Water-ice clouds: the common Martian clouds, made of micron-size ice crystals',
     co2: 'Where the air is cold enough for CO₂ (dry ice) to freeze, from MCS temperature profiles. No public CO₂-ice retrievals exist for this period, so this marks cloud-forming conditions, not observed clouds',
-    dust: 'Airborne dust column (MCS infrared)'
+    dust: 'Airborne dust column (MCS infrared)',
+    none: 'No data layer: only the Mars basemap, with regions and rovers'
   },
+  speciesImagery: 'The UV colour pictures are a single layer',
+  displayMode: 'Map shows',
+  displayModeNames: { day: 'Day', base: 'Seasonal baseline' },
+  displayModeHints: {
+    day: 'The observations of the selected day',
+    base: 'The average of this dataset’s own observations in the same 5° Ls window'
+  },
+  baselineHint: 'Seasonal baseline: the average of this dataset’s own observations within the same 5° window of solar longitude (Ls). For the single-year datasets that is about a 10-sol average, not a multi-year climatology; MARCI MY36 is its own year only. Moving the timeline moves through the windows.',
+  baselineUnavailable: 'Not available for the UV colour pictures',
+  gapOffBaseline: 'Gap filling does not apply: the baseline is already an average, shown as it is',
+  gapOffImagery: 'Gap filling does not apply to the UV colour pictures',
   speciesUnavailable: 'Not measured by this dataset',
   gaps: 'Gaps',
   fullImages: 'Full images instead of stripes',
@@ -328,6 +348,7 @@ export const EN: Dict = {
   marsYear: 'Mars Year',
   marsYearShort: 'MY',
   solShort: 'Sol',
+  splashStatus: { data: 'Loading spacecraft observations…', map: 'Drawing the clouds of Mars…' },
   driven: 'driven',
   seasons: { spring: 'spring', summer: 'summer', autumn: 'autumn', winter: 'winter' },
   northernPrefix: 'Northern',

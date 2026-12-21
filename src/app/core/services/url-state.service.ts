@@ -2,13 +2,13 @@ import { Injectable, effect, inject, signal } from '@angular/core';
 import { BASEMAPS, Basemap, CloudStyle, MarsStateService, STYLES, View, WINDOWS } from './mars-state.service';
 import { REGIONS } from '../constants/regions';
 import { GapMode } from '../utils/compose';
-import { Species } from '../models/clouds.model';
+import { LayerChoice } from '../models/clouds.model';
 
 const GAPS: GapMode[] = ['raw', 'A', 'C', 'D', 'E'];
-const SPECIES: Species[] = ['h2o', 'co2', 'dust'];
+const SPECIES: LayerChoice[] = ['h2o', 'co2', 'dust', 'none'];
 
 /**
- * Keeps the view in the URL hash (#d=dataset&t=date&v=view&s=species&g=gaps&w=window&c=colours&b=planet),
+ * Keeps the view in the URL hash (#d=dataset&t=date&v=view&s=species&m=base&g=gaps&w=window&c=colours&b=planet),
  * so a reload restores it and a copied link opens the same day and settings.
  */
 @Injectable({ providedIn: 'root' })
@@ -28,6 +28,7 @@ export class UrlStateService {
       if (f) p.set('t', f.date.slice(0, 10));
       p.set('v', this.state.view());
       p.set('s', this.state.species());
+      if (this.state.displayMode() === 'base') p.set('m', 'base');
       p.set('g', this.state.gapMode());
       if (this.state.gapMode() === 'A') p.set('w', String(this.state.windowDays()));
       p.set('c', this.state.style());
@@ -62,6 +63,7 @@ export class UrlStateService {
     if (view) this.state.view.set(view);
     if (species) this.state.species.set(species);
     if (gaps) this.state.gapMode.set(gaps);
+    if (p.get('m') === 'base') this.state.displayMode.set('base');
     if (style) this.state.style.set(style);
     if (base) this.state.basemap.set(base);
     if ((WINDOWS as readonly number[]).includes(win)) this.state.windowDays.set(win);

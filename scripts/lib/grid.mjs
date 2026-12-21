@@ -188,6 +188,55 @@ const encode = (arr, scale) => {
   return out;
 };
 
+export const BASELINE_BIN = 5; // deg Ls
+
+/**
+ * Seasonal baseline: per Ls bin, the mean of the dataset's OWN observed values over every day whose Ls falls
+ * in the bin (a single-year dataset gives a ~10-sol average, not a multi-year climatology), plus how many days
+ * observed each cell. One file `baseline.bin.gz`, per bin the planes [value, count, <dust>, <co2>] of W*H bytes,
+ * encoded like the frames (count = days observed, capped at 254; 255 = none).
+ */
+function writeBaseline(out, spec, days, extras, binDeg = spec.baselineBinDeg ?? BASELINE_BIN) {
+  const fields = ['value', ...extras];
+  const planes = ['value', 'count', ...extras];
+  const byBin = new Map();
+  for (const d of days) {
+    const b = Math.floor((((d.ls % 360) + 360) % 360) / binDeg);
+    if (!byBin.has(b)) byBin.set(b, []);
+    byBin.get(b).push(d);
+  }
+  const order = [...byBin.keys()].sort((a, b) => a - b);
+  const bin = Buffer.alloc(order.length * N * planes.length);
+  const bins = [];
+  order.forEach((b, slot) => {
+    const ds = byBin.get(b);
+    const base = slot * N * planes.length;
+    fields.forEach(k => {
+      const sum = new Float64Array(N);
+      const cnt = new Uint16Array(N);
+      for (const d of ds) {
+        const a = d[k];
+        if (!a) continue;
+        for (let i = 0; i < N; i++) if (Number.isFinite(a[i])) { sum[i] += a[i]; cnt[i]++; }
+      }
+      const mean = new Float32Array(N);
+      for (let i = 0; i < N; i++) mean[i] = cnt[i] ? sum[i] / cnt[i] : NaN;
+      const scale = k === 'value' ? spec.encoding.scale : spec.encoding[`${k}Scale`];
+      bin.set(encode(mean, scale), base + planes.indexOf(k) * N);
+      if (k === 'value') {
+        const c = new Uint8Array(N);
+        for (let i = 0; i < N; i++) c[i] = cnt[i] ? Math.min(254, cnt[i]) : 255;
+        bin.set(c, base + N);
+      }
+    });
+    bins.push({ lsFrom: b * binDeg, lsTo: (b + 1) * binDeg, days: ds.length, slot });
+  });
+  const gz = zlib.gzipSync(bin, { level: 9 });
+  fs.writeFileSync(path.join(out, 'baseline.bin.gz'), gz);
+  console.log(`  baseline ${spec.id}: ${bins.length} bins of ${binDeg} deg, ${(gz.length / 1e6).toFixed(2)} MB`);
+  return { binDeg, file: 'baseline.bin.gz', bytes: gz.length, planes, bins };
+}
+
 /**
  * days: [{ date, ls, my, value: Float32, dust?: Float32, co2?: Float32, cap: Uint8, extra?: {} }] sorted by date.
  * spec: { id, title, encoding: { scale, unit, displayMax, <dust|co2>Scale?, <dust|co2>Unit?, <dust|co2>DisplayMax? } }
@@ -245,6 +294,7 @@ export function writeDataset(spec, days) {
       });
     });
   }
+  meta.baseline = writeBaseline(out, spec, days, extras);
   fs.writeFileSync(path.join(out, 'meta.json'), JSON.stringify(meta));
   const total = meta.chunks.reduce((a, c) => a + c.bytes, 0);
   console.log(`dataset ${spec.id}: ${meta.frames.length} frames, ${(total / 1e6).toFixed(1)} MB`);

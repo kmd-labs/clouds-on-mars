@@ -1,7 +1,8 @@
 import { Injectable, computed, signal } from '@angular/core';
-import { ClimatologyBin, ClimatologyIndex, DatasetMeta, DatasetsIndex, Frame } from '../models/clouds.model';
+import { BaselineFrame, ClimatologyBin, ClimatologyIndex, DatasetMeta, DatasetsIndex, Frame, ImageryIndex } from '../models/clouds.model';
 
 const DATA_DIR = 'assets/data/';
+const IMAGERY_DIR = `${DATA_DIR}imagery/iuvs-color/`;
 /** Decoded chunks kept in memory (32 frames x 2-3 planes x 259 kB each). */
 const MAX_CHUNKS = 8;
 
@@ -29,6 +30,10 @@ export class CloudsDataService {
   /** Second dataset for the split-screen comparison (null = off). */
   readonly compareMeta = signal<DatasetMeta | null>(null);
 
+  /** Daily false-colour imagery index (null when the files are not shipped; the dataset is then not listed). */
+  readonly imageryIndex = signal<ImageryIndex | null>(null);
+  private readonly baselines = new Map<string, Promise<{ bytes: Uint8Array }>>();
+
   private chunks = new Map<string, Promise<Uint8Array>>();
   private lru: string[] = [];
   private readonly clim = new Map<number, Promise<ClimatologyBin | null>>();
@@ -41,6 +46,23 @@ export class CloudsDataService {
           .then(r => (r.ok ? (r.json() as Promise<ClimatologyIndex>) : null))
           .catch(() => null)
       ]);
+      const img = await fetch(`${IMAGERY_DIR}index.json`)
+        .then(r => (r.ok ? (r.json() as Promise<ImageryIndex>) : null))
+        .catch(() => null);
+      if (img?.frames?.length && img.id) {
+        this.imageryIndex.set(img);
+        const summary = {
+          id: img.id,
+          title: img.title,
+          from: img.frames[0].date,
+          to: img.frames[img.frames.length - 1].date,
+          frames: img.frames.length,
+          group: 'recent' as const,
+          kind: 'imagery' as const
+        };
+        const at = idx.datasets.findIndex(d => d.id === 'iuvs-2025');
+        idx.datasets.splice(at === -1 ? idx.datasets.length : at + 1, 0, summary);
+      }
       this.index.set(idx);
       this.climIndex.set(clim);
     } catch (e) {
@@ -52,6 +74,12 @@ export class CloudsDataService {
   async select(id: string): Promise<void> {
     this.status.set('loading');
     try {
+      const img = this.imageryIndex();
+      if (img && id === img.id) {
+        this.meta.set(this.imageryMeta(img));
+        this.status.set('ready');
+        return;
+      }
       const r = await fetch(`${DATA_DIR}datasets/${id}/meta.json`);
       if (!r.ok) throw new Error(`${id}/meta.json: HTTP ${r.status}`);
       const meta = (await r.json()) as DatasetMeta;
@@ -62,6 +90,47 @@ export class CloudsDataService {
       console.error(e);
       this.status.set('error');
     }
+  }
+
+  /** A DatasetMeta for the picture dataset, so the timeline and state work like for any other dataset. */
+  private imageryMeta(img: ImageryIndex): DatasetMeta {
+    return {
+      id: img.id,
+      title: img.title,
+      group: 'recent',
+      sources: [img.source],
+      generated: img.generated,
+      climGain: null,
+      grid: { width: img.width, height: img.height, step: 360 / img.width, lon0: img.lonWest, lat0: img.latNorth, rowOrder: 'north-first' },
+      encoding: { noData: 255, planes: [], scale: 1, unit: '', displayMax: 1, kind: 'index' },
+      chunks: [],
+      frames: img.frames.map((f, i) => ({ id: f.date, date: f.date, ls: f.ls, my: f.my, coverage: f.coverage, mean: null, chunk: 0, slot: i, images: f.orbits })),
+      imagery: { dir: IMAGERY_DIR, files: img.frames.map(f => f.file), width: img.width, height: img.height, channels: img.channels, stretch: img.stretch }
+    };
+  }
+
+  /** The decoded seasonal baseline bin holding `ls` for a dataset (null when it has none). Loaded on first use. */
+  async baseline(meta: DatasetMeta, ls: number): Promise<{ frame: BaselineFrame; bin: NonNullable<DatasetMeta['baseline']>['bins'][number] } | null> {
+    const b = meta.baseline;
+    if (!b) return null;
+    let p = this.baselines.get(meta.id);
+    if (!p) {
+      p = fetchBytes(`${DATA_DIR}datasets/${meta.id}/${b.file}`).then(bytes => ({ bytes }));
+      p.catch(() => this.baselines.delete(meta.id));
+      this.baselines.set(meta.id, p);
+    }
+    const loaded = await p;
+    const l = ((ls % 360) + 360) % 360;
+    const bin = b.bins.find(x => l >= x.lsFrom && l < x.lsTo);
+    if (!loaded) return null;
+    if (!bin) return null;
+    const plane = meta.grid.width * meta.grid.height;
+    const off = bin.slot * plane * b.planes.length;
+    const at = (k: 'value' | 'count' | 'dust' | 'co2') => {
+      const i = b.planes.indexOf(k);
+      return i === -1 ? null : loaded.bytes.subarray(off + i * plane, off + (i + 1) * plane);
+    };
+    return { bin, frame: { value: at('value')!, count: at('count')!, dust: at('dust'), co2: at('co2') } };
   }
 
   /** Load (or clear) the comparison dataset. */

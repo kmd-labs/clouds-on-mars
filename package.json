@@ -16,7 +16,8 @@
     "fetch:exi": "node scripts/fetch-exi.mjs",
     "fetch:mcs": "node scripts/fetch-mcs.mjs",
     "build:datasets": "node scripts/build-datasets.mjs",
-    "fetch:iuvs": "node scripts/fetch-iuvs.mjs"
+    "fetch:iuvs": "node scripts/fetch-iuvs.mjs",
+    "fetch:iuvs-color": "node scripts/fetch-iuvs-color.mjs"
   },
   "kmd": {
     "og": {
@@ -45,6 +46,7 @@
     "@angular/cli": "~21.2.0",
     "@angular/compiler-cli": "~21.2.0",
     "@types/three": "^0.187.0",
+    "sharp": "^0.35.6",
     "typescript": "~5.9.0"
   }
 }

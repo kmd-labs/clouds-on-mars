@@ -143,7 +143,7 @@ export const INSTRUMENTS: Instrument[] = [
     full: 'Imaging Ultraviolet Spectrograph',
     spacecraft: 'MAVEN',
     agency: 'NASA · LASP',
-    datasets: ['iuvs-2025', 'mix-uv-2025'],
+    datasets: ['iuvs-2025', 'iuvs-color-2025', 'mix-uv-2025'],
     band: { en: 'Ultraviolet imaging spectrograph (110–340 nm)', pl: 'Spektrograf obrazujący w ultrafiolecie (110–340 nm)' },
     what: {
       en: 'A scanning spectrograph: near the top of each orbit it sweeps its slit across the disk and records a spectrum for every pixel, building images of the planet in many ultraviolet wavelengths at once.',
@@ -430,6 +430,19 @@ export const DATASET_INFO: Record<string, { mission: string; instrument: string;
       pl: 'Skany MUV z apocentrum, 280–315 nm, normalizacja Minnaerta (kwadratowa) i podział przez medianę dnia z pasa 50°S–50°N; bez krawędzi skanów i obrzeża tarczy; szwy o szerokości 1–2 komórek wypełnione średnią z obserwowanych sąsiadów (pokazane jako zaobserwowane); 2 orbity dziennie. 1 = typowa powierzchnia tej orbity, więc mgły na całej tarczy i chmury przy terminatorze są częściowo usuwane; na wysokich szerokościach ozon (280–315 nm) może przyciemniać chmury.'
     },
     limits: { en: 'Preview of the mission’s last two months (1 Oct – 5 Dec 2025, no data 5–6 Nov); relative index.', pl: 'Podgląd ostatnich dwóch miesięcy misji (1 paź – 5 gru 2025, brak danych 5–6 lis); wskaźnik względny.' },
+    archive: 'https://atmos.nmsu.edu/data_and_services/atmospheres_data/MAVEN/maven_iuvs.html'
+  },
+  'iuvs-color-2025': {
+    mission: 'MAVEN',
+    instrument: 'IUVS',
+    processing: {
+      en: 'Apoapse MUV scans of the same last two months, shown as daily false-colour pictures: three mid-UV bands (red 285–312 nm, green 250–280 nm, blue 205–245 nm) are projected onto the map and stretched separately for each orbit (log radiance, percentile clip, partly histogram-equalised). Style inspired by Cloudspotting on Mars: Shapes (Zooniverse).',
+      pl: 'Skany MUV z apocentrum z tych samych dwóch ostatnich miesięcy, pokazane jako dzienne obrazy w fałszywych barwach: trzy pasma średniego UV (czerwone 285–312 nm, zielone 250–280 nm, niebieskie 205–245 nm) są rzutowane na mapę i rozciągane osobno dla każdej orbity (logarytm radiancji, obcięcie percentyli, częściowe wyrównanie histogramu). Styl inspirowany projektem Cloudspotting on Mars: Shapes (Zooniverse).'
+    },
+    limits: {
+      en: 'Display imagery, not a measurement: the stretch differs from orbit to orbit, so colours are not comparable between days and there is no numeric scale. White or pale blue is ice cloud and haze, tan dust-coloured surface, purple ozone-rich air near the winter pole.',
+      pl: 'Obraz poglądowy, nie pomiar: rozciągnięcie różni się między orbitami, więc barw nie da się porównywać między dniami i nie ma skali liczbowej. Biel lub jasny błękit to chmury lodowe i mgła, beż to powierzchnia w kolorze pyłu, fiolet to powietrze bogate w ozon przy zimowym biegunie.'
+    },
     archive: 'https://atmos.nmsu.edu/data_and_services/atmospheres_data/MAVEN/maven_iuvs.html'
   },
   'mix-uv-2025': {

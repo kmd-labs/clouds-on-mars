@@ -30,7 +30,7 @@ import { RoversService } from '../../core/services/rovers.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { LANDERS } from '../../core/constants/landers';
 import { FLAGS, OBJECT_FLAGS } from '../../core/constants/flags';
-import { DatasetMeta, Frame } from '../../core/models/clouds.model';
+import { DatasetMeta, Frame, Species } from '../../core/models/clouds.model';
 import { CLIMATOLOGY_MODES, boxCoverage, compose, windowIndices } from '../../core/utils/compose';
 import { BASEMAPS, STYLES } from '../../core/services/mars-state.service';
 
@@ -93,6 +93,9 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   /** Comparison dataset's day (right of the divider), same layout as texA/texB. */
   private compTex?: THREE.DataTexture;
   private compareSeq = 0;
+  /** The UV-colour picture of the shown day (RGBA, premultiplied; alpha 0 = not observed). */
+  private imgTex?: THREE.DataTexture;
+  private readonly imgCache = new Map<string, Promise<Uint8Array>>();
   private fade = 1;
   /** Bumped by every frame request so a slow (older) request never overwrites a newer one. */
   private requestSeq = 0;
@@ -195,6 +198,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       this.state.gapMode();
       this.state.windowDays();
       this.state.species();
+      this.state.baselineOn();
       this.state.reloadNonce();
       this.data.meta();
       if (this.data.status() === 'ready' && this.renderer) void this.showFrame(i);
@@ -236,6 +240,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       this.state.gapMode();
       this.state.windowDays();
       this.state.species();
+      this.state.baselineOn();
       this.data.meta();
       const cmp = this.data.compareMeta();
       const pin = this.state.comparePin();
@@ -284,7 +289,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     const species = this.state.species();
     const basemap = this.state.basemap();
     if (this.cloudMat) {
-      this.cloudMat.uniforms['uShowClouds'].value = layers.clouds ? 1 : 0;
+      this.cloudMat.uniforms['uShowClouds'].value = layers.clouds && species !== 'none' ? 1 : 0;
       this.cloudMat.uniforms['uSpecies'].value = ['h2o', 'co2', 'dust'].indexOf(species);
       this.cloudMat.uniforms['uPalette'].value = STYLES.indexOf(style);
     }
@@ -639,6 +644,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         uCompare: { value: 0 },
         uSplitPx: { value: 0 },
         uHasData: { value: 0 },
+        uImg: { value: null },
+        uImagery: { value: 0 },
         uNearFade: { value: 1 },
         uSunDir: { value: this.sunDir }
       },
@@ -662,6 +669,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         uniform float uCompare;
         uniform float uSplitPx;   // divider position in drawing-buffer pixels
         uniform float uHasData;
+        uniform sampler2D uImg;   // UV-colour picture (premultiplied RGBA, same layout as the data grid)
+        uniform float uImagery;
         uniform float uNearFade;
         uniform vec3 uSunDir;
         varying vec2 vUv;
@@ -746,6 +755,17 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         void main() {
           if (uHasData < 0.5 || uShowClouds < 0.5) discard;
           vec2 duv = vec2(vUv.x, 1.0 - vUv.y);
+          if (uImagery > 0.5) {
+            // False-colour picture: linear filtering blends with unobserved (zero) texels, so divide by alpha
+            vec4 ti = texture2D(uImg, duv);
+            if (ti.a < 0.03) discard;
+            vec3 rgb = pow(clamp(ti.rgb / ti.a, 0.0, 1.0), vec3(2.2));
+            float a = smoothstep(0.03, 0.9, ti.a) * 0.97 * uNearFade;
+            if (a < 0.01) discard;
+            gl_FragColor = vec4(rgb, a);
+            #include <colorspace_fragment>
+            return;
+          }
           bool right = uCompare > 0.5 && gl_FragCoord.x > uSplitPx;
           vec3 c;
           if (right) {
@@ -852,16 +872,28 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     const seq = ++this.requestSeq;
     const meta = this.data.meta();
     if (!meta) return;
-    const mode = this.state.gapMode();
+    if (meta.imagery) return this.showImagery(meta, index, seq);
+    // Baseline: the dataset's own average for this Ls window, shown as is (no gap filling)
+    const baseOn = this.state.baselineOn();
+    const mode = baseOn ? 'raw' : this.state.gapMode();
     const windowDays = this.state.windowDays();
-    const species = this.state.species();
+    // "None" hides the cloud layer; the day is still composed for the polar caps and the timeline
+    const species: Species = this.state.species() === 'none' ? 'h2o' : (this.state.species() as Species);
     const datasetChanged = this.state.shownIndex() < 0;
     let frames: Frame[];
     let clim = null;
+    let baseInfo: { lsFrom: number; lsTo: number; days: number; avgDays: number } | null = null;
     try {
-      const idx = mode === 'A' ? windowIndices(meta, index, windowDays) : [index];
-      frames =(await Promise.all(idx.map(i => this.data.frame(i)))).filter((f): f is Frame => !!f);
-      if (CLIMATOLOGY_MODES.includes(mode) && species === 'h2o' && frames.length) clim = await this.data.climatology(meta.frames[index].ls);
+      if (baseOn) {
+        const b = await this.baselineFrameOf(meta, index);
+        if (!b) throw new Error('no baseline for this day');
+        frames = [b.frame];
+        baseInfo = b.info;
+      } else {
+        const idx = mode === 'A' ? windowIndices(meta, index, windowDays) : [index];
+        frames = (await Promise.all(idx.map(i => this.data.frame(i)))).filter((f): f is Frame => !!f);
+        if (CLIMATOLOGY_MODES.includes(mode) && species === 'h2o' && frames.length) clim = await this.data.climatology(meta.frames[index].ls);
+      }
     } catch (e) {
       console.warn('Could not load frame', index, e);
       if (seq === this.requestSeq) this.ngZone.run(() => this.state.dayError.set(index));
@@ -901,11 +933,139 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     }
     if (this.cloudMat) {
       this.cloudMat.uniforms['uHasData'].value = 1;
+      this.cloudMat.uniforms['uImagery'].value = 0;
       this.cloudMat.uniforms['uFade'].value = this.fade;
     }
     if (this.marsMat) this.marsMat.uniforms['uFade'].value = this.fade;
     this.ngZone.run(() => {
+      this.state.baselineInfo.set(baseInfo);
       this.state.coverage.set(counts);
+      this.state.regionCoverage.set(regionCov);
+      this.state.dayError.set(null);
+      this.state.shownIndex.set(index);
+    });
+  }
+
+  /** A seasonal-baseline "frame": the Ls-window mean planes plus that day's polar caps. */
+  private async baselineFrameOf(
+    meta: DatasetMeta,
+    index: number
+  ): Promise<{ frame: Frame; info: { lsFrom: number; lsTo: number; days: number; avgDays: number } } | null> {
+    const [day, b] = await Promise.all([this.data.frameOf(meta, index), this.data.baseline(meta, meta.frames[index].ls)]);
+    if (!day || !b) return null;
+    let n = 0;
+    let sum = 0;
+    for (let i = 0; i < b.frame.count.length; i++) {
+      if (b.frame.count[i] !== 255) {
+        n++;
+        sum += b.frame.count[i];
+      }
+    }
+    return {
+      frame: { index, value: b.frame.value, cap: day.cap, capd: day.capd, dust: b.frame.dust, co2: b.frame.co2 },
+      info: { lsFrom: b.bin.lsFrom, lsTo: b.bin.lsTo, days: b.bin.days, avgDays: n ? sum / n : 0 }
+    };
+  }
+
+  /** Decoded, premultiplied RGBA pixels of one UV-colour picture (small cache; the browser caches the file). */
+  private loadImagery(meta: DatasetMeta, index: number): Promise<Uint8Array> {
+    const im = meta.imagery!;
+    const file = im.files[meta.frames[index].slot];
+    let p = this.imgCache.get(file);
+    if (!p) {
+      p = (async () => {
+        const r = await fetch(`${im.dir}${file}`);
+        if (!r.ok) throw new Error(`${file}: HTTP ${r.status}`);
+        const bmp = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+        const cv = document.createElement('canvas');
+        cv.width = im.width;
+        cv.height = im.height;
+        const ctx = cv.getContext('2d', { willReadFrequently: true })!;
+        ctx.drawImage(bmp, 0, 0, im.width, im.height);
+        bmp.close?.();
+        const px = new Uint8Array(ctx.getImageData(0, 0, im.width, im.height).data.buffer.slice(0));
+        // Premultiply, so linear filtering across the edge of the swath does not pull in unobserved texels' colour
+        for (let i = 0; i < px.length; i += 4) {
+          const a = px[i + 3] / 255;
+          px[i] = Math.round(px[i] * a);
+          px[i + 1] = Math.round(px[i + 1] * a);
+          px[i + 2] = Math.round(px[i + 2] * a);
+        }
+        return px;
+      })();
+      p.catch(() => this.imgCache.delete(file));
+      this.imgCache.set(file, p);
+      while (this.imgCache.size > 6) this.imgCache.delete(this.imgCache.keys().next().value!);
+    }
+    return p;
+  }
+
+  /** The UV-colour dataset: drape the day's picture over the basemap (no numeric planes, caps or gap modes). */
+  private async showImagery(meta: DatasetMeta, index: number, seq: number): Promise<void> {
+    const im = meta.imagery!;
+    let px: Uint8Array;
+    try {
+      px = await this.loadImagery(meta, index);
+    } catch (e) {
+      console.warn('Could not load image', index, e);
+      if (seq === this.requestSeq) this.ngZone.run(() => this.state.dayError.set(index));
+      return;
+    }
+    if (seq !== this.requestSeq || this.data.meta() !== meta) return;
+    if (!this.imgTex || this.imgTex.image.width !== im.width || this.imgTex.image.height !== im.height) {
+      this.imgTex?.dispose();
+      const t = new THREE.DataTexture(new Uint8Array(im.width * im.height * 4), im.width, im.height, THREE.RGBAFormat);
+      t.magFilter = THREE.LinearFilter;
+      t.minFilter = THREE.LinearMipmapLinearFilter;
+      t.generateMipmaps = true;
+      t.wrapS = THREE.RepeatWrapping;
+      t.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+      this.imgTex = t;
+      this.disposables.push(t);
+    }
+    (this.imgTex.image.data as Uint8Array).set(px);
+    this.imgTex.needsUpdate = true;
+    // No caps or crossfade: both cap buffers cleared (R = 0 fraction, G = 128 no change), then shown at once
+    for (const c of [this.capA!, this.capB!]) {
+      const d = c.image.data as Uint8Array;
+      d.fill(0);
+      for (let o = 0; o < d.length; o += 4) {
+        d[o + 1] = 128;
+        d[o + 3] = 255;
+      }
+      c.needsUpdate = true;
+    }
+    this.fade = 1;
+    if (this.cloudMat) {
+      this.cloudMat.uniforms['uImg'].value = this.imgTex;
+      this.cloudMat.uniforms['uImagery'].value = 1;
+      this.cloudMat.uniforms['uHasData'].value = 1;
+      this.cloudMat.uniforms['uFade'].value = 1;
+    }
+    if (this.marsMat) this.marsMat.uniforms['uFade'].value = 1;
+    // Observed share and per-region observed cells straight from the picture's alpha
+    const total = GRID_W * GRID_H;
+    const observed = Math.round(meta.frames[index].coverage * total);
+    const regionCov: Record<string, { observed: number; total: number }> = {};
+    for (const r of REGIONS) {
+      const [lo, hi, la0, la1] = r.box;
+      const c0 = Math.max(0, Math.floor(((lo + 180) / 360) * im.width));
+      const c1 = Math.min(im.width - 1, Math.floor(((hi + 180) / 360) * im.width));
+      const r0 = Math.max(0, Math.floor(((90 - la1) / 180) * im.height));
+      const r1 = Math.min(im.height - 1, Math.floor(((90 - la0) / 180) * im.height));
+      let obs = 0;
+      let tot = 0;
+      for (let y = r0; y <= r1; y++) {
+        for (let x = c0; x <= c1; x++) {
+          tot++;
+          if (px[(y * im.width + x) * 4 + 3] > 0) obs++;
+        }
+      }
+      regionCov[r.id] = { observed: obs, total: tot };
+    }
+    this.ngZone.run(() => {
+      this.state.baselineInfo.set(null);
+      this.state.coverage.set({ observed, estimated: 0, missing: total - observed, total });
       this.state.regionCoverage.set(regionCov);
       this.state.dayError.set(null);
       this.state.shownIndex.set(index);
@@ -918,7 +1078,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     if (!this.cloudMat) return;
     // Pinned day: the right side is another day of the same dataset (frameOf(meta, pin)), not another dataset
     const cmp = pin !== null ? this.data.meta() : other;
-    if (!cmp || (pin !== null && !cmp.frames[pin])) {
+    // The picture dataset has no numeric planes to compare
+    if (!cmp || cmp.imagery || (pin !== null && !cmp.frames[pin])) {
       this.cloudMat.uniforms['uCompare'].value = 0;
       return;
     }
@@ -933,13 +1094,16 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       this.cloudMat.uniforms['uCompare'].value = 1;
       return;
     }
-    const mode = this.state.gapMode();
+    const baseOn = this.state.baselineOn() && !!cmp.baseline;
+    const mode = baseOn ? 'raw' : this.state.gapMode();
     const windowDays = this.state.windowDays();
-    const species = this.state.species();
+    const species: Species = this.state.species() === 'none' ? 'h2o' : (this.state.species() as Species);
     try {
       const idx = mode === 'A' ? windowIndices(cmp, ci, windowDays) : [ci];
-      const frames = (await Promise.all(idx.map(i => this.data.frameOf(cmp, i)))).filter((f): f is Frame => !!f);
-      const clim = CLIMATOLOGY_MODES.includes(mode) && species === 'h2o' ? await this.data.climatology(cmp.frames[ci].ls) : null;
+      const frames = baseOn
+        ? [(await this.baselineFrameOf(cmp, ci))?.frame].filter((f): f is Frame => !!f)
+        : (await Promise.all(idx.map(i => this.data.frameOf(cmp, i)))).filter((f): f is Frame => !!f);
+      const clim = !baseOn && CLIMATOLOGY_MODES.includes(mode) && species === 'h2o' ? await this.data.climatology(cmp.frames[ci].ls) : null;
       if (seq !== this.compareSeq || !frames.length) return;
       compose({ meta: cmp, species, mode, windowDays, frames, clim }, px, new Uint8Array(px.length));
       out.needsUpdate = true;

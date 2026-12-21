@@ -170,7 +170,7 @@ export class EntryComponent {
         idx = this.data.index();
       }
       const metas = await Promise.all(
-        (idx?.datasets ?? []).map(d => fetch(`assets/data/datasets/${d.id}/meta.json`).then(r => (r.ok ? (r.json() as Promise<DatasetMeta>) : Promise.reject(r.status))))
+        (idx?.datasets ?? []).filter(d => d.kind !== 'imagery').map(d => fetch(`assets/data/datasets/${d.id}/meta.json`).then(r => (r.ok ? (r.json() as Promise<DatasetMeta>) : Promise.reject(r.status))))
       );
       this.metas.set(metas);
       this.statsStatus.set('ready');

@@ -74,6 +74,15 @@ export interface Dict {
     dimensionless: string;
     variables: { h2o: { tau: string; tauIr: string; index: string }; co2: string; dust: string };
     instruments: Record<string, string>;
+    /** "Seasonal baseline · Ls {from}–{to}° · average of {days} days of {source}" */
+    baselineLine: string;
+    /** Coverage footnote in baseline mode; {n} = mean days observed per observed cell. */
+    covBaselineNote: string;
+    imgTitle: string;
+    /** {r} {g} {b} = wavelength ranges in nm. */
+    imgBody: string;
+    imgNote: string;
+    noneHint: string;
   };
   entry: {
     lookTitle: string;
@@ -233,8 +242,16 @@ export interface Dict {
   objMission: string;
   regionOpen: string;
   species: string;
-  speciesNames: { h2o: string; co2: string; dust: string };
-  speciesHints: { h2o: string; co2: string; dust: string };
+  speciesNames: { h2o: string; co2: string; dust: string; none: string };
+  speciesHints: { h2o: string; co2: string; dust: string; none: string };
+  speciesImagery: string;
+  displayMode: string;
+  displayModeNames: { day: string; base: string };
+  displayModeHints: { day: string; base: string };
+  baselineHint: string;
+  baselineUnavailable: string;
+  gapOffBaseline: string;
+  gapOffImagery: string;
   speciesUnavailable: string;
   gaps: string;
   fullImages: string;
@@ -246,6 +263,8 @@ export interface Dict {
   marsYear: string;
   marsYearShort: string;
   solShort: string;
+  /** Loading-screen status lines while the first cloud map is fetched and drawn. */
+  splashStatus: { data: string; map: string };
   driven: string;
   seasons: { spring: string; summer: string; autumn: string; winter: string };
   northernPrefix: string;

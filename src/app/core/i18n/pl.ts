@@ -85,7 +85,13 @@ export const PL: Dict = {
       co2: 'Wskaźnik sprzyjania kondensacji CO₂ (0–1)',
       dust: 'Nieprzezroczystość kolumny pyłu (podczerwień)'
     },
-    instruments: { marci: 'MRO/MARCI', exi: 'Hope/EXI', mcs: 'MRO/MCS', iuvs: 'MAVEN/IUVS' }
+    instruments: { marci: 'MRO/MARCI', exi: 'Hope/EXI', mcs: 'MRO/MCS', iuvs: 'MAVEN/IUVS' },
+    baselineLine: 'Sezonowy poziom odniesienia · Ls {from}–{to}° · średnia z dni obserwacji: {days} · {source}',
+    covBaselineNote: 'Komórki z co najmniej jedną obserwacją w oknie Ls; średnio {n} dni na komórkę',
+    imgTitle: 'Obraz w barwach UV',
+    imgBody: 'Fałszywe barwy z trzech pasm średniego ultrafioletu (czerwony {r} nm, zielony {g} nm, niebieski {b} nm), rozciągnięte osobno dla każdej orbity. Biel lub jasny błękit: chmury lodowe i mgła. Beż: powierzchnia w kolorze pyłu. Fiolet: powietrze bogate w ozon w pobliżu zimowego bieguna.',
+    imgNote: 'To obraz poglądowy, nie pomiar. Styl inspirowany projektem Cloudspotting on Mars: Shapes (Zooniverse).',
+    noneHint: 'Warstwa wyłączona: widać tylko mapę Marsa, regiony i łaziki.'
   },
   entry: {
     lookTitle: 'Wybierz wygląd Marsa',
@@ -235,6 +241,7 @@ export const PL: Dict = {
     'exi-2025': 'Hope EXI',
     'mcs-2025': 'MRO MCS',
     'iuvs-2025': 'MAVEN IUVS',
+    'iuvs-color-2025': 'MAVEN IUVS · barwy UV',
     'marci-my36': 'MRO MARCI · MY36'
   },
   datasetDesc: {
@@ -243,6 +250,7 @@ export const PL: Dict = {
     'exi-2025': 'Kamera UV całej tarczy na orbiterze Hope (ZEA)',
     'mcs-2025': 'Sonda podczerwieni patrząca na horyzont: lód wodny, warunki CO₂, pył',
     'iuvs-2025': 'Ostatnie dwa miesiące misji MAVEN (poglądowo)',
+    'iuvs-color-2025': 'Dzienne obrazy w fałszywych barwach z trzech pasm UV (poglądowo)',
     'marci-my36': 'Dzienne skalibrowane mapy chmur, archiwum (2021–2022)'
   },
   tabs: { data: 'Dane', look: 'Wygląd', layers: 'Warstwy' },
@@ -305,12 +313,24 @@ export const PL: Dict = {
   objMission: 'Strona misji',
   regionOpen: 'kliknij, aby otworzyć mapę regionu',
   species: 'Pokaż',
-  speciesNames: { h2o: 'Lód H₂O', co2: 'Lód CO₂', dust: 'Pył' },
+  speciesNames: { h2o: 'Lód H₂O', co2: 'Lód CO₂', dust: 'Pył', none: 'Brak (sam Mars)' },
   speciesHints: {
     h2o: 'Chmury z lodu wodnego: najczęstsze chmury na Marsie, z mikronowych kryształków lodu',
     co2: 'Gdzie powietrze jest dość zimne, by zamarzał CO₂ (suchy lód), według profili temperatury MCS. Dla tego okresu nie ma publicznych pomiarów lodu CO₂, więc to warunki do powstania chmur, nie zaobserwowane chmury',
-    dust: 'Kolumna pyłu w atmosferze (MCS, podczerwień)'
+    dust: 'Kolumna pyłu w atmosferze (MCS, podczerwień)',
+    none: 'Bez warstwy danych: sama mapa Marsa z regionami i łazikami'
   },
+  speciesImagery: 'Obrazy w barwach UV to jedna warstwa',
+  displayMode: 'Mapa pokazuje',
+  displayModeNames: { day: 'Dzień', base: 'Poziom sezonowy' },
+  displayModeHints: {
+    day: 'Obserwacje wybranego dnia',
+    base: 'Średnia z własnych obserwacji tego zbioru w tym samym 5° oknie Ls'
+  },
+  baselineHint: 'Sezonowy poziom odniesienia: średnia z własnych obserwacji tego zbioru w tym samym 5° oknie długości areocentrycznej Słońca (Ls). Dla zbiorów z jednego roku to średnia z około 10 soli, a nie wieloletnia klimatologia; MARCI MY36 to tylko jego własny rok. Przesuwanie osi czasu przesuwa się po kolejnych oknach.',
+  baselineUnavailable: 'Niedostępne dla obrazów w barwach UV',
+  gapOffBaseline: 'Wypełnianie luk nie dotyczy: poziom sezonowy jest już średnią i pokazujemy go taki, jaki jest',
+  gapOffImagery: 'Wypełnianie luk nie dotyczy obrazów w barwach UV',
   speciesUnavailable: 'Ten zbiór tego nie mierzy',
   gaps: 'Luki',
   fullImages: 'Pełne obrazy zamiast pasów',
@@ -328,6 +348,7 @@ export const PL: Dict = {
   marsYear: 'Rok marsjański',
   marsYearShort: 'RM',
   solShort: 'Sol',
+  splashStatus: { data: 'Wczytywanie obserwacji sond…', map: 'Rysowanie chmur Marsa…' },
   driven: 'przejechane',
   seasons: { spring: 'wiosna', summer: 'lato', autumn: 'jesień', winter: 'zima' },
   northernPrefix: 'Północna',

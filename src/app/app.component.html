@@ -1,7 +1,7 @@
 @let t = i18n.t();
 
 <main class="viewport" [class.viewport--entry]="state.entry() !== null">
-  <app-splash (revealed)="splash.finish()"></app-splash>
+  <app-splash (revealed)="onSplashRevealed()"></app-splash>
 
   <!-- Top HUD: Left Logotype + Language, Right View Switcher -->
   <header class="header" [class.header--popup-open]="isPopupOpen()">

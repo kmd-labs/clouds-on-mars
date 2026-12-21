@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { CloudsDataService } from './clouds-data.service';
 import { ComposeCounts, GapMode } from '../utils/compose';
-import { Species } from '../models/clouds.model';
+import { LayerChoice, Species } from '../models/clouds.model';
 import { RegionId } from '../constants/regions';
 
 /** What the stage shows: the 3D globe or a flat regional map. */
@@ -34,6 +34,9 @@ function loadUiMode(): UiMode {
   }
 }
 
+/** What a day shows: that day's observations, or the dataset's own average for the day's Ls window. */
+export type DisplayMode = 'day' | 'base';
+
 /** Compare option that pins a day of the same dataset (the other options are dataset ids). */
 export const COMPARE_DATE = '__date';
 
@@ -61,7 +64,11 @@ export class MarsStateService {
   readonly gapMode = signal<GapMode>('A');
   readonly windowDays = signal<number>(WINDOWS[1]);
   readonly layers = signal<Layers>({ clouds: true, caps: true, regions: true, rovers: true, landers: true });
-  readonly species = signal<Species>('h2o');
+  readonly species = signal<LayerChoice>('h2o');
+  /** 'base' = seasonal baseline of the selected dataset (hash `m=base`). Ignored by the imagery dataset. */
+  readonly displayMode = signal<DisplayMode>('day');
+  /** The Ls window and day count of the baseline on screen (set by the globe). */
+  readonly baselineInfo = signal<{ lsFrom: number; lsTo: number; days: number; avgDays: number } | null>(null);
   readonly basemap = signal<Basemap>('red');
   readonly view = signal<View>('globe');
   /** Split-screen comparison: dataset shown right of the divider (null = off), divider position 0..1. */
@@ -106,6 +113,11 @@ export class MarsStateService {
   /** Index of the frame whose textures are on the globe (playback waits for it). */
   readonly shownIndex = signal(-1);
 
+  /** The selected dataset is the daily false-colour picture set (no numeric values). */
+  readonly isImagery = computed(() => !!this.data.meta()?.imagery);
+  /** The seasonal baseline is what the map shows now. */
+  readonly baselineOn = computed(() => this.displayMode() === 'base' && !this.isImagery() && !!this.data.meta()?.baseline);
+
   readonly frameCount = computed(() => this.data.frames().length);
   readonly frame = computed(() => this.data.frames()[this.frameIndex()] ?? null);
   /** Species the selected dataset measures (water ice always; dust and CO2 only from MCS). */
@@ -126,7 +138,11 @@ export class MarsStateService {
     this.gapNotice.set(null);
     this.datasetId.set(id);
     await this.data.select(id);
-    if (!this.availableSpecies().includes(this.species())) this.species.set('h2o');
+    const sp = this.species();
+    if (sp !== 'none' && !this.availableSpecies().includes(sp)) this.species.set('h2o');
+    // The picture dataset has no layer switch, so it must not open on "none"
+    if (this.isImagery() && sp === 'none') this.species.set('h2o');
+    this.baselineInfo.set(null);
     // Stay near the same Earth date when switching between datasets that overlap; else start at the end
     const frames = this.data.frames();
     const t = keepDate ? Date.parse(keepDate) : NaN;

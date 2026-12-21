@@ -12,6 +12,8 @@ export interface DatasetSummary {
   to: string;
   frames: number;
   group: 'recent' | 'archive';
+  /** 'imagery': daily false-colour pictures (no numeric planes), see `ImageryIndex`. */
+  kind?: 'imagery';
 }
 
 export type ValueKind = 'tau' | 'tau-ir' | 'index';
@@ -43,6 +45,36 @@ export interface DatasetMeta {
   };
   chunks: { file: string; frames: number; bytes: number }[];
   frames: FrameInfo[];
+  /** Seasonal baseline (mean of this dataset's own observations per Ls bin); absent in older builds. */
+  baseline?: BaselineMeta;
+  /** Imagery datasets: picture files instead of numeric chunks (frames[i].slot indexes `imagery.files`). */
+  imagery?: { dir: string; files: string[]; width: number; height: number; channels: Record<'r' | 'g' | 'b', [number, number]>; stretch: string };
+}
+
+/** `baseline` in meta.json: planes per bin are [value, count, dust?, co2?], each width*height bytes. */
+export interface BaselineMeta {
+  binDeg: number;
+  file: string;
+  bytes: number;
+  planes: ('value' | 'count' | 'dust' | 'co2')[];
+  bins: { lsFrom: number; lsTo: number; days: number; slot: number }[];
+}
+
+/** `src/assets/data/imagery/iuvs-color/index.json`. */
+export interface ImageryIndex {
+  id: string;
+  title: string;
+  source: string;
+  generated: string;
+  width: number;
+  height: number;
+  lonWest: number;
+  latNorth: number;
+  rowOrder: 'north-first';
+  format: string;
+  channels: Record<'r' | 'g' | 'b', [number, number]>;
+  stretch: string;
+  frames: { date: string; ls: number; my: number; file: string; orbits: number; coverage: number }[];
 }
 
 export interface FrameInfo {
@@ -79,6 +111,16 @@ export interface Frame {
 
 /** What the cloud layer shows: water-ice clouds, CO2 cloud-forming conditions, or dust. */
 export type Species = 'h2o' | 'co2' | 'dust';
+/** The "Show" choice: a species, or 'none' for the bare Mars basemap. */
+export type LayerChoice = Species | 'none';
+
+/** One decoded seasonal-baseline bin (planes as in the day frames; `count` = days that observed each cell). */
+export interface BaselineFrame {
+  value: Uint8Array;
+  count: Uint8Array;
+  dust: Uint8Array | null;
+  co2: Uint8Array | null;
+}
 
 /** `src/assets/data/climatology/index.json`: MY34-36 MARCI mean τ and cap frequency per 5° Ls. */
 export interface ClimatologyIndex {

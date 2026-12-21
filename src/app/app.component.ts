@@ -1,4 +1,4 @@
-import { Component, HostListener, afterNextRender, computed, inject } from '@angular/core';
+import { Component, HostListener, afterNextRender, computed, effect, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { LucideAngularModule, Settings, Satellite, Archive, Globe, Mountain, BookOpenText } from 'lucide-angular';
 import {
@@ -31,6 +31,9 @@ import { UrlStateService } from './core/services/url-state.service';
 import { CloudsDataService } from './core/services/clouds-data.service';
 import { RoversService } from './core/services/rovers.service';
 import { MarsStateService } from './core/services/mars-state.service';
+
+/** Longest the loading screen waits for the first cloud map (slow connections still get in). */
+const SPLASH_MAX_MS = 15000;
 
 @Component({
   selector: 'app-root',
@@ -75,6 +78,27 @@ export class AppComponent {
       description: 'Daily global water-ice cloud maps of Mars on an interactive globe'
     });
     void this.start();
+    // Keep the loading screen up until the first cloud map is on the globe (not an empty planet),
+    // with a status line; never longer than SPLASH_MAX_MS, and an error also lets it go.
+    effect(() => {
+      const t = this.i18n.t();
+      const shown = this.state.shownIndex() >= 0;
+      const failed = this.clouds.status() === 'error';
+      queueMicrotask(() => {
+        if (shown || failed) {
+          this.mapReady = true;
+          this.splash.setProgress(100);
+          this.tryFinishSplash();
+        } else {
+          const ready = this.clouds.status() === 'ready';
+          this.splash.setProgress(ready ? 70 : 30, ready ? t.splashStatus.map : t.splashStatus.data);
+        }
+      });
+    });
+    setTimeout(() => {
+      this.mapReady = true;
+      this.tryFinishSplash();
+    }, SPLASH_MAX_MS);
     void this.rovers.load();
     // The globe frames itself above the dock: report the dock height whenever it changes
     afterNextRender(() => {
@@ -92,6 +116,21 @@ export class AppComponent {
   }
 
   private readonly url = inject(UrlStateService);
+
+  private logoRevealed = false;
+  private mapReady = false;
+
+  /** The splash logo has played once; close it as soon as the first map is drawn too. */
+  onSplashRevealed(): void {
+    this.logoRevealed = true;
+    this.tryFinishSplash();
+  }
+
+  private tryFinishSplash(): void {
+    if (!this.logoRevealed || !this.mapReady) return;
+    // One more frame so the freshly uploaded cloud texture is on screen under the fade
+    requestAnimationFrame(() => this.splash.finish());
+  }
 
   private async start(): Promise<void> {
     const fresh = !location.hash;
