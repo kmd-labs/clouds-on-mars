@@ -212,8 +212,8 @@ export interface Dict {
   datasetGroups: { recent: string; archive: string };
   style: string;
   basemap: string;
-  basemapNames: { red: string; grey: string; contrast: string; topo: string };
-  basemapHints: { red: string; grey: string; contrast: string; topo: string };
+  basemapNames: { red: string; grey: string; contrast: string; topo: string; none: string };
+  basemapHints: { red: string; grey: string; contrast: string; topo: string; none: string };
   styleNames: { natural: string; ice: string; viridis: string; cividis: string; bands: string };
   styleHints: { natural: string; ice: string; viridis: string; cividis: string; bands: string };
   play: string;

@@ -272,12 +272,13 @@ export const PL: Dict = {
   datasetGroups: { recent: 'Najnowsze', archive: 'Archiwum' },
   style: 'Kolory',
   basemap: 'Planeta',
-  basemapNames: { red: 'Czerwona', grey: 'Szara', contrast: 'Kontrast', topo: 'Topografia' },
+  basemapNames: { red: 'Czerwona', grey: 'Szara', contrast: 'Kontrast', topo: 'Topografia', none: 'Brak' },
   basemapHints: {
     red: 'Czerwona rzeźba terenu Marsa',
     grey: 'Neutralna szara rzeźba: kolor pochodzi tylko z danych',
     contrast: 'Ciemna, mocno cieniowana rzeźba, na której chmury wyraźnie odstają',
-    topo: 'Wysokości (MOLA): łupkowe niziny, piaskowe wyżyny, jasne szczyty wulkanów — widać, czemu chmury tworzą się nad Tharsis i zalegają w Hellas'
+    topo: 'Wysokości (MOLA): łupkowe niziny, piaskowe wyżyny, jasne szczyty wulkanów — widać, czemu chmury tworzą się nad Tharsis i zalegają w Hellas',
+    none: 'Gładka neutralna kula bez tekstury powierzchni: widać tylko warstwy danych'
   },
   styleNames: { natural: 'Naturalna', ice: 'Lód', viridis: 'Viridis', cividis: 'Cividis', bands: 'Pasma' },
   styleHints: {

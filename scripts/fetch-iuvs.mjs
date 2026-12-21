@@ -22,6 +22,17 @@
  * their observed neighbours (fillSeams). Measured over |lat| < 50, Nov 7 - Dec 5: edge cells were 1.086 vs 1.059
  * inside; now 1.058 vs 1.053, for 12% fewer cells.
  *
+ * Slit destripe (on by default, `--destripe off` reproduces the earlier planes; `--destripe swath` fits each swath on
+ * its own): the 50 slit pixels do not respond equally (a flat-field residual that drifts smoothly along the slit),
+ * which is constant through the integrations and so paints faint stripes along every scan swath. Per orbit, the
+ * median of rad/model at each slit pixel over the cloud-rejected |lat| < 50 reference (>= 30 pixels, 3-tap smoothed,
+ * normalised to mean 1) is divided out of the radiances and the model refitted; two rounds. Measured over 125 orbits
+ * (Oct 1 - Dec 5): the profile spans 10.0% peak-to-peak on average (up to ~14%, e.g. -9% to +4% on 2025-10-11), and
+ * 1.3% after. A median over every integration of an orbit cannot be moved by a cloud. Per-swath profiles are 6-28%
+ * and differ from each other mostly by terrain and noise (few pixels), so the per-orbit gain is used. Gridded
+ * index, |lat| < 45, rms of the index minus its 31x31-cell box mean: 0.0966 -> 0.0896 (stripe signal ~0.03 rms).
+ * `--diag on` prints the profiles; `--force on` rebuilds days that already have planes (from the cached swaths).
+ *
  * Volume: ~300 MB of science swaths per day, so by default only ORBITS_PER_DAY orbits are used, spread over
  * the day (different sub-spacecraft longitudes). Writes day planes to scripts/.cache/planes/iuvs/ (field `uv`).
  * Usage: node scripts/fetch-iuvs.mjs --from 2025-11-01 --to 2025-12-05 [--orbits 2]
@@ -51,6 +62,9 @@ const ERODE_CELLS = 1; // cells peeled off the outer boundary of each orbit's co
 const GEO_BIN = 5; // deg bins of the SZA x EMA residual correction
 const GEO_MIN = 40; // reference pixels needed for a bin's median
 const MAX_FOOTPRINT_CELLS = 64;
+const DESTRIPE = arg('destripe', 'orbit'); // orbit | swath | off
+const DIAG = arg('diag', 'off') === 'on';
+const FORCE = arg('force', 'off') === 'on'; // rebuild days that already have planes (from the cached swaths)
 const SPEC = 20;
 const SLIT = 50;
 const stats = { removed: 0 };
@@ -69,7 +83,7 @@ async function listMonth(ym) {
 
 
 /** All valid pixels of one swath: { lat, lon, mus, mue, rad, corners } with lat/lon of the 4 corners. */
-function readSwath(buf) {
+function readSwath(buf, swId = 0) {
   const hd = readFits(buf);
   const prim = hd[0];
   const [ns, nj, ni] = prim.dims;
@@ -104,7 +118,7 @@ function readSwath(buf) {
       if (!(rad > 0)) continue;
       const corners = [];
       for (let c = 0; c < 4; c++) corners.push([lat.get(i, c + 5 * j), lon.get(i, c + 5 * j)]);
-      pixels.push({ lat: cLat, lon: cLon, mus: Math.cos((z * Math.PI) / 180), mue: Math.cos((e * Math.PI) / 180), rad, corners });
+      pixels.push({ j, sw: swId, lat: cLat, lon: cLon, mus: Math.cos((z * Math.PI) / 180), mue: Math.cos((e * Math.PI) / 180), rad, corners });
     }
   }
   return { pixels, ls: obs.column('SOLAR_LONGITUDE').get(0) };
@@ -294,10 +308,13 @@ function fillSeams(uv) {
   }
 }
 
-/** Normalise an orbit's pixels by a fitted surface model, accumulate into the day's sum/wsum. */
-function accumulateOrbit(pixels, daySum, dayWsum) {
+const FLAT_MIN = 30; // reference pixels needed at a slit position to estimate its gain
+const median = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
+
+/** Surface model of an orbit with two passes rejecting bright (cloudy) pixels; returns { model, ref } or null. */
+function fitOrbit(pixels) {
   let ref = pixels.filter(p => Math.abs(p.lat) < 50);
-  if (ref.length < 500) return 0;
+  if (ref.length < 500) return null;
   let model = fitMinnaert(ref);
   // Refit without bright outliers (clouds, frost) so the model describes the bare surface
   for (let pass = 0; pass < 2 && model; pass++) {
@@ -306,7 +323,77 @@ function accumulateOrbit(pixels, daySum, dayWsum) {
     if (ref.length < 300) break;
     model = fitMinnaert(ref);
   }
-  if (!model) return 0;
+  return model ? { model, ref } : null;
+}
+
+/** Per-slit-pixel gain (median of rad/model over the cloud-rejected reference, lightly smoothed, mean 1), Float64Array[SLIT]. */
+function slitGain(ref, model) {
+  const cols = Array.from({ length: SLIT }, () => []);
+  for (const p of ref) cols[p.j].push(p.rad / model(p));
+  const g = cols.map(c => (c.length >= FLAT_MIN ? median(c) : NaN));
+  const known = g.map((v, j) => [v, j]).filter(([v]) => Number.isFinite(v));
+  if (known.length < 10) return null;
+  // positions without enough data take the nearest known gain
+  const full = g.map((v, j) => (Number.isFinite(v) ? v : known.reduce((best, k) => (Math.abs(k[1] - j) < Math.abs(best[1] - j) ? k : best))[0]));
+  const sm = full.map((_, j) => (full[Math.max(0, j - 1)] + 2 * full[j] + full[Math.min(SLIT - 1, j + 1)]) / 4);
+  const m = sm.reduce((x, y) => x + y, 0) / SLIT;
+  return Float64Array.from(sm, v => v / m);
+}
+
+const pp = g => (Math.max(...g) - Math.min(...g)) * 100; // peak-to-peak, %
+const diag = { n: 0, before: 0, after: 0 };
+const groupKey = p => (DESTRIPE === 'swath' ? p.sw : 'o');
+
+/**
+ * Destripe (`--destripe orbit|swath|off`, default orbit): fit, estimate the per-slit-pixel gain of each group
+ * (whole orbit, or each swath), divide it out of the radiances (rad0 -> rad) and refit; two rounds.
+ */
+function destripe(pixels) {
+  for (const p of pixels) p.rad = p.rad0 ?? (p.rad0 = p.rad);
+  if (DESTRIPE === 'off') return;
+  const gain = new Map();
+  for (let round = 0; round < 2; round++) {
+    const fit = fitOrbit(pixels);
+    if (!fit) return;
+    const byG = new Map();
+    for (const p of fit.ref) {
+      const k = groupKey(p);
+      if (!byG.has(k)) byG.set(k, []);
+      byG.get(k).push(p);
+    }
+    for (const [k, ref] of byG) {
+      const g = slitGain(ref, fit.model);
+      if (!g) continue;
+      const old = gain.get(k) ?? new Float64Array(SLIT).fill(1);
+      gain.set(k, Float64Array.from(old, (v, j) => v * g[j]));
+      if (!round && DIAG && k === 'o') { diag.n++; diag.before += pp(g); }
+    }
+    for (const p of pixels) {
+      const g = gain.get(groupKey(p));
+      if (g) p.rad = p.rad0 / g[p.j];
+    }
+  }
+}
+
+/** Normalise an orbit's pixels by a fitted surface model, accumulate into the day's sum/wsum. */
+function accumulateOrbit(pixels, daySum, dayWsum) {
+  destripe(pixels);
+  const fit = fitOrbit(pixels);
+  if (!fit) return 0;
+  const { model, ref } = fit;
+  if (DIAG) {
+    const g = slitGain(ref, model);
+    if (g) {
+      if (DESTRIPE === 'off') { diag.n++; diag.before += pp(g); } else diag.after += pp(g);
+      const per = [...new Set(ref.map(p => p.sw))].map(s => { const h = slitGain(ref.filter(p => p.sw === s), model); return h ? pp(h).toFixed(1) : '-'; });
+      if (process.env.PROFILE) {
+        const f = x => [...x].filter((_, j) => j % 4 === 0).map(v => ((v - 1) * 100).toFixed(0).padStart(3)).join('');
+        console.log('      orbit  ' + f(g));
+        for (const sw of [...new Set(ref.map(q => q.sw))].slice(0, 4)) { const h = slitGain(ref.filter(q => q.sw === sw), model); if (h) console.log('      swath  ' + f(h)); }
+      }
+      console.log(`    orbit residual profile p2p ${pp(g).toFixed(1)}%; per swath ${per.join(' ')}`);
+    }
+  }
   // Off: 5-degree geometry bins leave concentric rings in these coarse scans (kept for experiments, `--geo on`)
   const geo = EDGE_CLEAN && arg('geo', 'off') === 'on' ? geometryCorrection(ref, model) : () => 1;
   const sum = new Float64Array(N);
@@ -347,7 +434,7 @@ for (const d of days) {
   for (let k = 0; k < Math.min(ORBITS_PER_DAY, orbits.length); k++) pick.push(orbits[Math.floor(((k + 0.5) * orbits.length) / ORBITS_PER_DAY)]);
   plan.set(d, all.filter(f => pick.includes(f.orbit) && f.time.startsWith(ymd)));
 }
-const todo = [...plan.entries()].filter(([d]) => !hasDayPlanes('iuvs', d));
+const todo = [...plan.entries()].filter(([d]) => FORCE || !hasDayPlanes('iuvs', d));
 const files = todo.flatMap(([, fs_]) => fs_);
 console.log(`  ${todo.length} days to build, ${files.length} swaths, ~${(files.reduce((a, f) => a + f.bytes, 0) / 1e9).toFixed(1)} GB`);
 
@@ -371,7 +458,7 @@ for (const [date, list] of todo) {
     const file = path.join(CACHE, 'iuvs', f.name);
     if (!fs.existsSync(file)) continue;
     try {
-      const sw = readSwath(fs.readFileSync(file));
+      const sw = readSwath(fs.readFileSync(file), f.name);
       if (!byOrbit.has(f.orbit)) byOrbit.set(f.orbit, []);
       byOrbit.get(f.orbit).push(...sw.pixels);
       if (Number.isFinite(sw.ls)) ls.push(sw.ls);
@@ -391,4 +478,5 @@ for (const [date, list] of todo) {
   writeDayPlanes('iuvs', date, { ls: ls.reduce((a, b) => a + b, 0) / ls.length, my: marsYear(date), orbits: byOrbit.size, pixels: used, units: { uv: 'relative_uv_brightness' } }, { uv });
   console.log(`  ${date}: ${byOrbit.size} orbits, ${used} pixels`);
 }
+if (diag.n) console.log(`  slit-gain profile peak-to-peak, mean over ${diag.n} orbits: ${(diag.before / diag.n).toFixed(2)}% before destripe${DESTRIPE === 'off' ? '' : `, ${(diag.after / diag.n).toFixed(2)}% after`}`);
 console.log(`IUVS done${EDGE_CLEAN ? ` (edge clean removed ${stats.removed} cell-orbits)` : ''}`);

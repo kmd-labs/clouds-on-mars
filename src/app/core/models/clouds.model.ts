@@ -14,6 +14,19 @@ export interface DatasetSummary {
   group: 'recent' | 'archive';
   /** 'imagery': daily false-colour pictures (no numeric planes), see `ImageryIndex`. */
   kind?: 'imagery';
+  /** Landing-page figures precomputed at build time (absent for the picture dataset). */
+  stats?: DatasetStats;
+}
+
+/** Per-dataset totals shown on the landing page. */
+export interface DatasetStats {
+  days: number;
+  missingDays: number;
+  meanCoverage: number;
+  validCells: number;
+  missingCells: number;
+  images: number;
+  profiles: number;
 }
 
 export type ValueKind = 'tau' | 'tau-ir' | 'index';
@@ -51,13 +64,13 @@ export interface DatasetMeta {
   imagery?: { dir: string; files: string[]; width: number; height: number; channels: Record<'r' | 'g' | 'b', [number, number]>; stretch: string };
 }
 
-/** `baseline` in meta.json: planes per bin are [value, count, dust?, co2?], each width*height bytes. */
+/** `baseline` in meta.json: one file per Ls bin, planes [value, count, dust?, co2?], each width*height bytes. */
 export interface BaselineMeta {
   binDeg: number;
-  file: string;
+  /** Total bytes over all bin files. */
   bytes: number;
   planes: ('value' | 'count' | 'dust' | 'co2')[];
-  bins: { lsFrom: number; lsTo: number; days: number; slot: number }[];
+  bins: { lsFrom: number; lsTo: number; days: number; file: string; bytes: number }[];
 }
 
 /** `src/assets/data/imagery/iuvs-color/index.json`. */

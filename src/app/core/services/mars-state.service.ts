@@ -12,8 +12,8 @@ export type CloudStyle = 'natural' | 'ice' | 'viridis' | 'cividis' | 'bands';
 export const STYLES: CloudStyle[] = ['natural', 'ice', 'viridis', 'cividis', 'bands'];
 
 /** Basemap looks for the planet itself. */
-export type Basemap = 'red' | 'grey' | 'contrast' | 'topo';
-export const BASEMAPS: Basemap[] = ['red', 'grey', 'contrast', 'topo'];
+export type Basemap = 'red' | 'grey' | 'contrast' | 'topo' | 'none';
+export const BASEMAPS: Basemap[] = ['red', 'grey', 'contrast', 'topo', 'none'];
 
 export interface Layers {
   clouds: boolean;

@@ -272,12 +272,13 @@ export const EN: Dict = {
   datasetGroups: { recent: 'Recent', archive: 'Archive' },
   style: 'Colours',
   basemap: 'Planet',
-  basemapNames: { red: 'Red', grey: 'Grey', contrast: 'Contrast', topo: 'Topography' },
+  basemapNames: { red: 'Red', grey: 'Grey', contrast: 'Contrast', topo: 'Topography', none: 'Nothing' },
   basemapHints: {
     red: 'Mars-red relief',
     grey: 'Neutral grey relief: colour comes only from the data',
     contrast: 'Dark, strongly shaded relief so clouds stand out',
-    topo: 'Elevation (MOLA): slate lowlands, sandy highlands, pale volcano summits — shows why clouds form over Tharsis and pool in Hellas'
+    topo: 'Elevation (MOLA): slate lowlands, sandy highlands, pale volcano summits — shows why clouds form over Tharsis and pool in Hellas',
+    none: 'A plain neutral sphere, no surface texture: only the data layers show'
   },
   styleNames: { natural: 'Natural', ice: 'Ice', viridis: 'Viridis', cividis: 'Cividis', bands: 'Bands' },
   styleHints: {

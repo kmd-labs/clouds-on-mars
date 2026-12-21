@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-21T20:08:48.503Z",
+ "generated": "2026-12-21T20:45:23.996Z",
  "default": "marci-my36",
  "datasets": [
   {
@@ -8,7 +8,16 @@
    "from": "2025-11-01",
    "to": "2025-12-25",
    "frames": 50,
-   "group": "recent"
+   "group": "recent",
+   "stats": {
+    "days": 50,
+    "missingDays": 5,
+    "meanCoverage": 0.37774,
+    "validCells": 4895511,
+    "missingCells": 8064489,
+    "images": 0,
+    "profiles": 0
+   }
   },
   {
    "id": "mix-uv-2025",
@@ -16,7 +25,16 @@
    "from": "2025-10-01",
    "to": "2025-12-25",
    "frames": 80,
-   "group": "recent"
+   "group": "recent",
+   "stats": {
+    "days": 80,
+    "missingDays": 6,
+    "meanCoverage": 0.3384999999999999,
+    "validCells": 7019136,
+    "missingCells": 13716864,
+    "images": 0,
+    "profiles": 0
+   }
   },
   {
    "id": "exi-2025",
@@ -24,7 +42,16 @@
    "from": "2025-11-06",
    "to": "2025-12-25",
    "frames": 44,
-   "group": "recent"
+   "group": "recent",
+   "stats": {
+    "days": 44,
+    "missingDays": 6,
+    "meanCoverage": 0.3372954545454546,
+    "validCells": 3846786,
+    "missingCells": 7558014,
+    "images": 620,
+    "profiles": 0
+   }
   },
   {
    "id": "mcs-2025",
@@ -32,7 +59,16 @@
    "from": "2025-11-01",
    "to": "2025-12-18",
    "frames": 47,
-   "group": "recent"
+   "group": "recent",
+   "stats": {
+    "days": 47,
+    "missingDays": 1,
+    "meanCoverage": 0.13506382978723405,
+    "validCells": 1645403,
+    "missingCells": 10536997,
+    "images": 0,
+    "profiles": 115026
+   }
   },
   {
    "id": "iuvs-2025",
@@ -40,7 +76,16 @@
    "from": "2025-10-01",
    "to": "2025-12-05",
    "frames": 64,
-   "group": "recent"
+   "group": "recent",
+   "stats": {
+    "days": 64,
+    "missingDays": 2,
+    "meanCoverage": 0.251578125,
+    "validCells": 4173377,
+    "missingCells": 12415423,
+    "images": 126,
+    "profiles": 0
+   }
   },
   {
    "id": "marci-my36",
@@ -48,7 +93,16 @@
    "from": "2021-02-08T00:30:52.406Z",
    "to": "2022-12-26T00:38:11.248Z",
    "frames": 617,
-   "group": "archive"
+   "group": "archive",
+   "stats": {
+    "days": 617,
+    "missingDays": 70,
+    "meanCoverage": 0.4642301458670989,
+    "validCells": 74242659,
+    "missingCells": 85683741,
+    "images": 0,
+    "profiles": 0
+   }
   }
  ]
 }

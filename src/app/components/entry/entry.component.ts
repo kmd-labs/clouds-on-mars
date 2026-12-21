@@ -7,7 +7,7 @@ import { marsClock } from '../../core/utils/mars-clock';
 import { northernSeason } from '../../core/utils/mars-season';
 import { DEFAULT_START, MarsStateService } from '../../core/services/mars-state.service';
 import { CloudsDataService } from '../../core/services/clouds-data.service';
-import { DatasetMeta } from '../../core/models/clouds.model';
+import { DatasetStats as DatasetStatsBase } from '../../core/models/clouds.model';
 import { DATASET_INFO, GAP_MODES, HERO, INSTRUMENTS, LAYERS, METHOD_STEPS, MISSIONS, QUALITY, REFERENCES } from '../../core/constants/science';
 
 export type Look = 'light' | 'dark';
@@ -20,17 +20,10 @@ const EXPLORE_MS = 700;
 /** Width (px) of the hero text column, so the live globe sits beside it. */
 const HERO_W = 600;
 
-interface DatasetStats {
+interface DatasetStatsRow extends DatasetStatsBase {
   id: string;
-  days: number;
   from: string;
   to: string;
-  missingDays: number;
-  meanCoverage: number;
-  validCells: number;
-  missingCells: number;
-  images: number;
-  profiles: number;
 }
 
 /**
@@ -95,33 +88,13 @@ export class EntryComponent {
     ];
   });
 
-  // ---- statistics computed from the shipped data files
-  private readonly metas = signal<DatasetMeta[]>([]);
+  // ---- statistics: precomputed from the shipped data by scripts/build-datasets.mjs into datasets/index.json
   readonly statsStatus = signal<'loading' | 'ready' | 'error'>('loading');
 
-  readonly datasetStats = computed<DatasetStats[]>(() =>
-    this.metas().map(m => {
-      const f = m.frames;
-      let missingDays = 0;
-      for (let i = 1; i < f.length; i++) {
-        const d = (Date.parse(f[i].date.slice(0, 10)) - Date.parse(f[i - 1].date.slice(0, 10))) / 86400000;
-        if (d > 1) missingDays += d - 1;
-      }
-      const cells = m.grid.width * m.grid.height;
-      const valid = f.reduce((a, x) => a + Math.round(x.coverage * cells), 0);
-      return {
-        id: m.id,
-        days: f.length,
-        from: f[0].date.slice(0, 10),
-        to: f[f.length - 1].date.slice(0, 10),
-        missingDays,
-        meanCoverage: f.reduce((a, x) => a + x.coverage, 0) / f.length,
-        validCells: valid,
-        missingCells: f.length * cells - valid,
-        images: f.reduce((a, x) => a + (x.images ?? 0), 0),
-        profiles: f.reduce((a, x) => a + (x.profiles ?? 0), 0)
-      };
-    })
+  readonly datasetStats = computed<DatasetStatsRow[]>(() =>
+    (this.data.index()?.datasets ?? [])
+      .filter(d => d.stats)
+      .map(d => ({ id: d.id, from: d.from.slice(0, 10), to: d.to.slice(0, 10), ...d.stats! }))
   );
 
   /** Totals over the single-instrument datasets (merged ones would count the same observations twice). */
@@ -146,7 +119,7 @@ export class EntryComponent {
     };
   });
 
-  statsFor(id: string): DatasetStats | undefined {
+  statsFor(id: string): DatasetStatsRow | undefined {
     return this.datasetStats().find(s => s.id === id);
   }
 
@@ -169,10 +142,6 @@ export class EntryComponent {
         await this.data.init();
         idx = this.data.index();
       }
-      const metas = await Promise.all(
-        (idx?.datasets ?? []).filter(d => d.kind !== 'imagery').map(d => fetch(`assets/data/datasets/${d.id}/meta.json`).then(r => (r.ok ? (r.json() as Promise<DatasetMeta>) : Promise.reject(r.status))))
-      );
-      this.metas.set(metas);
       this.statsStatus.set('ready');
     } catch {
       this.statsStatus.set('error');

@@ -24,7 +24,8 @@ export const W = 720;
 export const H = 360;
 export const STEP = 0.5;
 export const N = W * H;
-export const CHUNK = 32;
+/** Frames per chunk file. Small chunks keep the first frame and each playback step cheap (~0.6-1 MB). */
+export const CHUNK = 8;
 
 /** Grid cell of a lat/lon (lon in -180..180 or 0..360), or -1 outside. */
 export function cellOf(lat, lon) {
@@ -193,7 +194,7 @@ export const BASELINE_BIN = 5; // deg Ls
 /**
  * Seasonal baseline: per Ls bin, the mean of the dataset's OWN observed values over every day whose Ls falls
  * in the bin (a single-year dataset gives a ~10-sol average, not a multi-year climatology), plus how many days
- * observed each cell. One file `baseline.bin.gz`, per bin the planes [value, count, <dust>, <co2>] of W*H bytes,
+ * observed each cell. One file `baseline-NN.bin.gz` per bin (NN = bin number), holding the planes [value, count, <dust>, <co2>] of W*H bytes,
  * encoded like the frames (count = days observed, capped at 254; 255 = none).
  */
 function writeBaseline(out, spec, days, extras, binDeg = spec.baselineBinDeg ?? BASELINE_BIN) {
@@ -206,11 +207,12 @@ function writeBaseline(out, spec, days, extras, binDeg = spec.baselineBinDeg ?? 
     byBin.get(b).push(d);
   }
   const order = [...byBin.keys()].sort((a, b) => a - b);
-  const bin = Buffer.alloc(order.length * N * planes.length);
   const bins = [];
-  order.forEach((b, slot) => {
+  let total = 0;
+  order.forEach(b => {
     const ds = byBin.get(b);
-    const base = slot * N * planes.length;
+    const bin = Buffer.alloc(N * planes.length);
+    const base = 0;
     fields.forEach(k => {
       const sum = new Float64Array(N);
       const cnt = new Uint16Array(N);
@@ -229,12 +231,14 @@ function writeBaseline(out, spec, days, extras, binDeg = spec.baselineBinDeg ?? 
         bin.set(c, base + N);
       }
     });
-    bins.push({ lsFrom: b * binDeg, lsTo: (b + 1) * binDeg, days: ds.length, slot });
+    const gz = zlib.gzipSync(bin, { level: 9 });
+    const file = `baseline-${String(b).padStart(2, '0')}.bin.gz`;
+    fs.writeFileSync(path.join(out, file), gz);
+    total += gz.length;
+    bins.push({ lsFrom: b * binDeg, lsTo: (b + 1) * binDeg, days: ds.length, file, bytes: gz.length });
   });
-  const gz = zlib.gzipSync(bin, { level: 9 });
-  fs.writeFileSync(path.join(out, 'baseline.bin.gz'), gz);
-  console.log(`  baseline ${spec.id}: ${bins.length} bins of ${binDeg} deg, ${(gz.length / 1e6).toFixed(2)} MB`);
-  return { binDeg, file: 'baseline.bin.gz', bytes: gz.length, planes, bins };
+  console.log(`  baseline ${spec.id}: ${bins.length} bins of ${binDeg} deg, ${(total / 1e6).toFixed(2)} MB`);
+  return { binDeg, bytes: total, planes, bins };
 }
 
 /**

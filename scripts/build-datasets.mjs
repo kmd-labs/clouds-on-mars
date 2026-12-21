@@ -56,6 +56,27 @@ function load(source) {
   });
 }
 
+/** Landing-page figures per dataset (so the app need not fetch every meta.json just for statistics). */
+function datasetStats(meta) {
+  const f = meta.frames;
+  let missingDays = 0;
+  for (let i = 1; i < f.length; i++) {
+    const d = (Date.parse(f[i].date.slice(0, 10)) - Date.parse(f[i - 1].date.slice(0, 10))) / 86400000;
+    if (d > 1) missingDays += d - 1;
+  }
+  const cells = meta.grid.width * meta.grid.height;
+  const valid = f.reduce((a, x) => a + Math.round(x.coverage * cells), 0);
+  return {
+    days: f.length,
+    missingDays,
+    meanCoverage: f.reduce((a, x) => a + x.coverage, 0) / f.length,
+    validCells: valid,
+    missingCells: f.length * cells - valid,
+    images: f.reduce((a, x) => a + (x.images ?? 0), 0),
+    profiles: f.reduce((a, x) => a + (x.profiles ?? 0), 0)
+  };
+}
+
 function finish(spec, days, observedCap = () => null) {
   if (!days.length) return console.warn(`${spec.id}: no days, skipped`);
   const caps = compositeCaps(days, observedCap);
@@ -67,7 +88,8 @@ function finish(spec, days, observedCap = () => null) {
     from: days[0].date,
     to: days[days.length - 1].date,
     frames: meta.frames.length,
-    group: spec.group
+    group: spec.group,
+    stats: datasetStats(meta)
   });
 }
 

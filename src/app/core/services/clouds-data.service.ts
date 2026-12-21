@@ -3,8 +3,10 @@ import { BaselineFrame, ClimatologyBin, ClimatologyIndex, DatasetMeta, DatasetsI
 
 const DATA_DIR = 'assets/data/';
 const IMAGERY_DIR = `${DATA_DIR}imagery/iuvs-color/`;
-/** Decoded chunks kept in memory (32 frames x 2-3 planes x 259 kB each). */
-const MAX_CHUNKS = 8;
+/** Decoded chunks kept in memory (8 frames x 3-5 planes x 259 kB each; 24 chunks = 192 frames, below the old 256). */
+const MAX_CHUNKS = 24;
+/** Decoded seasonal-baseline bins kept in memory (2-4 planes x 259 kB each). */
+const MAX_BASELINES = 6;
 
 /** gunzip unless the server already inflated it (GitHub Pages serves .gz as-is; dev servers may not). */
 async function fetchBytes(url: string): Promise<Uint8Array> {
@@ -17,8 +19,8 @@ async function fetchBytes(url: string): Promise<Uint8Array> {
 }
 
 /**
- * Loads the dataset list, the selected dataset's frames (gzipped chunks on demand, small LRU,
- * next-chunk prefetch) and climatology bins for gap modes D and E.
+ * Loads the dataset list, the selected dataset's frames (small gzipped chunks on demand, LRU,
+ * prefetch once a frame is shown) and climatology bins for gap modes D and E.
  */
 @Injectable({ providedIn: 'root' })
 export class CloudsDataService {
@@ -32,23 +34,50 @@ export class CloudsDataService {
 
   /** Daily false-colour imagery index (null when the files are not shipped; the dataset is then not listed). */
   readonly imageryIndex = signal<ImageryIndex | null>(null);
-  private readonly baselines = new Map<string, Promise<{ bytes: Uint8Array }>>();
+  private readonly baselines = new Map<string, Promise<Uint8Array>>();
+  private baselineLru: string[] = [];
+  /** Each JSON file is requested once; later callers share the promise. */
+  private readonly json = new Map<string, Promise<unknown>>();
+  private initP: Promise<void> | null = null;
 
   private chunks = new Map<string, Promise<Uint8Array>>();
   private lru: string[] = [];
   private readonly clim = new Map<number, Promise<ClimatologyBin | null>>();
 
-  async init(): Promise<void> {
+  /** Fetch a JSON file once (null on any failure when `optional`); a failed required file is retried next time. */
+  private getJson<T>(url: string, optional = false): Promise<T | null> {
+    let p = this.json.get(url) as Promise<T | null> | undefined;
+    if (!p) {
+      p = fetch(url).then(r => {
+        if (r.ok) return r.json() as Promise<T>;
+        if (optional) return null;
+        throw new Error(`${url}: HTTP ${r.status}`);
+      });
+      if (optional) p = p.catch(() => null);
+      else p.catch(() => this.json.delete(url));
+      this.json.set(url, p);
+    }
+    return p;
+  }
+
+  private getMeta(id: string): Promise<DatasetMeta> {
+    return this.getJson<DatasetMeta>(`${DATA_DIR}datasets/${id}/meta.json`) as Promise<DatasetMeta>;
+  }
+
+  /** Loads the dataset list once, however many components ask. */
+  init(): Promise<void> {
+    return (this.initP ??= this.load());
+  }
+
+  private async load(): Promise<void> {
     try {
-      const [idx, clim] = await Promise.all([
-        fetch(`${DATA_DIR}datasets/index.json`).then(r => r.json() as Promise<DatasetsIndex>),
-        fetch(`${DATA_DIR}climatology/index.json`)
-          .then(r => (r.ok ? (r.json() as Promise<ClimatologyIndex>) : null))
-          .catch(() => null)
+      const [idx0, clim, img] = await Promise.all([
+        this.getJson<DatasetsIndex>(`${DATA_DIR}datasets/index.json`),
+        this.getJson<ClimatologyIndex>(`${DATA_DIR}climatology/index.json`, true),
+        this.getJson<ImageryIndex>(`${IMAGERY_DIR}index.json`, true)
       ]);
-      const img = await fetch(`${IMAGERY_DIR}index.json`)
-        .then(r => (r.ok ? (r.json() as Promise<ImageryIndex>) : null))
-        .catch(() => null);
+      // The picture dataset is spliced into a copy, so the cached index.json stays as shipped
+      const idx: DatasetsIndex = { ...idx0!, datasets: [...idx0!.datasets] };
       if (img?.frames?.length && img.id) {
         this.imageryIndex.set(img);
         const summary = {
@@ -67,6 +96,7 @@ export class CloudsDataService {
       this.climIndex.set(clim);
     } catch (e) {
       console.error(e);
+      this.initP = null;
       this.status.set('error');
     }
   }
@@ -80,9 +110,7 @@ export class CloudsDataService {
         this.status.set('ready');
         return;
       }
-      const r = await fetch(`${DATA_DIR}datasets/${id}/meta.json`);
-      if (!r.ok) throw new Error(`${id}/meta.json: HTTP ${r.status}`);
-      const meta = (await r.json()) as DatasetMeta;
+      const meta = await this.getMeta(id);
       if (!meta.frames.length) throw new Error('no frames');
       this.meta.set(meta);
       this.status.set('ready');
@@ -109,28 +137,38 @@ export class CloudsDataService {
     };
   }
 
-  /** The decoded seasonal baseline bin holding `ls` for a dataset (null when it has none). Loaded on first use. */
+  /** The decoded seasonal baseline bin holding `ls` for a dataset (null when it has none). One small file per bin, loaded on demand. */
   async baseline(meta: DatasetMeta, ls: number): Promise<{ frame: BaselineFrame; bin: NonNullable<DatasetMeta['baseline']>['bins'][number] } | null> {
     const b = meta.baseline;
     if (!b) return null;
-    let p = this.baselines.get(meta.id);
-    if (!p) {
-      p = fetchBytes(`${DATA_DIR}datasets/${meta.id}/${b.file}`).then(bytes => ({ bytes }));
-      p.catch(() => this.baselines.delete(meta.id));
-      this.baselines.set(meta.id, p);
-    }
-    const loaded = await p;
     const l = ((ls % 360) + 360) % 360;
-    const bin = b.bins.find(x => l >= x.lsFrom && l < x.lsTo);
-    if (!loaded) return null;
-    if (!bin) return null;
+    const at = b.bins.findIndex(x => l >= x.lsFrom && l < x.lsTo);
+    if (at === -1) return null;
+    const bin = b.bins[at];
+    const bytes = await this.baselineBin(meta, at);
+    // The neighbouring windows are what the timeline reaches next
+    for (const n of [at + 1, at - 1]) if (b.bins[n]) void this.baselineBin(meta, n).catch(() => undefined);
     const plane = meta.grid.width * meta.grid.height;
-    const off = bin.slot * plane * b.planes.length;
-    const at = (k: 'value' | 'count' | 'dust' | 'co2') => {
+    const pick = (k: 'value' | 'count' | 'dust' | 'co2') => {
       const i = b.planes.indexOf(k);
-      return i === -1 ? null : loaded.bytes.subarray(off + i * plane, off + (i + 1) * plane);
+      return i === -1 ? null : bytes.subarray(i * plane, (i + 1) * plane);
     };
-    return { bin, frame: { value: at('value')!, count: at('count')!, dust: at('dust'), co2: at('co2') } };
+    return { bin, frame: { value: pick('value')!, count: pick('count')!, dust: pick('dust'), co2: pick('co2') } };
+  }
+
+  private baselineBin(meta: DatasetMeta, at: number): Promise<Uint8Array> {
+    const key = `${meta.id}/${at}`;
+    let p = this.baselines.get(key);
+    if (!p) {
+      p = fetchBytes(`${DATA_DIR}datasets/${meta.id}/${meta.baseline!.bins[at].file}`);
+      p.catch(() => this.baselines.delete(key));
+      this.baselines.set(key, p);
+    }
+    const k = this.baselineLru.indexOf(key);
+    if (k !== -1) this.baselineLru.splice(k, 1);
+    this.baselineLru.push(key);
+    while (this.baselineLru.length > MAX_BASELINES) this.baselines.delete(this.baselineLru.shift()!);
+    return p;
   }
 
   /** Load (or clear) the comparison dataset. */
@@ -140,9 +178,7 @@ export class CloudsDataService {
       return;
     }
     try {
-      const r = await fetch(`${DATA_DIR}datasets/${id}/meta.json`);
-      if (!r.ok) throw new Error(`${id}/meta.json: HTTP ${r.status}`);
-      this.compareMeta.set((await r.json()) as DatasetMeta);
+      this.compareMeta.set(await this.getMeta(id));
     } catch (e) {
       console.error(e);
       this.compareMeta.set(null);
@@ -175,7 +211,6 @@ export class CloudsDataService {
     const info = meta?.frames[index];
     if (!meta || !info) return null;
     const bin = await this.chunk(meta, info.chunk);
-    if (info.chunk + 1 < meta.chunks.length) void this.chunk(meta, info.chunk + 1).catch(() => undefined);
     const plane = meta.grid.width * meta.grid.height;
     const planes = meta.encoding.planes;
     const off = info.slot * plane * planes.length;
@@ -184,6 +219,13 @@ export class CloudsDataService {
       return p === -1 ? null : bin.subarray(off + p * plane, off + (p + 1) * plane);
     };
     return { index, value: at('value')!, cap: at('cap')!, capd: at('capd'), dust: at('dust'), co2: at('co2') };
+  }
+
+  /** Warm the next `count` chunks after the one holding frame `index` (call once the frame is on screen). */
+  prefetchAfter(meta: DatasetMeta, index: number, count: number): void {
+    const info = meta.frames[index];
+    if (!info || !meta.chunks.length) return;
+    for (let k = 1; k <= count; k++) if (info.chunk + k < meta.chunks.length) void this.chunk(meta, info.chunk + k).catch(() => undefined);
   }
 
   /** Climatological mean τ for the 5° Ls bin containing `ls` (null when unavailable). */

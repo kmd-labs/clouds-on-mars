@@ -78,8 +78,19 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   private atmoMat?: THREE.ShaderMaterial;
   private stars?: THREE.Points;
   private readonly disposables: { dispose(): void }[] = [];
+  /** Pending requestAnimationFrame id (0 = the loop is idle: nothing changes, nothing is drawn). */
   private animId = 0;
+  /** Timestamp of the previous drawn frame (0 after an idle spell, so the first frame back has a normal dt). */
   private lastTime = 0;
+  /** Something changed during (or since) the last frame, so the loop must draw once more. */
+  private dirty = false;
+  private resolveFirstFrame: () => void = () => undefined;
+  /** Resolves when the first cloud map is on screen (or after a timeout): the cue to upgrade textures. */
+  private readonly firstFrame = new Promise<void>(resolve => {
+    this.resolveFirstFrame = resolve;
+    setTimeout(resolve, 10000);
+  });
+  private readonly basemapTex: Partial<Record<'relief' | 'topo', THREE.Texture>> = {};
 
   /**
    * Frame textures crossfaded A -> B: R = display value of the selected species, G = valid,
@@ -190,6 +201,14 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       const dark = this.theme.isDark();
       if (this.scene) this.scene.background = new THREE.Color(this.theme.getTokenColor('globe-bg', '#f5f7fb'));
       if (this.stars) this.stars.visible = dark;
+      this.requestRender();
+    });
+
+    // The divider and playback are drawn by the loop: wake it when either changes
+    effect(() => {
+      this.state.split();
+      this.state.playing();
+      this.requestRender();
     });
 
     // Recompose the day whenever the index, the dataset, the gap mode or the window changes
@@ -273,6 +292,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     cancelAnimationFrame(this.animId);
+    this.animId = 0;
     window.removeEventListener('resize', this.onResize);
     this.controls?.dispose();
     this.disposables.forEach(d => d.dispose());
@@ -288,6 +308,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     const style = this.state.style();
     const species = this.state.species();
     const basemap = this.state.basemap();
+    this.theme.isDark(); // the plain sphere's colour follows the theme
     if (this.cloudMat) {
       this.cloudMat.uniforms['uShowClouds'].value = layers.clouds && species !== 'none' ? 1 : 0;
       this.cloudMat.uniforms['uSpecies'].value = ['h2o', 'co2', 'dust'].indexOf(species);
@@ -296,11 +317,19 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     if (this.marsMat) {
       this.marsMat.uniforms['uShowCaps'].value = layers.caps ? 1 : 0;
       this.marsMat.uniforms['uBase'].value = BASEMAPS.indexOf(basemap);
+      this.marsMat.uniforms['uPlain'].value.set(this.theme.getTokenColor('surface-muted-strong', '#888888'));
+      // 'Nothing' downloads no texture. Otherwise 2048 px first (fast, drawn with the first frame); the 4096 px
+      // version replaces it once the first map is up
+      if (basemap !== 'none' && !this.reliefRequested) {
+        this.reliefRequested = true;
+        this.loadBasemap('relief');
+      }
       if (basemap === 'topo') this.loadTopo();
     }
     this.trackGroup.visible = layers.rovers;
     this.regionGroup.visible = layers.regions;
     for (const m of this.markers) m.el.hidden = !layers[m.kind === 'rover' ? 'rovers' : m.kind === 'lander' ? 'landers' : 'regions'];
+    this.requestRender();
   }
 
   // ------------------------------------------------------------------ public API
@@ -309,6 +338,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   flyTo(lat: number, lon: number, altitude = 3.2): void {
     const to = this.latLonToVec(lat, lon, this.R + altitude);
     this.flight = { from: this.camera.position.clone(), to, t: 0 };
+    this.requestRender();
   }
 
   // ------------------------------------------------------------------ scene
@@ -338,6 +368,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.controls.enablePan = false;
     this.controls.zoomSpeed = 1.1;
     this.controls.addEventListener('start', () => (this.flight = null));
+    // Dragging, zooming and the damping glide after release all fire 'change': that keeps the loop running
+    this.controls.addEventListener('change', () => this.requestRender());
     this.updateOrbitRotateSpeed();
     this.controls.update();
 
@@ -477,6 +509,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         uRelief: { value: flat },
         uTopo: { value: flat },
         uBase: { value: 0 },
+        uPlain: { value: new THREE.Color('#888888') },
         uHasTopo: { value: 0 },
         uCapA: { value: this.capA },
         uCapB: { value: this.capB },
@@ -501,7 +534,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       fragmentShader: `
         uniform sampler2D uRelief;
         uniform sampler2D uTopo;
-        uniform float uBase; // 0 red, 1 grey, 2 contrast, 3 topography
+        uniform float uBase; // 0 red, 1 grey, 2 contrast, 3 topography, 4 nothing (plain sphere)
+        uniform vec3 uPlain;
         uniform float uHasTopo;
 
         // MOLA colourised elevation uses a hue ramp (violet = low -> red/brown -> white = high);
@@ -542,7 +576,9 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
           // Hillshade is ~0.8 on flat ground: stretch around it for contrast
           float shade = clamp(0.62 + (relief - 0.8) * 2.4, 0.0, 1.25);
           vec3 col;
-          if (uBase > 2.5 && uHasTopo > 0.5) {
+          if (uBase > 3.5) {
+            col = uPlain;
+          } else if (uBase > 2.5 && uHasTopo > 0.5) {
             // Topography: calm hypsometric tint from MOLA elevation, lit by the hillshade
             col = hypsometric(elevationIndex(texture2D(uTopo, vUv).rgb)) * (0.6 + 0.5 * shade);
           } else if (uBase > 1.5) {
@@ -577,9 +613,10 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
           col = mix(col, vec3(0.30, 0.34, 0.42), outline * 0.55 * uShowCaps * step(0.001, w));
 
           float diffuse = max(dot(normalize(vNormal), normalize(uSunDir)), 0.0);
-          col *= 0.55 + diffuse * 0.6;
+          // The plain sphere is only lightly shaded, so its edge still reads as a ball
+          col *= mix(0.55 + diffuse * 0.6, 0.85 + diffuse * 0.15, step(3.5, uBase));
           float ndv = clamp(dot(normalize(vViewNormal), normalize(vViewDir)), 0.0, 1.0);
-          col = mix(col, vec3(0.93, 0.70, 0.52), pow(1.0 - ndv, 3.0) * 0.35);
+          col = mix(col, vec3(0.93, 0.70, 0.52), pow(1.0 - ndv, 3.0) * 0.35 * (1.0 - step(3.5, uBase)));
           gl_FragColor = vec4(col, 1.0);
           #include <colorspace_fragment>
         }
@@ -589,46 +626,62 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.disposables.push(geo, this.marsMat);
     this.scene.add(new THREE.Mesh(geo, this.marsMat));
 
-    const hd = !isAtMost('mobile') && this.renderer.capabilities.maxTextureSize >= 8192;
-    new THREE.TextureLoader().load(
-      `assets/textures/mars/relief-${hd ? 4096 : 2048}.jpg`,
-      tex => {
-        tex.colorSpace = THREE.NoColorSpace;
-        tex.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
-        tex.wrapS = THREE.RepeatWrapping;
-        tex.minFilter = THREE.LinearMipmapLinearFilter;
-        this.disposables.push(tex);
-        if (this.marsMat) this.marsMat.uniforms['uRelief'].value = tex;
-      },
-      undefined,
-      () => console.warn('Could not load the Mars relief map')
-    );
   }
 
   private topoRequested = false;
+  private reliefRequested = false;
+
+  /** Capable desktops get the 4096 px basemaps (after a 2048 px one has been drawn). */
+  private get hdBasemap(): boolean {
+    return !isAtMost('mobile') && this.renderer.capabilities.maxTextureSize >= 8192;
+  }
+
+  /** Load a basemap at 2048 px, then (on capable desktops, when idle) swap in the 4096 px version. */
+  private loadBasemap(kind: 'relief' | 'topo'): void {
+    const uniform = kind === 'relief' ? 'uRelief' : 'uTopo';
+    const apply = (tex: THREE.Texture): void => {
+      tex.colorSpace = THREE.NoColorSpace;
+      tex.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+      tex.wrapS = THREE.RepeatWrapping;
+      if (kind === 'relief') tex.minFilter = THREE.LinearMipmapLinearFilter;
+      if (!this.marsMat) return;
+      const old = this.basemapTex[kind];
+      this.marsMat.uniforms[uniform].value = tex;
+      if (kind === 'topo') this.marsMat.uniforms['uHasTopo'].value = 1;
+      if (old) {
+        old.dispose();
+        this.disposables.splice(this.disposables.indexOf(old), 1);
+      }
+      this.basemapTex[kind] = tex;
+      this.disposables.push(tex);
+      this.requestRender();
+    };
+    const load = (size: number, done: (tex: THREE.Texture) => void, fail: () => void): void => {
+      new THREE.TextureLoader().load(`assets/textures/mars/${kind}-${size}.jpg`, done, undefined, fail);
+    };
+    load(
+      2048,
+      tex => {
+        apply(tex);
+        if (!this.hdBasemap) return;
+        void this.firstFrame.then(() => {
+          const upgrade = () => load(4096, apply, () => undefined);
+          if ('requestIdleCallback' in window) window.requestIdleCallback(upgrade, { timeout: 4000 });
+          else setTimeout(upgrade, 1500);
+        });
+      },
+      () => {
+        if (kind === 'topo') this.topoRequested = false;
+        console.warn(`Could not load the Mars ${kind === 'relief' ? 'relief' : 'topography'} map`);
+      }
+    );
+  }
 
   /** The topography texture is only fetched the first time that basemap is chosen. */
   private loadTopo(): void {
     if (this.topoRequested || !this.renderer) return;
     this.topoRequested = true;
-    const hd = !isAtMost('mobile') && this.renderer.capabilities.maxTextureSize >= 8192;
-    new THREE.TextureLoader().load(
-      `assets/textures/mars/topo-${hd ? 4096 : 2048}.jpg`,
-      tex => {
-        tex.colorSpace = THREE.NoColorSpace;
-        tex.wrapS = THREE.RepeatWrapping;
-        tex.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
-        this.disposables.push(tex);
-        if (!this.marsMat) return;
-        this.marsMat.uniforms['uTopo'].value = tex;
-        this.marsMat.uniforms['uHasTopo'].value = 1;
-      },
-      undefined,
-      () => {
-        this.topoRequested = false;
-        console.warn('Could not load the topography map');
-      }
-    );
+    this.loadBasemap('topo');
   }
 
   private initClouds(): void {
@@ -944,6 +997,18 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       this.state.dayError.set(null);
       this.state.shownIndex.set(index);
     });
+    this.requestRender();
+    this.resolveFirstFrame();
+    this.prefetchAhead(meta, index);
+  }
+
+  /** Once a day is on screen, warm the chunks after it: two ahead while playing, one in the second half of a chunk otherwise. */
+  private prefetchAhead(meta: DatasetMeta, index: number): void {
+    const info = meta.frames[index];
+    if (!info) return;
+    const size = meta.chunks[info.chunk]?.frames ?? 8;
+    const ahead = this.state.playing() ? 2 : info.slot >= size / 2 ? 1 : 0;
+    if (ahead) this.data.prefetchAfter(meta, index, ahead);
   }
 
   /** A seasonal-baseline "frame": the Ls-window mean planes plus that day's polar caps. */
@@ -1070,6 +1135,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       this.state.dayError.set(null);
       this.state.shownIndex.set(index);
     });
+    this.requestRender();
+    this.resolveFirstFrame();
   }
 
   /** Compose the comparison dataset's matching day into compTex (no crossfade). */
@@ -1081,6 +1148,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     // The picture dataset has no numeric planes to compare
     if (!cmp || cmp.imagery || (pin !== null && !cmp.frames[pin])) {
       this.cloudMat.uniforms['uCompare'].value = 0;
+      this.requestRender();
       return;
     }
     const date = this.data.meta()?.frames[index]?.date;
@@ -1092,6 +1160,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       px.fill(0);
       out.needsUpdate = true;
       this.cloudMat.uniforms['uCompare'].value = 1;
+      this.requestRender();
       return;
     }
     const baseOn = this.state.baselineOn() && !!cmp.baseline;
@@ -1108,6 +1177,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       compose({ meta: cmp, species, mode, windowDays, frames, clim }, px, new Uint8Array(px.length));
       out.needsUpdate = true;
       this.cloudMat.uniforms['uCompare'].value = 1;
+      this.requestRender();
     } catch (e) {
       console.warn('Could not load comparison frame', e);
     }
@@ -1172,6 +1242,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         this.ngZone.run(() => this.state.view.set(r.id))
       );
     }
+    this.requestRender();
   }
 
   /** A dashed rectangle per region box, following the lat/lon lines on the sphere. */
@@ -1277,16 +1348,30 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.controls.zoomSpeed = dist - this.R < 2 ? 0.6 : 1.1;
   }
 
+  /** Draw (once, on the next frame) and keep drawing for as long as something moves. Safe to call from anywhere. */
+  private requestRender(): void {
+    this.dirty = true;
+    if (this.animId || !this.renderer) return;
+    this.ngZone.runOutsideAngular(() => (this.animId = requestAnimationFrame(this.animate)));
+  }
+
   private animate = (now: number): void => {
-    this.animId = requestAnimationFrame(this.animate);
-    const dt = Math.min((now - this.lastTime) / 1000, 0.05);
+    if (this.animId) cancelAnimationFrame(this.animId);
+    this.animId = 0;
+    this.dirty = false;
+    const dt = this.lastTime ? Math.min((now - this.lastTime) / 1000, 0.05) : 1 / 60;
     this.lastTime = now;
 
-    if (this.region) {
-      this.animateMap(dt);
-      return;
-    }
+    if (this.region) this.drawMap(dt);
+    else this.drawGlobe(dt);
 
+    // Carry on only while something is animating (a glide, a fade, a flight, playback) or changed during the frame
+    const busy = !!this.flight || !!this.mapTween || this.fade < 1 || this.state.playing() || this.dirty;
+    if (busy && !this.animId) this.ngZone.runOutsideAngular(() => (this.animId = requestAnimationFrame(this.animate)));
+    else this.lastTime = 0;
+  };
+
+  private drawGlobe(dt: number): void {
     if (this.flight) {
       this.flight.t = Math.min(1, this.flight.t + dt / 1.4);
       const k = this.flight.t < 0.5 ? 4 * this.flight.t ** 3 : 1 - (-2 * this.flight.t + 2) ** 3 / 2;
@@ -1316,7 +1401,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.updateSplit();
     this.renderer.render(this.scene, this.camera);
     this.updateMarkers();
-  };
+  }
 
   private handleResize(): void {
     const canvas = this.canvasRef.nativeElement;
@@ -1327,6 +1412,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.applyViewOffset(w, h);
     this.renderer.setSize(w, h, false);
     if (this.region) this.frameRegion(this.region, false);
+    this.requestRender();
   }
 
   // ------------------------------------------------------------------ regional map view
@@ -1362,6 +1448,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.mapControls.maxZoom = 8;
     this.mapControls.enabled = false;
     this.mapControls.addEventListener('start', () => (this.mapTween = null));
+    this.mapControls.addEventListener('change', () => this.requestRender());
     canvas.addEventListener('dblclick', () => {
       if (this.region) this.frameRegion(this.region, true);
     });
@@ -1388,6 +1475,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     } else if (this.cloudMat) {
       this.cloudMat.uniforms['uNearFade'].value = 1;
     }
+    this.requestRender();
   }
 
   /** Screen area not covered by the header, the dock and the region card (CSS px). */
@@ -1428,6 +1516,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     const cur = this.currentMapFrame(w);
     if (animate && cur) this.mapTween = { from: cur, to, t: 0 };
     else this.applyMapFrame(to);
+    this.requestRender();
   }
 
   private currentMapFrame(w: number): { x: number; y: number; upp: number } | null {
@@ -1452,7 +1541,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.mapControls.update();
   }
 
-  private animateMap(dt: number): void {
+  private drawMap(dt: number): void {
     if (this.mapTween) {
       const tw = this.mapTween;
       tw.t = Math.min(1, tw.t + dt / 0.7);
