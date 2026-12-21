@@ -97,7 +97,12 @@ export class HeightsComponent implements AfterViewInit, OnDestroy {
 
   readonly legendTitle = computed(() => {
     const h = this.i18n.t().heights;
-    return this.qty() === 'ice' ? h.legendIce : this.qty() === 'dust' ? h.legendDust : `${h.legendTemp} (K)`;
+    return this.qty() === 'ice' ? h.simpleIce : this.qty() === 'dust' ? h.simpleDust : h.simpleTemp;
+  });
+  /** The exact quantity behind the plain-language legend, as a small footnote. */
+  readonly legendTech = computed(() => {
+    const h = this.i18n.t().heights;
+    return this.qty() === 'ice' ? h.legendIce : this.qty() === 'dust' ? h.legendDust : '';
   });
   readonly gradient = computed(() => {
     const dark = this.theme.isDark();
@@ -106,8 +111,11 @@ export class HeightsComponent implements AfterViewInit, OnDestroy {
     return `linear-gradient(90deg, ${stops.join(',')})`;
   });
   readonly ticks = computed(() => {
-    if (this.qty() === 'temp') return [100, 140, 180, 220].map(v => ({ pos: ((v - T_LO) / (T_HI - T_LO)) * 100, text: String(v) + (v === T_HI ? '+' : '') }));
-    return [-5, -4, -3].map(e => ({ pos: ((e - LOG_LO) / (LOG_HI - LOG_LO)) * 100, text: `1e${e}` + (e === LOG_HI ? '+' : '') }));
+    const h = this.i18n.t().heights;
+    // Temperature in °C (the data are in K); ice and dust as words at the low / middle / high end of the scale
+    if (this.qty() === 'temp') return [-170, -130, -90, -55].map(c => ({ pos: Math.min(100, ((c + 273.15 - T_LO) / (T_HI - T_LO)) * 100), text: `${c}°` }));
+    const words = this.qty() === 'ice' ? h.iceLevels : h.dustLevels;
+    return [-5, -4, -3].map((e, i) => ({ pos: ((e - LOG_LO) / (LOG_HI - LOG_LO)) * 100, text: words[i] }));
   });
   readonly sourceLine = computed(() => {
     const d = this.dayInfo();
@@ -216,13 +224,17 @@ export class HeightsComponent implements AfterViewInit, OnDestroy {
     const nf = new Intl.NumberFormat(t.htmlLang, { maximumFractionDigits: 0 });
     if (q === 'temp') {
       const tq = sec.temp[c];
-      lines.push({ k: h.temp, v: tq ? `${nf.format(tq + 59)} K` : h.noData });
+      lines.push({ k: h.temp, v: tq ? `${nf.format(tq + 59 - 273.15)} °C (${nf.format(tq + 59)} K)` : h.noData });
     } else {
       const v = decodeLog((q === 'ice' ? sec.ice : sec.dust)[c]);
-      lines.push({ k: q === 'ice' ? h.ice : h.dust, v: v === null ? h.noData : v === 0 || v < 1e-5 * 1.0001 ? h.belowDetection : `${v.toExponential(1)} /km` });
+      const words = q === 'ice' ? h.iceLevels : h.dustLevels;
+      // Level word (nearest of traces / thin / thick on the log scale) plus the value as a plain decimal
+      const word = (x: number) => words[Math.max(0, Math.min(2, Math.round(Math.log10(x) - LOG_LO)))];
+      const plain = (x: number) => new Intl.NumberFormat(t.htmlLang, { maximumSignificantDigits: 2, maximumFractionDigits: 8 }).format(x);
+      lines.push({ k: q === 'ice' ? h.ice : h.dust, v: v === null ? h.noData : v === 0 || v < 1e-5 * 1.0001 ? h.belowDetection : `${word(v)} · ${plain(v)} /km` });
     }
     const m = sec.margin[c];
-    if (m) lines.push({ k: h.marginRow, v: `${m - 41 > 0 ? '+' : m - 41 < 0 ? '−' : ''}${Math.abs(m - 41)} K` });
+    if (m) lines.push({ k: h.marginRow, v: `${m - 41 > 0 ? '+' : m - 41 < 0 ? '−' : ''}${Math.abs(m - 41)} °C` });
     lines.push({ k: h.profilesRow, v: String(sec.count[li]) + (sec.count[li] >= 255 ? '+' : '') });
     this.hover.set({ x: e.clientX, y: e.clientY, title: h.latHeight.replace('{lat}', latText).replace('{alt}', altText), lines });
     this.schedule();

@@ -66,8 +66,17 @@
 }
 
 .heights__legend-title {
-  font-size: 11px;
-  color: color("text-dim");
+  font-size: 12px;
+  font-weight: 600;
+  color: color("text-main");
+}
+
+// The exact physical quantity, for those who want it
+.heights__legend-tech {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  color: color("text-note");
 }
 
 .heights__ramp {

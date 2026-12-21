@@ -228,6 +228,12 @@ export interface Dict {
     legendDust: string;
     legendTemp: string;
     belowDetection: string;
+    /** Plain-language legend: title, three level words (low/mid/high) and the technical unit as a footnote. */
+    simpleIce: string;
+    simpleDust: string;
+    simpleTemp: string;
+    iceLevels: [string, string, string];
+    dustLevels: [string, string, string];
     noData: string;
     frost: string;
     source: string;

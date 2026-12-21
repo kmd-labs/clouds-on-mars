@@ -64,7 +64,7 @@ export class MarsStateService {
   readonly playing = signal(false);
   readonly speed = signal<number>(SPEEDS[0]);
   readonly style = signal<CloudStyle>('bands');
-  readonly gapMode = signal<GapMode>('A');
+  readonly gapMode = signal<GapMode>('raw'); // start with only what was observed that day
   readonly windowDays = signal<number>(WINDOWS[1]);
   readonly layers = signal<Layers>({ clouds: true, caps: true, regions: true, rovers: true, landers: true });
   readonly species = signal<LayerChoice>('h2o');

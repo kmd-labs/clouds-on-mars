@@ -25,9 +25,12 @@
     <span class="heights__ramp" [style.background]="gradient()" aria-hidden="true"></span>
     <span class="heights__ticks" aria-hidden="true">
       @for (k of ticks(); track k.text) {
-        <span class="mono" [style.left.%]="k.pos">{{ k.text }}</span>
+        <span [style.left.%]="k.pos">{{ k.text }}</span>
       }
     </span>
+    @if (legendTech()) {
+      <span class="heights__legend-tech">{{ legendTech() }}</span>
+    }
   </div>
   @if (note()) {
     <p class="heights__note">{{ h.switchedNote }}</p>
