@@ -16,12 +16,16 @@ export const HERO = {
     en: [
       'Right now, hundreds of millions of kilometres away, thin clouds of ice are drifting over Mars.',
       'Some are born at dawn over giant volcanoes more than twice as tall as Everest, and stretch for over a thousand kilometres before fading by noon. Dust storms can grow until they wrap the whole planet. And in the polar winter it gets so cold that part of the air itself freezes into frost and snow.',
+      'Time runs differently there, too. A Martian day, called a sol, lasts 24 hours and 39 minutes, so a clock set to Mars time slips about 40 minutes behind ours every day. A Martian year lasts 687 Earth days, almost two of ours: someone born on Mars would celebrate a birthday only every other Earth year. And because the orbit is stretched, the seasons are unequal: northern spring lasts about 194 sols, northern autumn only about 142.',
+      'Scientists number Martian years from Mars Year 1, which began on 11 April 1955, and track the season with a single angle, Ls: 0° is the start of northern spring, 90° summer, 180° autumn and 270° winter. The clock below shows what time of year it is on Mars right now.',
       "No one has ever stood beneath that sky. But spacecraft have been watching it for us: NASA's Mars Reconnaissance Orbiter, the Emirates Mars Mission Hope and NASA's MAVEN.",
       'Clouds on Mars brings their observations together on one globe you can spin, so you can watch the weather of another world change, day after day and season after season.'
     ],
     pl: [
       'W tej chwili, setki milionów kilometrów stąd, nad Marsem płyną cienkie chmury z lodu.',
       'Niektóre rodzą się o świcie nad gigantycznymi wulkanami, ponad dwa razy wyższymi od Mount Everestu, i ciągną się przez ponad tysiąc kilometrów, zanim do południa znikną. Burze pyłowe potrafią urosnąć tak, że okrywają całą planetę. A zimą nad biegunami robi się tak zimno, że zamarza część samego powietrza, w szron i śnieg.',
+      'Czas płynie tam inaczej. Marsjańska doba, zwana solem, trwa 24 godziny i 39 minut, więc zegar ustawiony na czas Marsa co dzień spóźnia się wobec naszego o mniej więcej 40 minut. Rok marsjański trwa 687 ziemskich dni, prawie dwa nasze: ktoś urodzony na Marsie obchodziłby urodziny co drugi ziemski rok. A ponieważ orbita jest wydłużona, pory roku są nierówne: północna wiosna trwa około 194 soli, a północna jesień tylko około 142.',
+      'Naukowcy numerują lata marsjańskie od roku 1, który zaczął się 11 kwietnia 1955 roku, a porę roku opisują jednym kątem, Ls: 0° to początek północnej wiosny, 90° lata, 180° jesieni, a 270° zimy. Zegar poniżej pokazuje, jaka pora roku jest teraz na Marsie.',
       'Nikt nigdy nie stał pod tym niebem. Ale sondy patrzą na nie za nas: Mars Reconnaissance Orbiter NASA, emiracka sonda Hope i MAVEN NASA.',
       'Chmury na Marsie zbierają ich obserwacje na jednym globie, którym możesz obracać, by patrzeć, jak dzień po dniu i pora roku po porze zmienia się pogoda innego świata.'
     ]

@@ -116,6 +116,17 @@ export const EN: Dict = {
     toMap: 'Open the map',
     heroKicker: 'An Interactive Mars Atmospheric Explorer',
     heroMissions: 'Missions behind the data',
+    marsClock: {
+      label: 'Mars clock',
+      solTitle: '1 sol',
+      solValue: '24 h 39 min 35 s',
+      solNote: 'A Martian solar day',
+      yearTitle: '1 Martian year',
+      yearValue: '687 Earth days · 668.6 sols',
+      yearNote: 'One orbit around the Sun',
+      nowTitle: 'Today on Mars',
+      nowNote: 'Sol {n} of the Martian year'
+    },
     explore: 'Explore Mars',
     learn: 'Learn the science',
     heroNote: 'The globe beside this text is live: water-ice clouds mapped by MRO/MARCI in Mars Year 36.',

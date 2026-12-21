@@ -3,6 +3,8 @@ import { LucideAngularModule, ArrowRight, ChevronDown, X, Moon, Sun, ExternalLin
 import { ThemeService } from '@kmd/design-system';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { Lang } from '../../core/i18n/i18n.types';
+import { marsClock } from '../../core/utils/mars-clock';
+import { northernSeason } from '../../core/utils/mars-season';
 import { DEFAULT_START, MarsStateService } from '../../core/services/mars-state.service';
 import { CloudsDataService } from '../../core/services/clouds-data.service';
 import { DatasetMeta } from '../../core/models/clouds.model';
@@ -65,6 +67,16 @@ export class EntryComponent {
   readonly grid = GRID;
   readonly badgeKeys = ['measured', 'derived', 'estimated'] as const;
   readonly layerIcons = { h2o: Droplets, co2: Snowflake, dust: Wind };
+
+  /** "Today on Mars", from the current date (read once when the landing opens). */
+  readonly today = computed(() => {
+    const t = this.i18n.t();
+    const c = marsClock(Date.now());
+    return {
+      value: `${t.marsYearShort} ${c.my} · Ls ${Math.floor(c.ls)}° · ${t.seasonsNorthern[northernSeason(c.ls)]}`,
+      note: t.landing.marsClock.nowNote.replace('{n}', String(c.solOfYear))
+    };
+  });
 
   readonly lang = computed(() => (this.i18n.lang() === 'pl' ? 'pl' : 'en'));
   readonly dark = computed(() => this.theme.isDark());

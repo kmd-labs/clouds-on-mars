@@ -76,6 +76,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   private marsMat?: THREE.ShaderMaterial;
   private cloudMat?: THREE.ShaderMaterial;
   private atmoMat?: THREE.ShaderMaterial;
+  private stars?: THREE.Points;
   private readonly disposables: { dispose(): void }[] = [];
   private animId = 0;
   private lastTime = 0;
@@ -183,8 +184,9 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
 
   constructor() {
     effect(() => {
-      this.theme.mode();
+      const dark = this.theme.isDark();
       if (this.scene) this.scene.background = new THREE.Color(this.theme.getTokenColor('globe-bg', '#f5f7fb'));
+      if (this.stars) this.stars.visible = dark;
     });
 
     // Recompose the day whenever the index, the dataset, the gap mode or the window changes
@@ -343,8 +345,73 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     // Everything added so far belongs to the globe view
     this.globeGroup.add(...this.scene.children);
     this.scene.add(this.globeGroup);
+    // Stars live in the globe group, so the flat map view (and its orthographic camera) never shows them
+    this.initStars();
     this.initMap(canvas);
     this.initRegionPicking(canvas);
+  }
+
+  /**
+   * A static starfield for the dark look: points on a large sphere (seeded, so it is the same on every load),
+   * varied in size, brightness and tint. Moved with the camera each frame so the stars stay at infinity.
+   */
+  private initStars(): void {
+    const N = 2600;
+    const RADIUS = 400;
+    let seed = 20251113;
+    const rnd = (): number => {
+      // mulberry32
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const pos = new Float32Array(N * 3);
+    const col = new Float32Array(N * 3);
+    const size = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      const z = rnd() * 2 - 1;
+      const a = rnd() * Math.PI * 2;
+      const r = Math.sqrt(1 - z * z);
+      pos.set([r * Math.cos(a) * RADIUS, z * RADIUS, r * Math.sin(a) * RADIUS], i * 3);
+      // Mostly faint and small, a few bright ones; tint from cool blue-white to warm
+      const b = 0.4 + 0.6 * rnd() ** 2;
+      const warm = rnd();
+      col.set([b * (0.85 + 0.15 * warm), b * (0.9 + 0.05 * warm), b * (1 - 0.18 * warm)], i * 3);
+      size[i] = 1.2 + 1.8 * rnd() ** 4;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('aColor', new THREE.BufferAttribute(col, 3));
+    geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uPx: { value: this.renderer.getPixelRatio() } },
+      vertexShader: `
+        attribute vec3 aColor;
+        attribute float aSize;
+        uniform float uPx;
+        varying vec3 vColor;
+        void main() {
+          vColor = aColor;
+          gl_PointSize = aSize * uPx;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+      fragmentShader: `
+        varying vec3 vColor;
+        void main() {
+          float d = length(gl_PointCoord - 0.5);
+          float a = smoothstep(0.5, 0.15, d);
+          gl_FragColor = vec4(vColor, a);
+        }`,
+      transparent: true,
+      depthWrite: false
+    });
+    this.stars = new THREE.Points(geo, mat);
+    this.stars.frustumCulled = false;
+    this.stars.renderOrder = -1;
+    this.stars.visible = this.theme.isDark();
+    this.globeGroup.add(this.stars);
+    this.disposables.push(geo, mat);
   }
 
   /**
@@ -1083,6 +1150,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     }
     if (this.fade >= 1) this.state.tick(dt);
 
+    this.stars?.position.copy(this.camera.position);
     this.updateSplit();
     this.renderer.render(this.scene, this.camera);
     this.updateMarkers();

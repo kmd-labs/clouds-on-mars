@@ -55,6 +55,23 @@
           <p>{{ p }}</p>
         }
       </div>
+      <ul class="clock" [attr.aria-label]="g.marsClock.label">
+        <li class="clock__tile">
+          <span class="clock__title">{{ g.marsClock.solTitle }}</span>
+          <span class="clock__value">{{ g.marsClock.solValue }}</span>
+          <span class="clock__note">{{ g.marsClock.solNote }}</span>
+        </li>
+        <li class="clock__tile">
+          <span class="clock__title">{{ g.marsClock.yearTitle }}</span>
+          <span class="clock__value">{{ g.marsClock.yearValue }}</span>
+          <span class="clock__note">{{ g.marsClock.yearNote }}</span>
+        </li>
+        <li class="clock__tile clock__tile--now">
+          <span class="clock__title">{{ g.marsClock.nowTitle }}</span>
+          <span class="clock__value">{{ today().value }}</span>
+          <span class="clock__note">{{ today().note }}</span>
+        </li>
+      </ul>
       <ul class="chips" [attr.aria-label]="g.heroMissions">
         @for (m of missions; track m.id) {
           <li class="chip">

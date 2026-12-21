@@ -116,6 +116,17 @@ export const PL: Dict = {
     toMap: 'Otwórz mapę',
     heroKicker: 'Interaktywny eksplorator atmosfery Marsa',
     heroMissions: 'Misje stojące za danymi',
+    marsClock: {
+      label: 'Zegar Marsa',
+      solTitle: '1 sol',
+      solValue: '24 h 39 min 35 s',
+      solNote: 'Marsjańska doba słoneczna',
+      yearTitle: '1 rok marsjański',
+      yearValue: '687 ziemskich dni · 668,6 sola',
+      yearNote: 'Jedno okrążenie Słońca',
+      nowTitle: 'Dziś na Marsie',
+      nowNote: 'Sol {n} roku marsjańskiego'
+    },
     explore: 'Odkrywaj Marsa',
     learn: 'Poznaj naukę',
     heroNote: 'Glob obok tego tekstu jest na żywo: chmury lodu wodnego zmapowane przez MRO/MARCI w 36. roku marsjańskim.',

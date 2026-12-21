@@ -104,6 +104,7 @@ export interface Dict {
     learn: string;
     heroNote: string;
     heroMissions: string;
+    marsClock: { label: string; solTitle: string; solValue: string; solNote: string; yearTitle: string; yearValue: string; yearNote: string; nowTitle: string; nowNote: string };
     spacecraft: { title: string; lead: string; measures: string; purpose: string; period: string; limits: string; archive: string; missionSite: string };
     numbers: {
       title: string;
