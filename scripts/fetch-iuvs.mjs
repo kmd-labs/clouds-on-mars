@@ -10,32 +10,50 @@
  * order, corner fastest), PIXEL_SOLAR_ZENITH_ANGLE and PIXEL_EMISSION_ANGLE [50].
  *
  * Cloud index: mean radiance over 280-315 nm (water ice is bright there and ozone absorbs weakly), divided by
- * a smooth Minnaert-type model of the orbit's surface brightness, log rad = a + k log cos(SZA) + m log cos(EMA),
- * fitted by least squares over |lat| < 50 with two passes rejecting bright (cloudy) pixels. 1 = typical
- * surface; clouds reach 1.3+. (Geometry bins, as used for EXI, left concentric steps in these coarser scans.)
- * Each pixel fills the grid cells inside its corners.
+ * a smooth Minnaert-type model of the orbit's surface brightness, log rad = a + k log cos(SZA) + m log cos(EMA)
+ * + quadratic terms in both logs, fitted by least squares over |lat| < 50 with two passes rejecting bright (cloudy)
+ * pixels. 1 = typical surface; clouds reach 1.3+. (Geometry bins, as used for EXI, left concentric steps in these
+ * coarser scans.) Each pixel fills the grid cells inside its corners.
+ *
+ * Edge treatment (on by default, `--edge-clean off` for the old planes): the first/last 2 integrations of each swath
+ * and 2 slit pixels at each end are dropped (they were brighter and drew bright lines along the scan seams),
+ * SZA < 72 and EMA < 66 (the limb/terminator rim read as extra cloud), orbit slivers under 40 cells are dropped and
+ * 1 cell is peeled off each orbit's outer edge; the 1-2-cell seams this leaves inside the disk are closed from
+ * their observed neighbours (fillSeams). Measured over |lat| < 50, Nov 7 - Dec 5: edge cells were 1.086 vs 1.059
+ * inside; now 1.058 vs 1.053, for 12% fewer cells.
  *
  * Volume: ~300 MB of science swaths per day, so by default only ORBITS_PER_DAY orbits are used, spread over
  * the day (different sub-spacecraft longitudes). Writes day planes to scripts/.cache/planes/iuvs/ (field `uv`).
- * Usage: node scripts/fetch-iuvs.mjs --from 2025-11-06 --to 2025-12-05 [--orbits 2]
+ * Usage: node scripts/fetch-iuvs.mjs --from 2025-11-01 --to 2025-12-05 [--orbits 2]
+ * (PDS has no apoapse MUV swaths for 5-6 Nov 2025.)
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { CACHE, arg, cachedFile, dayRange, fetchBuf, marsYear, pool } from './lib/util.mjs';
 import { readFits, hdu, bintable } from './lib/fits.mjs';
-import { N, STEP, cellOf, hasDayPlanes, writeDayPlanes } from './lib/grid.mjs';
+import { N, W, H, STEP, cellOf, hasDayPlanes, writeDayPlanes } from './lib/grid.mjs';
 
 const BASE = 'https://atmos.nmsu.edu/PDS/data/PDS4/MAVEN/iuvs_calibrated_bundle/l1b/disk';
-const FROM = arg('from', '2025-11-06');
+const FROM = arg('from', '2025-11-01');
 const TO = arg('to', '2025-12-05');
 const ORBITS_PER_DAY = Number(arg('orbits', 2));
 const MIN_SWATH_BYTES = 1_000_000; // single-integration files (~0.3 MB) are not disk scans
 const BAND = [280, 315]; // nm
-const MAX_SZA = 75;
-const MAX_EMA = 70;
+const EDGE_CLEAN = arg('edge-clean', 'on') !== 'off'; // `--edge-clean off` reproduces the earlier, untreated planes
+// Near the limb and the terminator the long slant path through haze brightens the disk rim; the edge-clean
+// limits keep those pixels out (the old limits, 75/70, are kept for `--edge-clean off`; override: --max-sza, --max-ema)
+const MAX_SZA = Number(arg('max-sza', EDGE_CLEAN ? 72 : 75));
+const MAX_EMA = Number(arg('max-ema', EDGE_CLEAN ? 66 : 70));
+const TRIM_SLIT = EDGE_CLEAN ? 2 : 0; // slit pixels dropped at each end of every integration
+const TRIM_INT = EDGE_CLEAN ? 2 : 0; // integrations dropped at the start and end of every swath
+const MIN_COMPONENT = 40; // an orbit's connected patch of cells smaller than this is a sliver and is dropped
+const ERODE_CELLS = 1; // cells peeled off the outer boundary of each orbit's coverage before merging
+const GEO_BIN = 5; // deg bins of the SZA x EMA residual correction
+const GEO_MIN = 40; // reference pixels needed for a bin's median
 const MAX_FOOTPRINT_CELLS = 64;
 const SPEC = 20;
 const SLIT = 50;
+const stats = { removed: 0 };
 
 /** Parse one month's listing: [{ orbit, time, name, bytes }] for the large MUV swaths. */
 async function listMonth(ym) {
@@ -72,7 +90,8 @@ function readSwath(buf) {
   const ema = geo.column('PIXEL_EMISSION_ANGLE');
   const pixels = [];
   for (let i = 0; i < ni; i++) {
-    for (let j = 0; j < nj; j++) {
+    if (i < TRIM_INT || i >= ni - TRIM_INT) continue;
+    for (let j = TRIM_SLIT; j < nj - TRIM_SLIT; j++) {
       const z = sza.get(i, j);
       const e = ema.get(i, j);
       if (!(z < MAX_SZA && e < MAX_EMA)) continue;
@@ -118,41 +137,165 @@ function footprintCells(p) {
 }
 
 /** Least-squares fit of log rad = a + k log mus + m log mue (3x3 normal equations). */
+/**
+ * Surface model features. Edge-clean adds quadratic terms in log cos(SZA) and log cos(EMA): the plain power laws
+ * leave the outer ring of the disk (near the limb and terminator) ~3% too bright, which read as extra cloud.
+ */
+const QUAD = EDGE_CLEAN && arg('quad', 'on') !== 'off';
+const features = p => {
+  const a = Math.log(p.mus);
+  const b = Math.log(p.mue);
+  return QUAD ? [1, a, b, a * a, b * b] : [1, a, b];
+};
+
 function fitMinnaert(pts) {
-  const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
-  const B = [0, 0, 0];
+  const K = features(pts[0] ?? { mus: 1, mue: 1 }).length;
+  const A = Array.from({ length: K }, () => new Array(K).fill(0));
+  const B = new Array(K).fill(0);
   for (const p of pts) {
-    const x = [1, Math.log(p.mus), Math.log(p.mue)];
+    const x = features(p);
     const y = Math.log(p.rad);
-    for (let r = 0; r < 3; r++) {
+    for (let r = 0; r < K; r++) {
       B[r] += x[r] * y;
-      for (let c = 0; c < 3; c++) A[r][c] += x[r] * x[c];
+      for (let c = 0; c < K; c++) A[r][c] += x[r] * x[c];
     }
   }
-  // Gaussian elimination
-  for (let i = 0; i < 3; i++) {
+  // Gaussian elimination with partial pivoting
+  for (let i = 0; i < K; i++) {
     let piv = i;
-    for (let r = i + 1; r < 3; r++) if (Math.abs(A[r][i]) > Math.abs(A[piv][i])) piv = r;
+    for (let r = i + 1; r < K; r++) if (Math.abs(A[r][i]) > Math.abs(A[piv][i])) piv = r;
     [A[i], A[piv]] = [A[piv], A[i]];
     [B[i], B[piv]] = [B[piv], B[i]];
     if (Math.abs(A[i][i]) < 1e-12) return null;
-    for (let r = i + 1; r < 3; r++) {
+    for (let r = i + 1; r < K; r++) {
       const f = A[r][i] / A[i][i];
-      for (let c = i; c < 3; c++) A[r][c] -= f * A[i][c];
+      for (let c = i; c < K; c++) A[r][c] -= f * A[i][c];
       B[r] -= f * B[i];
     }
   }
-  const x = [0, 0, 0];
-  for (let i = 2; i >= 0; i--) {
+  const x = new Array(K).fill(0);
+  for (let i = K - 1; i >= 0; i--) {
     let v = B[i];
-    for (let c = i + 1; c < 3; c++) v -= A[i][c] * x[c];
+    for (let c = i + 1; c < K; c++) v -= A[i][c] * x[c];
     x[i] = v / A[i][i];
   }
-  return p => Math.exp(x[0] + x[1] * Math.log(p.mus) + x[2] * Math.log(p.mue));
+  return p => {
+    const f = features(p);
+    let e = 0;
+    for (let k = 0; k < K; k++) e += x[k] * f[k];
+    return Math.exp(e);
+  };
 }
 
-/** Normalise an orbit's pixels by a fitted surface model, accumulate into sum/wsum. */
-function accumulateOrbit(pixels, sum, wsum) {
+/** Median-by-geometry residual of the bare-surface pixels: removes what the Minnaert power laws leave at high SZA/EMA. */
+function geometryCorrection(ref, model) {
+  const key = p => `${Math.floor((Math.acos(p.mus) * 180) / Math.PI / GEO_BIN)},${Math.floor((Math.acos(p.mue) * 180) / Math.PI / GEO_BIN)}`;
+  const bins = new Map();
+  for (const p of ref) {
+    const k = key(p);
+    if (!bins.has(k)) bins.set(k, []);
+    bins.get(k).push(p.rad / model(p));
+  }
+  const med = new Map();
+  for (const [k, a] of bins) if (a.length >= GEO_MIN) med.set(k, a.sort((x, y) => x - y)[a.length >> 1]);
+  return p => med.get(key(p)) ?? 1;
+}
+
+const NEI = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const nb = (i, d) => {
+  const r = Math.floor(i / W) + d[0];
+  return r < 0 || r >= H ? -1 : r * W + ((i % W) + d[1] + W) % W;
+};
+
+/** Connected components (4-neighbour, wrapping in longitude) of the cells where `on[i]` is set: label array + sizes. */
+function components(on) {
+  const lab = new Int32Array(N);
+  const sizes = [0];
+  for (let s = 0; s < N; s++) {
+    if (!on[s] || lab[s]) continue;
+    const id = sizes.length;
+    let n = 0;
+    lab[s] = id;
+    const st = [s];
+    while (st.length) {
+      const i = st.pop();
+      n++;
+      for (const d of NEI) {
+        const j = nb(i, d);
+        if (j >= 0 && on[j] && !lab[j]) { lab[j] = id; st.push(j); }
+      }
+    }
+    sizes.push(n);
+  }
+  return { lab, sizes };
+}
+
+/**
+ * Edge treatment of one orbit's coverage, in place (sum/wsum -> cells set to 0 weight):
+ *  1. drop slivers: connected patches under MIN_COMPONENT cells;
+ *  2. peel ERODE_CELLS off the outer boundary (partial footprints, edge integrations that survived the pixel trim).
+ * Pin-holes inside a swath (footprints that missed a cell) are filled in the mask first, so they are not "outer boundary".
+ */
+function cleanCoverage(sum, wsum) {
+  const has = new Uint8Array(N);
+  for (let i = 0; i < N; i++) has[i] = wsum[i] > 0 ? 1 : 0;
+  const { lab, sizes } = components(has);
+  const kill = new Uint8Array(N);
+  for (let i = 0; i < N; i++) if (has[i] && sizes[lab[i]] < MIN_COMPONENT) kill[i] = 1;
+  // Fill holes: empty patches under 30 cells are interior pin-holes
+  const empty = new Uint8Array(N);
+  for (let i = 0; i < N; i++) empty[i] = has[i] ? 0 : 1;
+  const ec = components(empty);
+  const solid = Uint8Array.from(has, (v, i) => (v || ec.sizes[ec.lab[i]] < 30 ? 1 : 0));
+  for (let i = 0; i < N; i++) if (kill[i]) solid[i] = 0;
+  // Erode `solid` by ERODE_CELLS; cells with data that fall off the solid mask are removed
+  let cur = solid;
+  for (let k = 0; k < ERODE_CELLS; k++) {
+    const nxt = Uint8Array.from(cur);
+    for (let i = 0; i < N; i++) {
+      if (!cur[i]) continue;
+      for (const d of NEI) {
+        const j = nb(i, d);
+        if (j < 0 || !cur[j]) { nxt[i] = 0; break; }
+      }
+    }
+    cur = nxt;
+  }
+  let removed = 0;
+  for (let i = 0; i < N; i++) {
+    if (has[i] && !cur[i]) { sum[i] = 0; wsum[i] = 0; removed++; }
+  }
+  return removed;
+}
+
+/**
+ * Seams: dropping the edge integrations of each swath leaves gaps one or two cells wide between neighbouring
+ * swaths. A missing cell with at least 5 of its 8 neighbours observed (i.e. inside the scanned disk, not at its
+ * outer edge) takes their mean; two passes close two-cell seams. Wider gaps and the disk edge stay empty.
+ */
+function fillSeams(uv) {
+  for (let pass = 0; pass < 2; pass++) {
+    const src = Float32Array.from(uv);
+    for (let i = 0; i < N; i++) {
+      if (!Number.isNaN(src[i])) continue;
+      const r = Math.floor(i / W);
+      const c = i % W;
+      let s = 0;
+      let n = 0;
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if ((!dr && !dc) || r + dr < 0 || r + dr >= H) continue;
+          const v = src[(r + dr) * W + ((c + dc + W) % W)];
+          if (!Number.isNaN(v)) { s += v; n++; }
+        }
+      }
+      if (n >= 5) uv[i] = s / n;
+    }
+  }
+}
+
+/** Normalise an orbit's pixels by a fitted surface model, accumulate into the day's sum/wsum. */
+function accumulateOrbit(pixels, daySum, dayWsum) {
   let ref = pixels.filter(p => Math.abs(p.lat) < 50);
   if (ref.length < 500) return 0;
   let model = fitMinnaert(ref);
@@ -164,9 +307,13 @@ function accumulateOrbit(pixels, sum, wsum) {
     model = fitMinnaert(ref);
   }
   if (!model) return 0;
+  // Off: 5-degree geometry bins leave concentric rings in these coarse scans (kept for experiments, `--geo on`)
+  const geo = EDGE_CLEAN && arg('geo', 'off') === 'on' ? geometryCorrection(ref, model) : () => 1;
+  const sum = new Float64Array(N);
+  const wsum = new Float64Array(N);
   let used = 0;
   for (const p of pixels) {
-    const idx = p.rad / model(p);
+    const idx = p.rad / model(p) / geo(p);
     if (!Number.isFinite(idx)) continue;
     const w = p.mus * p.mue;
     for (const c of footprintCells(p)) {
@@ -175,6 +322,11 @@ function accumulateOrbit(pixels, sum, wsum) {
       wsum[c] += w;
     }
     used++;
+  }
+  if (EDGE_CLEAN) stats.removed += cleanCoverage(sum, wsum);
+  for (let i = 0; i < N; i++) {
+    daySum[i] += sum[i];
+    dayWsum[i] += wsum[i];
   }
   return used;
 }
@@ -235,7 +387,8 @@ for (const [date, list] of todo) {
   }
   const uv = new Float32Array(N).fill(NaN);
   for (let i = 0; i < N; i++) if (wsum[i] > 0) uv[i] = sum[i] / wsum[i];
+  if (EDGE_CLEAN) fillSeams(uv);
   writeDayPlanes('iuvs', date, { ls: ls.reduce((a, b) => a + b, 0) / ls.length, my: marsYear(date), orbits: byOrbit.size, pixels: used, units: { uv: 'relative_uv_brightness' } }, { uv });
   console.log(`  ${date}: ${byOrbit.size} orbits, ${used} pixels`);
 }
-console.log('IUVS done');
+console.log(`IUVS done${EDGE_CLEAN ? ` (edge clean removed ${stats.removed} cell-orbits)` : ''}`);

@@ -259,11 +259,16 @@
     &--ice { background: linear-gradient(90deg, #e0f0ff 0%, #7aa7d9 50%, #14389a 100%); }
     &--viridis { background: linear-gradient(90deg, #440154 0%, #3b528b 25%, #21918c 50%, #5ec962 75%, #fde725 100%); }
     &--cividis { background: linear-gradient(90deg, #00224e 0%, #35456c 20%, #666970 40%, #948e77 60%, #c8b866 80%, #fee838 100%); }
+    // Nine classes, drawn as equal blocks like a weather-map key (edges in the globe shader)
     &--bands {
       background: linear-gradient(
         90deg,
-        #d5e7fb 0 15%, #1a1f38 15% 15.6%, #a9c6ea 15.6% 33%, #1a1f38 33% 33.6%, #7aa0d4 33.6% 55%,
-        #1a1f38 55% 55.6%, #4b72bb 55.6% 80%, #1a1f38 80% 80.6%, #1f449e 80.6% 100%
+        #f4f8ff 0.00% 11.11%, #1a1f38 11.11% 11.71%, #d6ecfa 11.71% 22.22%,
+        #1a1f38 22.22% 22.82%, #b0dcf2 22.82% 33.33%, #1a1f38 33.33% 33.93%,
+        #82c4e8 33.93% 44.44%, #1a1f38 44.44% 45.04%, #58a6dc 45.04% 55.56%,
+        #1a1f38 55.56% 56.16%, #3f84cc 56.16% 66.67%, #1a1f38 66.67% 67.27%,
+        #3a62b8 67.27% 77.78%, #1a1f38 77.78% 78.38%, #3e449c 78.38% 88.89%,
+        #1a1f38 88.89% 89.49%, #3b2a7a 89.49% 100.00%
       );
     }
   }

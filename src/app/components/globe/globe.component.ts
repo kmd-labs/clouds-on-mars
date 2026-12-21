@@ -633,13 +633,24 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
           if (t < 4.0) return mix(s3, s4, t - 3.0);
           return mix(s4, s5, t - 4.0);
         }
-        // 4 Bands: five classes of the ice ramp with dark contour lines between them
-        const vec4 BAND_EDGES = vec4(0.15, 0.33, 0.55, 0.8);
+        // 4 Bands: nine classes (white -> sky -> blue -> indigo -> violet) with dark contour lines between them.
+        // Class edges in display units (1 = dataset display maximum); the last class is "max and above".
+        const vec4 BAND_LO = vec4(0.12, 0.22, 0.32, 0.43);
+        const vec4 BAND_HI = vec4(0.55, 0.68, 0.82, 1.0);
         float bandOf(float x) {
-          return step(BAND_EDGES.x, x) + step(BAND_EDGES.y, x) + step(BAND_EDGES.z, x) + step(BAND_EDGES.w, x);
+          return dot(step(BAND_LO, vec4(x)), vec4(1.0)) + dot(step(BAND_HI, vec4(x)), vec4(1.0));
         }
         vec3 bands(float x) {
-          return iceRamp((bandOf(x) + 0.5) / 5.0);
+          float b = bandOf(x);
+          if (b < 0.5) return vec3(0.957, 0.973, 1.000);
+          if (b < 1.5) return vec3(0.839, 0.925, 0.980);
+          if (b < 2.5) return vec3(0.690, 0.863, 0.949);
+          if (b < 3.5) return vec3(0.510, 0.769, 0.910);
+          if (b < 4.5) return vec3(0.345, 0.651, 0.863);
+          if (b < 5.5) return vec3(0.247, 0.518, 0.800);
+          if (b < 6.5) return vec3(0.227, 0.384, 0.722);
+          if (b < 7.5) return vec3(0.243, 0.267, 0.612);
+          return vec3(0.231, 0.165, 0.478);
         }
         vec3 dustRamp(float x) {
           x = clamp(x, 0.0, 1.0);
@@ -689,7 +700,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
           if (uPalette > 0.5) {
             col = palette(x, uSpecies);
             // Near-zero values stay see-through so the surface (and polar ice) shows; values grow opaque
-            float body = uPalette > 3.5 ? mix(0.22, 0.88, step(BAND_EDGES.x, x)) : mix(0.22, 0.88, smoothstep(0.03, 0.35, x));
+            float body = uPalette > 3.5 ? mix(0.22, 0.88, step(BAND_LO.x, x)) : mix(0.22, 0.88, smoothstep(0.03, 0.35, x));
             alpha = body * valid * fresh * stipple;
             if (uPalette > 3.5) {
               // Contour line where the class changes within this pixel's footprint

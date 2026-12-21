@@ -5,7 +5,7 @@
  *   marci-my36  MRO MARCI water-ice optical depth, MY36 (archive)
  *   exi-2025    Hope EXI 320 nm cloud index, Nov-Dec 2025
  *   mcs-2025    MRO MCS infrared water-ice + dust columns and CO2 cloud-forming index, Nov-Dec 2025
- *   iuvs-2025   MAVEN IUVS mid-UV cloud index, the last month of the mission (Nov 6 - Dec 5, 2025)
+ *   iuvs-2025   MAVEN IUVS mid-UV cloud index, the last month of the mission (Nov 1 - Dec 5, 2025; no data Nov 5-6)
  *   mix-uv-2025 Mix UV: EXI + IUVS (same mid-UV physics), IUVS quantile-mapped onto the EXI scale
  *   mix-2025    merged cloud index: EXI where it saw the surface that day, else MCS mapped onto the EXI
  *               scale by quantile matching over the whole period; dust and CO2 index from MCS

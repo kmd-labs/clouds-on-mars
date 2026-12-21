@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-20T21:04:01.428Z",
+ "generated": "2026-12-21T16:11:35.862Z",
  "default": "marci-my36",
  "datasets": [
   {
@@ -13,9 +13,9 @@
   {
    "id": "mix-uv-2025",
    "title": "Mix UV · Hope EXI + MAVEN IUVS · Nov–Dec 2025",
-   "from": "2025-11-06",
+   "from": "2025-11-01",
    "to": "2025-12-25",
-   "frames": 45,
+   "frames": 49,
    "group": "recent"
   },
   {
@@ -37,9 +37,9 @@
   {
    "id": "iuvs-2025",
    "title": "MAVEN IUVS · UV cloud index · last month (Nov–Dec 2025)",
-   "from": "2025-11-07",
+   "from": "2025-11-01",
    "to": "2025-12-05",
-   "frames": 29,
+   "frames": 33,
    "group": "recent"
   },
   {

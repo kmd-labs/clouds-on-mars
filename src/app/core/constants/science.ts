@@ -150,12 +150,12 @@ export const INSTRUMENTS: Instrument[] = [
       pl: 'Wyższa atmosfera, ozon, pył i chmury lodowe widziane w ultrafiolecie; źródło zdjęć Cloudspotting on Mars: Shapes.'
     },
     inApp: {
-      en: 'Mid-UV radiance averaged over 280–315 nm, where ice is bright and ozone absorbs weakly. Each orbit is normalised by a fitted Minnaert-type surface model, log I = a + k·log cos(SZA) + m·log cos(EMA), refitted without bright (cloudy) pixels; each pixel fills the grid cells inside its corner coordinates. Two orbits a day are used.',
-      pl: 'Radiancja w średnim UV uśredniona dla 280–315 nm, gdzie lód jest jasny, a ozon słabo pochłania. Każda orbita jest normalizowana dopasowanym modelem powierzchni typu Minnaerta, log I = a + k·log cos(SZA) + m·log cos(EMA), dopasowywanym ponownie bez jasnych (pochmurnych) pikseli; każdy piksel wypełnia komórki siatki wewnątrz swoich narożników. Używane są dwie orbity dziennie.'
+      en: 'Mid-UV radiance averaged over 280–315 nm, where ice is bright and ozone absorbs weakly. Each orbit is normalised by a fitted Minnaert-type surface model, log I = a + k·log cos(SZA) + m·log cos(EMA) plus quadratic terms, refitted without bright (cloudy) pixels; each pixel fills the grid cells inside its corner coordinates. The edges of each scan and the rim of the disk (SZA > 72°, EMA > 66°) are dropped, because they came out too bright and looked like clouds. Two orbits a day are used.',
+      pl: 'Radiancja w średnim UV uśredniona dla 280–315 nm, gdzie lód jest jasny, a ozon słabo pochłania. Każda orbita jest normalizowana dopasowanym modelem powierzchni typu Minnaerta, log I = a + k·log cos(SZA) + m·log cos(EMA) z wyrazami kwadratowymi, dopasowywanym ponownie bez jasnych (pochmurnych) pikseli; każdy piksel wypełnia komórki siatki wewnątrz swoich narożników. Krawędzie każdego skanu i obrzeże tarczy (SZA > 72°, EMA > 66°) są odrzucane, bo wychodziły za jasne i udawały chmury. Używane są dwie orbity dziennie.'
     },
     limits: {
-      en: 'A relative index, coarser than EXI and with faint stripes at scan boundaries; a preview of the last month of the mission only.',
-      pl: 'Względny wskaźnik, grubszy niż EXI i z delikatnymi smugami na granicach skanów; podgląd tylko ostatniego miesiąca misji.'
+      en: 'A relative index, coarser than EXI; faint darker seams can remain between scans. A preview of the last month of the mission only (no data on 5–6 Nov 2025).',
+      pl: 'Względny wskaźnik, grubszy niż EXI; między skanami mogą zostać delikatne, ciemniejsze szwy. Podgląd tylko ostatniego miesiąca misji (brak danych 5–6 lis 2025).'
     },
     archive: 'https://atmos.nmsu.edu/data_and_services/atmospheres_data/MAVEN/maven_iuvs.html',
     mission: 'https://science.nasa.gov/mission/maven/'
@@ -421,7 +421,7 @@ export const DATASET_INFO: Record<string, { mission: string; instrument: string;
   'iuvs-2025': {
     mission: 'MAVEN',
     instrument: 'IUVS',
-    processing: { en: 'Apoapse MUV scans, 280–315 nm, Minnaert-normalised; 2 orbits a day.', pl: 'Skany MUV z apocentrum, 280–315 nm, normalizacja Minnaerta; 2 orbity dziennie.' },
+    processing: { en: 'Apoapse MUV scans, 280–315 nm, Minnaert-normalised (quadratic); scan edges and disk rim dropped; 2 orbits a day.', pl: 'Skany MUV z apocentrum, 280–315 nm, normalizacja Minnaerta (kwadratowa); bez krawędzi skanów i obrzeża tarczy; 2 orbity dziennie.' },
     limits: { en: 'Preview of the mission’s last month; relative index.', pl: 'Podgląd ostatniego miesiąca misji; wskaźnik względny.' },
     archive: 'https://atmos.nmsu.edu/data_and_services/atmospheres_data/MAVEN/maven_iuvs.html'
   },

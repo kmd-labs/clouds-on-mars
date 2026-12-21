@@ -250,7 +250,7 @@ export class DockComponent {
     return {
       earth,
       // "MY 38 · Ls 245° · northern autumn"
-      mars: `${t.marsYearShort} ${f.my} · Ls ${Math.round(f.ls) % 360}° · ${t.northernPrefix.toLocaleLowerCase(t.htmlLang)} ${t.seasons[northernSeason(f.ls)]}`,
+      mars: `${t.marsYearShort} ${f.my} · Ls ${Math.round(f.ls) % 360}° · ${t.seasonsNorthern[northernSeason(f.ls)]}`,
       aphelion: isAphelionCloudSeason(f.ls),
       mean: f.mean === null ? '—' : f.mean.toFixed(f.mean < 0.1 ? 3 : 2),
       mixShares

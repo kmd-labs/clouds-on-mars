@@ -266,7 +266,7 @@ export const EN: Dict = {
     ice: 'One blue hue from pale (thin) to deep (thick); easy to read over the red planet',
     viridis: 'Perceptually even scale (purple → green → yellow): equal steps look equally different',
     cividis: 'Blue → yellow scale designed to read the same with colour-vision deficiency',
-    bands: 'Five classes with contour lines: read values like a weather map'
+    bands: 'Nine classes with contour lines: read values like a weather map'
   },
   play: 'Play',
   pause: 'Pause',
@@ -320,6 +320,7 @@ export const EN: Dict = {
   driven: 'driven',
   seasons: { spring: 'spring', summer: 'summer', autumn: 'autumn', winter: 'winter' },
   northernPrefix: 'Northern',
+  seasonsNorthern: { spring: 'northern spring', summer: 'northern summer', autumn: 'northern autumn', winter: 'northern winter' },
   northernShort: '(N)',
   aphelionSeason: 'Aphelion cloud belt season',
   coverage: 'Observed',

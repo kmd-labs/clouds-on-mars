@@ -248,6 +248,8 @@ export interface Dict {
   driven: string;
   seasons: { spring: string; summer: string; autumn: string; winter: string };
   northernPrefix: string;
+  /** Season names with "northern" agreed in gender (pl: północna wiosna, północne lato). */
+  seasonsNorthern: { spring: string; summer: string; autumn: string; winter: string };
   northernShort: string;
   aphelionSeason: string;
   coverage: string;

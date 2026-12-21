@@ -266,7 +266,7 @@ export const PL: Dict = {
     ice: 'Jeden odcień niebieskiego od jasnego (cienkie) do ciemnego (grube); czytelny na czerwonej planecie',
     viridis: 'Skala percepcyjnie równa (fiolet → zieleń → żółć): równe kroki wyglądają na równie różne',
     cividis: 'Skala niebieski → żółty, czytelna tak samo przy zaburzeniach widzenia barw',
-    bands: 'Pięć klas z liniami konturów: odczyt wartości jak z mapy pogody'
+    bands: 'Dziewięć klas z liniami konturów: odczyt wartości jak z mapy pogody'
   },
   play: 'Odtwórz',
   pause: 'Pauza',
@@ -320,6 +320,7 @@ export const PL: Dict = {
   driven: 'przejechane',
   seasons: { spring: 'wiosna', summer: 'lato', autumn: 'jesień', winter: 'zima' },
   northernPrefix: 'Północna',
+  seasonsNorthern: { spring: 'północna wiosna', summer: 'północne lato', autumn: 'północna jesień', winter: 'północna zima' },
   northernShort: '(płn.)',
   aphelionSeason: 'Sezon pasa chmur afelium',
   coverage: 'Pokrycie',
