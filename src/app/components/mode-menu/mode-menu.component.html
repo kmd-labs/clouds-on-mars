@@ -1,0 +1,23 @@
+@let t = i18n.t();
+
+<div class="mm" [class.mm--open]="open()">
+  <app-button
+    #trigger
+    class="mm__trigger"
+    variant="ghost"
+    [size]="size()"
+    [active]="open()"
+    [ariaLabel]="t.mode.label + ': ' + summary()"
+    [titleText]="open() ? null : detail()"
+    (btnClick)="toggle()">
+    <lucide-icon [img]="icons.SlidersHorizontal" [size]="15" aria-hidden="true"></lucide-icon>
+    <span class="mm__label">{{ summary() }}</span>
+    <lucide-icon class="mm__chevron" [class.mm__chevron--open]="open()" [img]="icons.ChevronDown" [size]="13" aria-hidden="true"></lucide-icon>
+  </app-button>
+
+  @if (open()) {
+    <div #pop class="mm__pop" role="dialog" aria-modal="true" tabindex="-1" [attr.aria-label]="t.mode.label" (keydown)="onPopKeydown($event)">
+      <app-mode-panel></app-mode-panel>
+    </div>
+  }
+</div>

@@ -119,13 +119,13 @@ $inset: calc(#{$thumb} / 2);
 
 .dt__ticks--mars .dt__label {
   bottom: 1px;
-  color: #b35a2c;
+  color: color("accent");
   font-weight: 600;
 }
 
 .dt__ticks--earth .dt__label {
   top: 2px;
-  color: #2f6fb0;
+  color: var(--color-accent-cool);
   font-weight: 600;
 }
 
@@ -229,7 +229,7 @@ $inset: calc(#{$thumb} / 2);
   z-index: 3;
 
   b {
-    color: #b35a2c;
+    color: color("accent");
   }
 
   .dt__bubble-gap {
@@ -239,7 +239,7 @@ $inset: calc(#{$thumb} / 2);
   }
 
   span {
-    color: #2f6fb0;
+    color: var(--color-accent-cool);
     font-weight: 600;
   }
 }

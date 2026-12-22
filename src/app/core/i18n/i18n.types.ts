@@ -10,10 +10,6 @@ export interface Dict {
   langName: string;
 
   // Top HUD & Navigation
-  settingsTitle: string;
-  themeLabel: string;
-  themeLight: string;
-  themeDark: string;
   changeLanguage: string;
   chooseView: string;
   stageAriaLabel: string;
@@ -29,8 +25,8 @@ export interface Dict {
   options: string;
   introOpen: string;
   panel: {
-    groups: { datasets: string; layers: string; visual: string; time: string };
-    groupsShort: { datasets: string; layers: string; visual: string; time: string };
+    groups: { datasets: string; layers: string; visual: string };
+    groupsShort: { datasets: string; layers: string; visual: string };
     uiLabel: string;
     uiBasic: string;
     uiAdvanced: string;
@@ -84,30 +80,22 @@ export interface Dict {
     /** {r} {g} {b} = wavelength ranges in nm. */
     imgBody: string;
     imgNote: string;
-    noneHint: string;
   };
-  entry: {
-    lookTitle: string;
-    lookKinds: { light: string; dark: string };
-    lookNames: { light: string; dark: string };
-    lookNotes: { light: string; dark: string };
-    lookPick: string;
-    lookChange: string;
-    scroll: string;
-    skip: string;
-    outline: string;
-    cta: string;
-    prev: string;
-    next: string;
-    close: string;
+  /** The Mode menu (header pill; in the dock sheet on phones): analysis, gap filling and atmospheric layer. */
+  mode: {
+    label: string;
+    analysis: string;
+    gaps: string;
+    layer: string;
+    /** Pill summary: analysis, then the layer ("Day by day · H₂O ice"). */
+    short: { day: string; base: string };
+    layerShort: { h2o: string; co2: string; dust: string };
+    imagery: string;
   };
   landing: {
     appName: string;
     navLabel: string;
     nav: { spacecraft: string; numbers: string; layers: string; method: string; gaps: string; sources: string };
-    lookLabel: string;
-    dark: string;
-    light: string;
     langLabel: string;
     toMap: string;
     heroKicker: string;
@@ -218,6 +206,8 @@ export interface Dict {
   /** "Cloud heights" view: latitude x height sections of MRO MCS profiles, compared with Earth. */
   heights: {
     view: string;
+    /** Short form for the narrow phone header pill. */
+    viewShort: string;
     viewDesc: string;
     quantityLabel: string;
     ice: string;
@@ -289,6 +279,7 @@ export interface Dict {
   nextDay: string;
   speed: string;
   daysPerSecond: string;
+  playbackPersistHint: string;
   layers: string;
   layerClouds: string;
   layerCaps: string;
@@ -308,11 +299,9 @@ export interface Dict {
   objZoom: string;
   objMission: string;
   regionOpen: string;
-  species: string;
-  speciesNames: { h2o: string; co2: string; dust: string; none: string };
-  speciesHints: { h2o: string; co2: string; dust: string; none: string };
+  speciesNames: { h2o: string; co2: string; dust: string };
+  speciesHints: { h2o: string; co2: string; dust: string };
   speciesImagery: string;
-  displayMode: string;
   displayModeNames: { day: string; base: string };
   displayModeHints: { day: string; base: string };
   baselineHint: string;

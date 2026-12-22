@@ -33,6 +33,34 @@
  * index, |lat| < 45, rms of the index minus its 31x31-cell box mean: 0.0966 -> 0.0896 (stripe signal ~0.03 rms).
  * `--diag on` prints the profiles; `--force on` rebuilds days that already have planes (from the cached swaths).
  *
+ * Swath matching (on by default, `--swath-match off` reproduces the planes before it): what is left after the slit
+ * flat field is swath-to-swath. The ~8 swaths of an orbit are bands (50 slit pixels wide, ~150 integrations long);
+ * neighbours overlap on the grid along their outer slit pixels, and over 125 orbits (701 neighbour pairs, >= 30 shared
+ * cloud-rejected cells) the median step of rad/model between them is 3.6% rms (|step| median 1.8%, up to 12-17% at the
+ * sparsely sampled first/last swaths); the steps of cells on even and odd grid columns correlate at 0.98, so they are a
+ * property of the swath pair, not noise. They run in smooth chains along the orbit (e.g. 9.9 4.1 1.2 -0.8 -2.6 -4.7
+ * -6.8% on 2025-11-13). Swath medians differ by 4% sd, but mostly by terrain; the overlap steps are the clean signal.
+ * Along the scan (integration index) the residual drifts smoothly (+3.5% at the start of a swath to -1.5% at the end,
+ * averaged over all swaths) but this is continuous across swaths (mean overlap step -0.2%, no sawtooth) and has no
+ * stripe signature, so it is left alone. The steps are fixed by (1) a weighted least-squares of one gain per swath
+ * over the chain of neighbour steps (weights = shared cells, a weak ridge to 1, mean 1 per linked run of swaths, +-10%
+ * cap; two rounds with the model refitted) and (2) a per-swath high-frequency slit correction (own slit median over the
+ * running median of +-4 slit pixels, taken separately for the two halves of the swath and applied only where both halves
+ * agree in sign, as the geometric mean of the two; +-8% cap, in practice up to ~4%: the thin straight lines that ran
+ * along single swaths, e.g. 2025-11-13, were such per-swath slit stripes, not coverage cleaning or edge pixels),
+ * followed by one more orbit-level slit round (the swath gains moved the orbit slit
+ * profile from 1.3% to 1.9% p2p; now 0.7%). Applied gains: rms 3.9%, p90 6.8%, p95 10%, 10.5% max (the cap).
+ * Checked on held-out cells (gains fitted on even grid columns, steps measured on odd ones): rms step 3.4% -> 1.0%; the
+ * per-swath slit part, estimated from the first half of each swath only, lowers the high-frequency slit residual of its
+ * second half by ~8% in rms (0.94 -> 0.86%; the outlier stripes drop much more).
+ *
+ * Feathering (on by default, `--feather off` to remove): each pixel's gridding weight is also tapered by a sin^2 ramp
+ * from 0.15 to 1 over the outer 8 slit pixels and the first/last 6 integrations (after the trim), so where swaths
+ * overlap the interior pixels dominate. It did not change the seam lines (checked with erosion and fillSeams switched
+ * off as well: same lines), but is harmless and softens the overlap blend.
+ * `--diag on` prints each orbit's swath gains and overlap steps. No directional destripe of the gridded field is
+ * needed on top of this.
+ *
  * Volume: ~300 MB of science swaths per day, so by default only ORBITS_PER_DAY orbits are used, spread over
  * the day (different sub-spacecraft longitudes). Writes day planes to scripts/.cache/planes/iuvs/ (field `uv`).
  * Usage: node scripts/fetch-iuvs.mjs --from 2025-11-01 --to 2025-12-05 [--orbits 2]
@@ -118,7 +146,7 @@ function readSwath(buf, swId = 0) {
       if (!(rad > 0)) continue;
       const corners = [];
       for (let c = 0; c < 4; c++) corners.push([lat.get(i, c + 5 * j), lon.get(i, c + 5 * j)]);
-      pixels.push({ j, sw: swId, lat: cLat, lon: cLon, mus: Math.cos((z * Math.PI) / 180), mue: Math.cos((e * Math.PI) / 180), rad, corners });
+      pixels.push({ j, i, ni, sw: swId, lat: cLat, lon: cLon, mus: Math.cos((z * Math.PI) / 180), mue: Math.cos((e * Math.PI) / 180), rad, corners });
     }
   }
   return { pixels, ls: obs.column('SOLAR_LONGITUDE').get(0) };
@@ -375,9 +403,166 @@ function destripe(pixels) {
   }
 }
 
+const SWATH_MATCH = arg('swath-match', 'on') !== 'off'; // `--swath-match off` reproduces the planes without swath gain matching
+const MATCH_MIN_CELLS = 15; // grid cells shared by two neighbouring swaths needed to trust their step
+const MATCH_MAX = 0.1; // largest swath gain correction, +-10%
+const MATCH_RIDGE = 0.05; // weak pull of every log-gain to 0 (relative to a full-weight overlap), keeps the chain from drifting
+const FEATHER = arg('feather', 'on') !== 'off'; // `--feather off` reproduces the planes without edge feathering
+const FEATHER_SLIT = Number(arg('feather-slit', 8)); // slit pixels over which the weight rises from the floor to 1 at each end
+const FEATHER_INT = Number(arg('feather-int', 6)); // integrations over which it rises at the start/end of a swath
+const FEATHER_FLOOR = 0.15;
+const ramp = (x, n) => (x >= n ? 1 : FEATHER_FLOOR + (1 - FEATHER_FLOOR) * Math.sin((Math.PI / 2) * (x / n)) ** 2); // x = distance from the edge in pixels (centre of the pixel), 0 at the edge
+/** Gridding weight taper: overlapping swaths blend (interior pixels dominate) instead of one drawing a line over the other. */
+const feather = p => {
+  if (!FEATHER) return 1;
+  const dj = Math.min(p.j - TRIM_SLIT, SLIT - 1 - TRIM_SLIT - p.j) + 0.5;
+  const di = Math.min(p.i - TRIM_INT, p.ni - 1 - TRIM_INT - p.i) + 0.5;
+  return ramp(dj, FEATHER_SLIT) * ramp(di, FEATHER_INT);
+};
+const matchStats = { n: 0, sum2: 0, max: 0, before: 0, pairs: 0 };
+
+/**
+ * Swath gain matching: neighbouring swaths overlap on the grid by their outer slit pixels, so the same cells are seen
+ * by both. The median step of rad/model over shared cloud-rejected cells gives the relative gain of the pair; a weighted
+ * least-squares over the chain (weights = shared cells, a weak ridge to 1, mean fixed at 1) yields one gain per swath,
+ * capped at +-MATCH_MAX and divided out of the radiances. Two rounds with the model refitted. Returns the log gains.
+ */
+function swathMatch(pixels) {
+  for (const p of pixels) p.radD = p.radD ?? p.rad;
+  if (!SWATH_MATCH) return null;
+  const sws = [...new Set(pixels.map(p => p.sw))].sort();
+  const n = sws.length;
+  if (n < 3) return null;
+  const idx = new Map(sws.map((s, k) => [s, k]));
+  const lg = new Float64Array(n); // accumulated log gain per swath
+  let firstSteps = null;
+  for (let round = 0; round < 2; round++) {
+    for (const p of pixels) p.rad = p.radD / Math.exp(lg[idx.get(p.sw)]);
+    const fit = fitOrbit(pixels);
+    if (!fit) return null;
+    const cells = sws.map(() => new Map());
+    for (const p of fit.ref) {
+      const c = cellOf(p.lat, p.lon);
+      const m = cells[idx.get(p.sw)];
+      if (!m.has(c)) m.set(c, []);
+      m.get(c).push(p.rad / fit.model(p));
+    }
+    // normal equations of: w (x[k+1] - x[k] - d[k]) = 0 for every neighbour pair, RIDGE * x[k] = 0
+    const A = Array.from({ length: n }, () => new Float64Array(n));
+    const B = new Float64Array(n);
+    const steps = [];
+    for (let k = 0; k + 1 < n; k++) {
+      const d = [];
+      for (const [c, a] of cells[k]) {
+        const b = cells[k + 1].get(c);
+        if (b) d.push(Math.log(median(b) / median(a)));
+      }
+      if (d.length < MATCH_MIN_CELLS) { steps.push(NaN); continue; }
+      const dk = median(d);
+      steps.push(dk);
+      const w = Math.min(d.length, 150) / 150;
+      A[k][k] += w; A[k + 1][k + 1] += w; A[k][k + 1] -= w; A[k + 1][k] -= w;
+      B[k] -= w * dk; B[k + 1] += w * dk;
+    }
+    if (!round) {
+      firstSteps = steps;
+      for (const s of steps) if (Number.isFinite(s)) { matchStats.pairs++; matchStats.before += s * s; }
+    }
+    if (steps.every(Number.isNaN)) return null;
+    for (let k = 0; k < n; k++) A[k][k] += MATCH_RIDGE;
+    // solve A x = B (Gauss-Jordan; tiny, symmetric positive definite)
+    const M = Array.from(A, (r, i) => [...r, B[i]]);
+    for (let i = 0; i < n; i++) {
+      let piv = i;
+      for (let r = i + 1; r < n; r++) if (Math.abs(M[r][i]) > Math.abs(M[piv][i])) piv = r;
+      [M[i], M[piv]] = [M[piv], M[i]];
+      for (let r = 0; r < n; r++) {
+        if (r === i) continue;
+        const f = M[r][i] / M[i][i];
+        for (let c = i; c <= n; c++) M[r][c] -= f * M[i][c];
+      }
+    }
+    const x = M.map((r, i) => r[n] / r[i]);
+    // mean 1 within each run of swaths linked by a usable overlap (a swath without one keeps gain 1)
+    for (let a = 0; a < n;) {
+      let b = a;
+      while (b + 1 < n && Number.isFinite(steps[b])) b++;
+      const mean = x.slice(a, b + 1).reduce((u, v) => u + v, 0) / (b - a + 1);
+      for (let k = a; k <= b; k++) lg[k] = Math.max(Math.log(1 - MATCH_MAX), Math.min(Math.log(1 + MATCH_MAX), lg[k] + (b > a ? x[k] - mean : 0)));
+      a = b + 1;
+    }
+  }
+  for (const p of pixels) p.rad = p.radD / Math.exp(lg[idx.get(p.sw)]);
+  matchStats.n++;
+  matchStats.sum2 += lg.reduce((a, v) => a + v * v, 0) / n;
+  matchStats.max = Math.max(matchStats.max, ...lg.map(Math.abs));
+  if (DIAG) console.log(`    swath gains % ${[...lg].map(v => ((Math.exp(v) - 1) * 100).toFixed(1)).join(' ')} (overlap steps ${firstSteps.map(v => (Number.isFinite(v) ? (v * 100).toFixed(1) : '-')).join(' ')})`);
+  return lg;
+}
+
+const FLAT_MAX = 0.08; // largest per-swath slit correction, +-8%
+const FLAT_TAPS = 4; // slit pixels each side of the running median that defines "smooth"
+const flatStats = { n: 0, sum2: 0, max: 0 };
+const flatSide = p => (p.i < p.ni / 2 ? 0 : 1); // first / second half of the swath
+
+/**
+ * Per-swath slit flat field, high-frequency part only: the orbit-wide slit gain is not the same for every swath (mirror
+ * position changes the response), so each swath keeps stripes along itself (some up to +-8%, drawing thin lines across
+ * the whole swath). For each swath and for each half of it (first / second half of the integrations), the median of
+ * rad/model per slit pixel over the cloud-rejected reference is divided by its running median over +-FLAT_TAPS slit
+ * pixels (terrain and any slow slit trend stay). A stripe is instrumental when both halves show it with the same sign:
+ * the correction is then the geometric mean of the two (log) deviations; otherwise (terrain, noise) none. Capped at +-FLAT_MAX.
+ */
+function swathFlat(pixels) {
+  if (!SWATH_MATCH) return;
+  const fit = fitOrbit(pixels);
+  if (!fit) return;
+  const bySw = new Map();
+  for (const p of fit.ref) {
+    if (!bySw.has(p.sw)) bySw.set(p.sw, [0, 1].map(() => Array.from({ length: SLIT }, () => [])));
+    bySw.get(p.sw)[flatSide(p)][p.j].push(p.rad / fit.model(p));
+  }
+  const gain = new Map();
+  for (const [sw, halves] of bySw) {
+    const hf = cols => {
+      const v = cols.map(c => (c.length >= FLAT_MIN / 2 ? median(c) : NaN));
+      if (v.filter(Number.isFinite).length < 20) return null;
+      return v.map((x, j) => {
+        if (!Number.isFinite(x)) return NaN;
+        const win = v.slice(Math.max(0, j - FLAT_TAPS), Math.min(SLIT, j + FLAT_TAPS + 1)).filter(Number.isFinite);
+        return Math.log(x / median(win));
+      });
+    };
+    const a = hf(halves[0]);
+    const b = hf(halves[1]);
+    if (!a || !b) continue;
+    const g = Float64Array.from(a, (x, j) => {
+      const y = b[j];
+      if (!(Number.isFinite(x) && Number.isFinite(y) && x * y > 0)) return 1;
+      const h = Math.sign(x) * Math.sqrt(Math.abs(x) * Math.abs(y));
+      return Math.exp(Math.max(-FLAT_MAX, Math.min(FLAT_MAX, h)));
+    });
+    gain.set(sw, g);
+    const s2 = g.reduce((u, v) => u + Math.log(v) ** 2, 0) / SLIT;
+    flatStats.n++; flatStats.sum2 += s2; flatStats.max = Math.max(flatStats.max, ...g.map(v => Math.abs(Math.log(v))));
+  }
+  for (const p of pixels) {
+    const g = gain.get(p.sw);
+    if (g) p.rad /= g[p.j];
+  }
+}
+
 /** Normalise an orbit's pixels by a fitted surface model, accumulate into the day's sum/wsum. */
 function accumulateOrbit(pixels, daySum, dayWsum) {
   destripe(pixels);
+  swathMatch(pixels);
+  swathFlat(pixels);
+  if (SWATH_MATCH && DESTRIPE === 'orbit') {
+    // the swath gains shift the orbit-wide slit profile a little (1.3% -> ~1.9% p2p): one more orbit-level slit round
+    const f = fitOrbit(pixels);
+    const g = f && slitGain(f.ref, f.model);
+    if (g) for (const p of pixels) p.rad /= g[p.j];
+  }
   const fit = fitOrbit(pixels);
   if (!fit) return 0;
   const { model, ref } = fit;
@@ -402,7 +587,7 @@ function accumulateOrbit(pixels, daySum, dayWsum) {
   for (const p of pixels) {
     const idx = p.rad / model(p) / geo(p);
     if (!Number.isFinite(idx)) continue;
-    const w = p.mus * p.mue;
+    const w = p.mus * p.mue * feather(p);
     for (const c of footprintCells(p)) {
       if (c < 0) continue;
       sum[c] += idx * w;
@@ -479,4 +664,6 @@ for (const [date, list] of todo) {
   console.log(`  ${date}: ${byOrbit.size} orbits, ${used} pixels`);
 }
 if (diag.n) console.log(`  slit-gain profile peak-to-peak, mean over ${diag.n} orbits: ${(diag.before / diag.n).toFixed(2)}% before destripe${DESTRIPE === 'off' ? '' : `, ${(diag.after / diag.n).toFixed(2)}% after`}`);
+if (flatStats.n) console.log(`  swath slit correction: ${flatStats.n} swaths, rms ${(Math.sqrt(flatStats.sum2 / flatStats.n) * 100).toFixed(2)}%, max ${(flatStats.max * 100).toFixed(1)}%`);
+if (matchStats.n) console.log(`  swath gain matching: ${matchStats.n} orbits, rms gain ${(Math.sqrt(matchStats.sum2 / matchStats.n) * 100).toFixed(2)}%, max ${(matchStats.max * 100).toFixed(1)}%, rms overlap step ${(Math.sqrt(matchStats.before / Math.max(1, matchStats.pairs)) * 100).toFixed(2)}% (${matchStats.pairs} pairs) before matching`);
 console.log(`IUVS done${EDGE_CLEAN ? ` (edge clean removed ${stats.removed} cell-orbits)` : ''}`);

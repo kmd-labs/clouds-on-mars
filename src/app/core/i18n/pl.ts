@@ -6,10 +6,6 @@ export const PL: Dict = {
   langName: 'Polski',
 
   // Top HUD & Navigation
-  settingsTitle: 'Ustawienia',
-  themeLabel: 'Wygląd',
-  themeLight: 'Jasny',
-  themeDark: 'Ciemny',
   changeLanguage: 'Język',
   chooseView: 'Widok',
   stageAriaLabel: 'Wizualizacja chmur na Marsie',
@@ -25,12 +21,12 @@ export const PL: Dict = {
   options: 'Opcje',
   introOpen: 'Wprowadzenie',
   panel: {
-    groups: { datasets: 'Zbiory danych i misje', layers: 'Warstwy atmosferyczne', visual: 'Ustawienia wizualizacji', time: 'Czas i pokrycie' },
-    groupsShort: { datasets: 'Dane', layers: 'Warstwy', visual: 'Wygląd', time: 'Czas' },
+    groups: { datasets: 'Zbiory danych i misje', layers: 'Warstwy mapy i regiony', visual: 'Ustawienia wizualizacji' },
+    groupsShort: { datasets: 'Dane', layers: 'Warstwy', visual: 'Wygląd' },
     uiLabel: 'Interfejs',
     uiBasic: 'Podstawowy',
     uiAdvanced: 'Zaawansowany',
-    uiHint: 'Podstawowy: zbiór danych, warstwa, tryb luk, oś czasu i legenda. Zaawansowany: także przełączniki warstw, kolory, planeta, okno, prędkość, porównanie, regiony i źródła danych',
+    uiHint: 'Podstawowy: zbiór danych, oś czasu, legenda i pokrycie. Zaawansowany: także przełączniki warstw, kolory, planeta, prędkość odtwarzania, porównanie, regiony i źródła danych. Analiza, uzupełnianie luk i warstwa atmosfery są w menu Tryb',
     sheetExpand: 'Pokaż ustawienia',
     sheetCollapse: 'Ukryj ustawienia',
     retry: 'Spróbuj ponownie',
@@ -91,34 +87,21 @@ export const PL: Dict = {
     covBaselineNote: 'Komórki z co najmniej jedną obserwacją w oknie Ls; średnio {n} dni na komórkę',
     imgTitle: 'Obraz w barwach UV',
     imgBody: 'Fałszywe barwy z trzech pasm średniego UV, rozciągane osobno dla każdej orbity; wagi barw, beżowy odcień i biały brzeg tarczy dobrano dla wyglądu. Jasne, białoniebieskie plamy to zwykle chmury lodowe lub mgła; beżowe tło to powierzchnia. Ku terminatorowi i biegunom barwa przechodzi w szarość. Luki między skanami do ok. 3,5° są interpolowane.',
-    imgNote: 'To obraz poglądowy, nie pomiar. Styl inspirowany projektem Cloudspotting on Mars: Shapes (Zooniverse).',
-    noneHint: 'Warstwa wyłączona: widać tylko mapę Marsa, regiony i łaziki.'
+    imgNote: 'To obraz poglądowy, nie pomiar. Styl inspirowany projektem Cloudspotting on Mars: Shapes (Zooniverse).'
   },
-  entry: {
-    lookTitle: 'Wybierz wygląd Marsa',
-    lookKinds: { light: 'Atlas', dark: 'Północ' },
-    lookNames: { light: 'Jasny', dark: 'Ciemny' },
-    lookNotes: {
-      light: 'Planeta na papierze: jasne panele, czytelne za dnia i w druku.',
-      dark: 'Planeta nocą: granatowe panele, na których chmury świecą.'
-    },
-    lookPick: 'Wybierz',
-    lookChange: 'Zmień wygląd',
-    scroll: 'Przewiń opowieść',
-    skip: 'Przejdź do mapy',
-    outline: 'W tym wprowadzeniu',
-    cta: 'Otwórz mapę',
-    prev: 'Poprzednia część',
-    next: 'Następna część',
-    close: 'Zamknij wprowadzenie'
+  mode: {
+    label: 'Tryb',
+    analysis: 'Analiza',
+    gaps: 'Uzupełnianie luk',
+    layer: 'Warstwa atmosfery',
+    short: { day: 'Dzień po dniu', base: 'Poziom sezonowy' },
+    layerShort: { h2o: 'lód H₂O', co2: 'lód CO₂', dust: 'pył' },
+    imagery: 'kolor UV'
   },
   landing: {
     appName: 'Chmury na Marsie',
     navLabel: 'Sekcje',
     nav: { spacecraft: 'Sondy i instrumenty', numbers: 'W liczbach', layers: 'Co obserwujemy', method: 'Jak to działa', gaps: 'Luki w danych', sources: 'Dane i źródła' },
-    lookLabel: 'Wygląd',
-    dark: 'Ciemny',
-    light: 'Jasny',
     langLabel: 'Język',
     toMap: 'Otwórz mapę',
     heroKicker: 'Interaktywny eksplorator atmosfery Marsa',
@@ -142,7 +125,7 @@ export const PL: Dict = {
     story: { kicker: 'Pogoda na Marsie', title: 'Niebo niepodobne do naszego' },
     explore: 'Odkrywaj Marsa',
     learn: 'Poznaj naukę',
-    heroNote: 'Glob obok tego tekstu jest na żywo: chmury lodu wodnego zmapowane przez MRO/MARCI w 36. roku marsjańskim.',
+    heroNote: 'Glob na tej stronie jest na żywo: chmury lodu wodnego zmapowane przez MRO/MARCI w 36. roku marsjańskim.',
     spacecraft: {
       title: 'Sondy i instrumenty',
       lead: 'Trzy orbitery, cztery instrumenty. Każdy widzi atmosferę inaczej: jedne mapują całą dzienną stronę na jednym zdjęciu, inne sondują atmosferę wzdłuż wąskiego pasa.',
@@ -269,6 +252,7 @@ export const PL: Dict = {
   viewGlobe: 'Glob',
   heights: {
     view: 'Wysokość chmur',
+    viewShort: 'Wysokości',
     viewDesc: 'Jak wysoko są chmury: przekrój według szerokości i wysokości, w porównaniu z Ziemią',
     quantityLabel: 'Pokaż',
     ice: 'Lód wodny',
@@ -351,6 +335,7 @@ export const PL: Dict = {
   nextDay: 'Następny dzień',
   speed: 'Prędkość odtwarzania',
   daysPerSecond: 'dni/s',
+  playbackPersistHint: 'Podczas odtwarzania poprzedni dzień stopniowo znika, żeby obraz był płynny',
   layers: 'Warstwy',
   layerClouds: 'Chmury',
   layerCaps: 'Czapy polarne',
@@ -370,17 +355,14 @@ export const PL: Dict = {
   objZoom: 'Przybliż',
   objMission: 'Strona misji',
   regionOpen: 'kliknij, aby otworzyć mapę regionu',
-  species: 'Pokaż',
-  speciesNames: { h2o: 'Lód H₂O', co2: 'Lód CO₂', dust: 'Pył', none: 'Brak (sam Mars)' },
+  speciesNames: { h2o: 'Lód H₂O', co2: 'Lód CO₂', dust: 'Pył' },
   speciesHints: {
     h2o: 'Chmury z lodu wodnego: najczęstsze chmury na Marsie, z mikronowych kryształków lodu',
     co2: 'Gdzie powietrze jest dość zimne, by zamarzał CO₂ (suchy lód), według profili temperatury MCS. Dla tego okresu nie ma publicznych pomiarów lodu CO₂, więc to warunki do powstania chmur, nie zaobserwowane chmury',
-    dust: 'Kolumna pyłu w atmosferze (MCS, podczerwień)',
-    none: 'Bez warstwy danych: sama mapa Marsa z regionami i łazikami'
+    dust: 'Kolumna pyłu w atmosferze (MCS, podczerwień)'
   },
   speciesImagery: 'Obrazy w barwach UV to jedna warstwa',
-  displayMode: 'Mapa pokazuje',
-  displayModeNames: { day: 'Dzień', base: 'Poziom sezonowy' },
+  displayModeNames: { day: 'Analiza dzień po dniu', base: 'Poziom sezonowy' },
   displayModeHints: {
     day: 'Obserwacje wybranego dnia',
     base: 'Średnia z własnych obserwacji tego zbioru w tym samym 5° oknie Ls'

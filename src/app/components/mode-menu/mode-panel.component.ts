@@ -1,0 +1,105 @@
+import { Component, computed, inject, input } from '@angular/core';
+import { BreakpointService, SwitcherComponent, SwitcherOption } from '@kmd/design-system';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { CloudsDataService } from '../../core/services/clouds-data.service';
+import { DisplayMode, MarsStateService, WINDOWS } from '../../core/services/mars-state.service';
+import { CLIMATOLOGY_MODES, GapMode } from '../../core/utils/compose';
+import { Species } from '../../core/models/clouds.model';
+import { baselineLineText, sourceNames } from '../../core/utils/layer-text';
+
+let nextId = 0;
+
+/**
+ * The Mode choices in three labelled groups: analysis (day by day or the seasonal baseline), gap filling
+ * ("full images instead of stripes") and the atmospheric layer. Shown in the header Mode popover, and in the
+ * dock's settings sheet on phones.
+ */
+@Component({
+  selector: 'app-mode-panel',
+  standalone: true,
+  imports: [SwitcherComponent],
+  templateUrl: './mode-panel.component.html',
+  styleUrl: './mode-panel.component.scss'
+})
+export class ModePanelComponent {
+  readonly i18n = inject(I18nService);
+  readonly state = inject(MarsStateService);
+  private readonly data = inject(CloudsDataService);
+  private readonly bp = inject(BreakpointService);
+
+  /** Inside the phone settings sheet (no popover frame, full-width rows). */
+  readonly sheet = input(false);
+  readonly uid = `mode-${nextId++}`;
+
+  /** Day by day vs the seasonal baseline of the selected dataset. */
+  readonly displayOptions = computed<SwitcherOption<DisplayMode>[]>(() => {
+    const t = this.i18n.t();
+    const off = this.state.isImagery() || !this.data.meta()?.baseline;
+    return (['day', 'base'] as DisplayMode[]).map(m => ({
+      value: m,
+      label: t.displayModeNames[m],
+      tooltip: m === 'base' && off ? t.baselineUnavailable : t.displayModeHints[m],
+      disabled: m === 'base' && off
+    }));
+  });
+
+  /** Why gap filling is inactive (baseline or UV colour pictures), else null. */
+  readonly gapOffNote = computed(() => {
+    const t = this.i18n.t();
+    return this.state.isImagery() ? t.gapOffImagery : this.state.baselineOn() ? t.gapOffBaseline : null;
+  });
+
+  readonly gapOptions = computed<SwitcherOption<GapMode>[]>(() => {
+    const t = this.i18n.t();
+    const climOk = this.state.species() === 'h2o' && !!this.data.meta()?.climGain && !!this.data.climIndex();
+    const off = !!this.gapOffNote();
+    const short = this.bp.mobile();
+    return (['raw', 'A', 'C', 'D', 'E'] as GapMode[]).map(g => {
+      const needsClim = CLIMATOLOGY_MODES.includes(g);
+      return {
+        value: g,
+        label: short && g !== 'raw' ? g : t.gapNames[g],
+        tooltip: needsClim && !climOk ? `${t.gapHints[g]} (${t.gapNeedsH2o})` : t.gapHints[g],
+        disabled: off || (needsClim && !climOk)
+      };
+    });
+  });
+
+  readonly windowOptions = computed<SwitcherOption<number>[]>(() =>
+    WINDOWS.map(w => ({ value: w, label: `${w}`, tooltip: `${w} ${this.i18n.t().days}` }))
+  );
+
+  readonly speciesOptions = computed<SwitcherOption<Species>[]>(() => {
+    const t = this.i18n.t();
+    const avail = this.state.availableSpecies();
+    const imagery = this.state.isImagery();
+    return (['h2o', 'co2', 'dust'] as Species[]).map(s => {
+      const ok = avail.includes(s);
+      return {
+        value: s,
+        label: t.speciesNames[s],
+        tooltip: imagery ? t.speciesImagery : ok ? t.speciesHints[s] : `${t.speciesNames[s]}: ${t.speciesUnavailable}`,
+        disabled: !ok
+      };
+    });
+  });
+
+  /** "Seasonal baseline · Ls 150–155° · average of 9 days of MAVEN/IUVS" (baseline on), else null. */
+  readonly baselineLine = computed(() => {
+    const b = this.state.baselineInfo();
+    if (!b || !this.state.baselineOn()) return null;
+    const t = this.i18n.t();
+    return baselineLineText(t, b, sourceNames(t, this.data.meta()?.sources, this.state.species()));
+  });
+
+  readonly analysisHint = computed(() => {
+    const t = this.i18n.t();
+    if (this.state.isImagery()) return t.baselineUnavailable;
+    return this.state.baselineOn() ? t.baselineHint : t.displayModeHints.day;
+  });
+
+  readonly layerHint = computed(() => {
+    const t = this.i18n.t();
+    return this.state.isImagery() ? t.speciesImagery : t.speciesHints[this.state.species()];
+  });
+}

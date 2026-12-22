@@ -1,0 +1,85 @@
+@use "variables" as *;
+
+:host {
+  display: block;
+}
+
+.mode {
+  display: grid;
+  gap: 4px;
+
+  &__group {
+    display: grid;
+    gap: 6px;
+    padding: 12px 4px;
+
+    & + & {
+      border-top: 1px solid color("line");
+    }
+
+    &:first-child {
+      padding-top: 4px;
+    }
+
+    &:last-child {
+      padding-bottom: 2px;
+    }
+  }
+
+  &__label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    margin: 0;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: color("accent");
+  }
+
+  &__sub {
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: color("text-dim");
+  }
+
+  &__window {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__unit {
+    font-size: 11.5px;
+    color: color("text-dim");
+  }
+
+  &__line {
+    margin: 0;
+    font-family: var(--font-family-mono);
+    font-size: 11px;
+    line-height: 1.4;
+    color: color("text-main");
+  }
+
+  &__hint {
+    margin: 0;
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: color("text-desc");
+
+    &--off {
+      color: color("text-dim");
+      font-style: italic;
+    }
+  }
+
+  // Phone settings sheet: no popover frame, a titled block among the dock settings
+  &--sheet &__group {
+    padding: 10px 0;
+  }
+}

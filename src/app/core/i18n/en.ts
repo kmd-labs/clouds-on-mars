@@ -6,10 +6,6 @@ export const EN: Dict = {
   langName: 'English',
 
   // Top HUD & Navigation
-  settingsTitle: 'Settings',
-  themeLabel: 'Appearance',
-  themeLight: 'Light',
-  themeDark: 'Dark',
   changeLanguage: 'Language',
   chooseView: 'View',
   stageAriaLabel: 'Mars clouds globe',
@@ -25,12 +21,12 @@ export const EN: Dict = {
   options: 'Options',
   introOpen: 'Introduction',
   panel: {
-    groups: { datasets: 'Datasets & missions', layers: 'Atmospheric layers', visual: 'Visualization settings', time: 'Time & coverage' },
-    groupsShort: { datasets: 'Datasets', layers: 'Layers', visual: 'Visual', time: 'Time' },
+    groups: { datasets: 'Datasets & missions', layers: 'Map layers & regions', visual: 'Visualization settings' },
+    groupsShort: { datasets: 'Datasets', layers: 'Layers', visual: 'Visual' },
     uiLabel: 'Interface',
     uiBasic: 'Basic',
     uiAdvanced: 'Advanced',
-    uiHint: 'Basic: dataset, layer, gap mode, timeline and legend. Advanced: also layer toggles, colours, planet, window, speed, comparison, regions and data sources',
+    uiHint: 'Basic: dataset, timeline, legend and coverage. Advanced: also layer toggles, colours, planet, playback speed, comparison, regions and data sources. Analysis, gap filling and the atmospheric layer are in the Mode menu',
     sheetExpand: 'Show settings',
     sheetCollapse: 'Hide settings',
     retry: 'Try again',
@@ -91,34 +87,21 @@ export const EN: Dict = {
     covBaselineNote: 'Cells with at least one observation in the Ls window; on average {n} days each',
     imgTitle: 'UV colour image',
     imgBody: 'False colour from three mid-UV bands, stretched separately for each orbit; colour weights, the tan tint and the white limb are chosen for the look. Bright, bluish-white patches are usually ice cloud or haze; the tan background is the surface. Colour fades to grey toward the terminator and poles. Gaps between scans up to ~3.5° wide are interpolated.',
-    imgNote: 'Display imagery, not a measurement. Style inspired by Cloudspotting on Mars: Shapes (Zooniverse).',
-    noneHint: 'Layer off: only the Mars basemap, regions and rovers are shown.'
+    imgNote: 'Display imagery, not a measurement. Style inspired by Cloudspotting on Mars: Shapes (Zooniverse).'
   },
-  entry: {
-    lookTitle: 'Choose how Mars looks',
-    lookKinds: { light: 'Atlas', dark: 'Midnight' },
-    lookNames: { light: 'Light', dark: 'Dark' },
-    lookNotes: {
-      light: 'The planet on paper: bright panels, easy to read by day and in print.',
-      dark: 'The planet at night: deep blue panels that let the clouds glow.'
-    },
-    lookPick: 'Choose',
-    lookChange: 'Change the look',
-    scroll: 'Scroll the story',
-    skip: 'Skip to the map',
-    outline: 'In this introduction',
-    cta: 'Open the map',
-    prev: 'Previous part',
-    next: 'Next part',
-    close: 'Close the introduction'
+  mode: {
+    label: 'Mode',
+    analysis: 'Analysis',
+    gaps: 'Gap filling',
+    layer: 'Atmospheric layer',
+    short: { day: 'Day by day', base: 'Seasonal baseline' },
+    layerShort: { h2o: 'H₂O ice', co2: 'CO₂ ice', dust: 'Dust' },
+    imagery: 'UV colour'
   },
   landing: {
     appName: 'Clouds on Mars',
     navLabel: 'Sections',
     nav: { spacecraft: 'Spacecraft & instruments', numbers: 'By the numbers', layers: 'What we observe', method: 'How it works', gaps: 'Data gaps', sources: 'Data & sources' },
-    lookLabel: 'Appearance',
-    dark: 'Dark',
-    light: 'Light',
     langLabel: 'Language',
     toMap: 'Open the map',
     heroKicker: 'An Interactive Mars Atmospheric Explorer',
@@ -142,7 +125,7 @@ export const EN: Dict = {
     story: { kicker: 'Mars weather', title: 'A sky unlike ours' },
     explore: 'Explore Mars',
     learn: 'Learn the science',
-    heroNote: 'The globe beside this text is live: water-ice clouds mapped by MRO/MARCI in Mars Year 36.',
+    heroNote: 'The globe on this page is live: water-ice clouds mapped by MRO/MARCI in Mars Year 36.',
     spacecraft: {
       title: 'Spacecraft & instruments',
       lead: 'Three orbiters, four instruments. Each sees the atmosphere differently: some map the whole day side in one picture, others sound the atmosphere along a narrow track.',
@@ -269,6 +252,7 @@ export const EN: Dict = {
   viewGlobe: 'Globe',
   heights: {
     view: 'Cloud heights',
+    viewShort: 'Heights',
     viewDesc: 'How high the clouds are: a latitude and height section, compared with Earth',
     quantityLabel: 'Show',
     ice: 'Water ice',
@@ -351,6 +335,7 @@ export const EN: Dict = {
   nextDay: 'Next day',
   speed: 'Playback speed',
   daysPerSecond: 'days/s',
+  playbackPersistHint: 'While playing, the previous day fades out so the view stays smooth',
   layers: 'Layers',
   layerClouds: 'Clouds',
   layerCaps: 'Polar caps',
@@ -370,17 +355,14 @@ export const EN: Dict = {
   objZoom: 'Zoom in',
   objMission: 'Mission page',
   regionOpen: 'click to open the regional map',
-  species: 'Show',
-  speciesNames: { h2o: 'H₂O ice', co2: 'CO₂ ice', dust: 'Dust', none: 'None (Mars only)' },
+  speciesNames: { h2o: 'H₂O ice', co2: 'CO₂ ice', dust: 'Dust' },
   speciesHints: {
     h2o: 'Water-ice clouds: the common Martian clouds, made of micron-size ice crystals',
     co2: 'Where the air is cold enough for CO₂ (dry ice) to freeze, from MCS temperature profiles. No public CO₂-ice retrievals exist for this period, so this marks cloud-forming conditions, not observed clouds',
-    dust: 'Airborne dust column (MCS infrared)',
-    none: 'No data layer: only the Mars basemap, with regions and rovers'
+    dust: 'Airborne dust column (MCS infrared)'
   },
   speciesImagery: 'The UV colour pictures are a single layer',
-  displayMode: 'Map shows',
-  displayModeNames: { day: 'Day', base: 'Seasonal baseline' },
+  displayModeNames: { day: 'Day-by-day analysis', base: 'Seasonal baseline' },
   displayModeHints: {
     day: 'The observations of the selected day',
     base: 'The average of this dataset’s own observations in the same 5° Ls window'

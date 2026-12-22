@@ -124,8 +124,6 @@ export interface Frame {
 
 /** What the cloud layer shows: water-ice clouds, CO2 cloud-forming conditions, or dust. */
 export type Species = 'h2o' | 'co2' | 'dust';
-/** The "Show" choice: a species, or 'none' for the bare Mars basemap. */
-export type LayerChoice = Species | 'none';
 
 /** One decoded seasonal-baseline bin (planes as in the day frames; `count` = days that observed each cell). */
 export interface BaselineFrame {

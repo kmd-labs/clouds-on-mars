@@ -12,16 +12,18 @@
         (btnClick)="about.open({ lang: i18n.lang() })">
       </app-brand>
 
-      <div class="header__settings glass-panel">
-        <app-button
+      <!-- Language pill: the compact EN / PL dropdown -->
+      <div class="header__settings header__settings--lang glass-panel">
+        <app-dropdown
           variant="ghost"
           [size]="bp.mobileLandscape() ? 'sm' : 'md'"
-          [iconOnly]="true"
-          [ariaLabel]="t.settingsTitle"
-          [appTooltip]="t.settingsTitle"
-          (btnClick)="openSettings()">
-          <lucide-icon [img]="settingsIcon" [size]="16" aria-hidden="true"></lucide-icon>
-        </app-button>
+          [options]="langOptions"
+          [value]="i18n.lang()"
+          [icon]="bp.tablet() ? null : langIcon"
+          menuMinWidth="150px"
+          [ariaLabel]="t.changeLanguage"
+          (valueChange)="i18n.setLang($event)">
+        </app-dropdown>
       </div>
       <div class="header__settings glass-panel">
         <app-button
@@ -65,6 +67,13 @@
           (valueChange)="state.selectDataset($event)">
         </app-dropdown>
       </div>
+      <!-- Mode: analysis, gap filling and atmospheric layer (on phones these live in the dock's settings sheet;
+           the cloud-heights chart has its own quantity and day/night switches) -->
+      @if (!bp.mobile() && state.view() !== 'heights') {
+        <div class="header__view header__view--mode glass-panel">
+          <app-mode-menu [size]="bp.mobileLandscape() ? 'sm' : 'md'"></app-mode-menu>
+        </div>
+      }
     </div>
   </header>
 

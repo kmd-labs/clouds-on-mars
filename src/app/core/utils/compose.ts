@@ -29,6 +29,8 @@ export interface ComposeInput {
   /** Today first, then earlier frames dated within windowDays - 1 calendar days (see windowIndices). */
   frames: Frame[];
   clim: ClimatologyBin | null;
+  /** Playback persistence (mode A only): earlier days fade by age from fairly opaque, never stippled. */
+  persist?: boolean;
 }
 
 const DAY_MS = 86400000;
@@ -88,7 +90,7 @@ export function compose(inp: ComposeInput, out: Uint8Array, capOut: Uint8Array):
         const d = meta.frames[f.index]?.date;
         return d && !Number.isNaN(t0) ? t0 - dayNumber(d) : k;
       });
-      fillRecent(x, q, frames.map(pick), ages, noData, toX, inp.windowDays);
+      fillRecent(x, q, frames.map(pick), ages, noData, toX, inp.windowDays, inp.persist);
     }
     else if (mode === 'C') pushPullFill(x, q, W, H);
     else if (CLIMATOLOGY_MODES.includes(mode) && inp.species === 'h2o' && inp.clim && meta.climGain) {
@@ -156,13 +158,13 @@ export function boxCoverage(meta: DatasetMeta, species: Species, frame: Frame, b
 }
 
 /** Option A: newest earlier observation within the window, quality falling with age. */
-function fillRecent(x: Float32Array, q: Uint8Array, planes: (Uint8Array | null)[], ages: number[], noData: number, toX: number, windowDays: number): void {
+function fillRecent(x: Float32Array, q: Uint8Array, planes: (Uint8Array | null)[], ages: number[], noData: number, toX: number, windowDays: number, persist = false): void {
   const n = x.length;
   for (let k = 1; k < planes.length; k++) {
     const p = planes[k];
     const age = ages[k]; // calendar days before today
     if (!p || age > windowDays - 1) continue;
-    const qual = Math.max(70, Math.round(Q_OBSERVED - (age * 175) / Math.max(1, windowDays - 1)));
+    const qual = persist ? Math.round(Q_OBSERVED - age * 70) : Math.max(70, Math.round(Q_OBSERVED - (age * 175) / Math.max(1, windowDays - 1)));
     for (let i = 0; i < n; i++) {
       if (!Number.isNaN(x[i]) || p[i] === noData) continue;
       x[i] = p[i] * toX;

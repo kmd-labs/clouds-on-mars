@@ -284,7 +284,7 @@ export class HeightsComponent implements AfterViewInit, OnDestroy {
     // Plot rectangle: below the control bar, above the footer text and the dock
     const bar = this.barRef().nativeElement.getBoundingClientRect();
     const foot = this.footRef().nativeElement.getBoundingClientRect();
-    const rulerW = mobile ? 74 : 150;
+    const rulerW = mobile ? 96 : 150;
     const gap = mobile ? 6 : 14;
     const L = this.layout;
     L.w = W;
@@ -441,11 +441,9 @@ export class HeightsComponent implements AfterViewInit, OnDestroy {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = text;
-    const lx = bx + (mobile ? 12 : 30);
-    for (const l of labels) {
-      const wrap = mobile && l.text.length > 0;
-      ctx.fillText(l.text, wrap ? bx + 12 : lx, l.y, rulerW - (wrap ? 18 : 36));
-    }
+    // Labels start right of the Everest peak marker (bx + 18…26), so they never run over it
+    const lx = bx + 30;
+    for (const l of labels) ctx.fillText(l.text, lx, l.y, Math.max(20, rulerW - 36));
   }
 
   private drawStars(ctx: CanvasRenderingContext2D, W: number, H: number): void {

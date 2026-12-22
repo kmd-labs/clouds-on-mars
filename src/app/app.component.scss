@@ -40,17 +40,65 @@
     pointer-events: auto;
   }
 
+  &__left {
+    flex: none;
+  }
+
+  // The right pills share what is left of the row: they keep their width while there is room, then shrink
+  // together (their labels end in an ellipsis) instead of running under the left pills
+  &__right {
+    flex: 0 1 auto;
+    justify-content: flex-end;
+    min-width: 0;
+  }
+
   &__settings,
   &__view {
     @include header-pill;
     transition: opacity transition("fast"), visibility transition("fast");
   }
 
+  // Right pills: view, dataset, mode (same height and glass as the brand pill)
   &__view {
-    width: 230px;
+    flex: 0 1 210px;
+    min-width: 96px;
 
     &--region {
-      width: 200px;
+      flex-basis: 180px;
+      min-width: 92px;
+    }
+
+    &--mode {
+      flex-basis: 250px;
+      min-width: 112px;
+    }
+  }
+
+  @include respond-to("desktop") {
+    &__view {
+      flex-basis: 180px;
+
+      &--region {
+        flex-basis: 150px;
+      }
+
+      &--mode {
+        flex-basis: 220px;
+      }
+    }
+  }
+
+  @include respond-to("tablet") {
+    &__view {
+      flex-basis: 160px;
+
+      &--region {
+        flex-basis: 120px;
+      }
+
+      &--mode {
+        flex-basis: 196px;
+      }
     }
   }
 
@@ -65,10 +113,10 @@
     }
 
     &__view {
-      width: 150px;
+      flex-basis: 150px;
 
       &--region {
-        width: 120px;
+        flex-basis: 150px;
       }
     }
   }
@@ -90,6 +138,10 @@
   @include respond-to("mobile") {
     display: none;
   }
+}
+
+.header__settings--lang {
+  min-width: 0;
 }
 
 .stage {

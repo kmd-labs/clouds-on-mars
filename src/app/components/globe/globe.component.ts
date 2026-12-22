@@ -49,8 +49,13 @@ const DEG = Math.PI / 180;
 /** Every dataset shares the 0.5° grid written by scripts/lib/grid.mjs. */
 const GRID_W = 720;
 const GRID_H = 360;
-/** Seconds for the crossfade between two daily maps. */
-const FADE_S = 0.22;
+/** Crossfade between two daily maps: seconds for a manual step, share of one day's interval while playing (capped), reduced motion. */
+/** Days (today + previous) kept visible while playing in Raw mode. */
+const PERSIST_DAYS = 3;
+const FADE_MANUAL_S = 0.35;
+const FADE_PLAY_SHARE = 0.85; // while playing, morph over most of each day's interval
+const FADE_MAX_S = 1.7; // 0.5x: 1.7 s of a 2 s day, 1x: 0.85 s
+const FADE_REDUCED_S = 0.12;
 
 @Component({
   selector: 'app-globe',
@@ -112,6 +117,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   private imgTex?: THREE.DataTexture;
   private readonly imgCache = new Map<string, Promise<Uint8Array>>();
   private fade = 1;
+  /** Real seconds since the previous frame (not capped like the animation dt): drives playback and the crossfade. */
+  private clockDt = 1 / 60;
   /** Bumped by every frame request so a slow (older) request never overwrites a newer one. */
   private requestSeq = 0;
 
@@ -239,6 +246,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       const i = this.state.frameIndex();
       this.state.gapMode();
       this.state.windowDays();
+      this.state.playing(); // Raw shows the previous days fading out only while playing
       this.state.species();
       this.state.baselineOn();
       this.state.reloadNonce();
@@ -347,7 +355,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     const basemap = this.state.basemap();
     this.theme.isDark(); // the plain sphere's colour follows the theme
     if (this.cloudMat) {
-      this.cloudMat.uniforms['uShowClouds'].value = layers.clouds && species !== 'none' ? 1 : 0;
+      this.cloudMat.uniforms['uShowClouds'].value = layers.clouds ? 1 : 0;
       this.cloudMat.uniforms['uSpecies'].value = ['h2o', 'co2', 'dust'].indexOf(species);
       this.cloudMat.uniforms['uPalette'].value = STYLES.indexOf(style);
     }
@@ -1003,10 +1011,12 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     if (meta.imagery) return this.showImagery(meta, index, seq);
     // Baseline: the dataset's own average for this Ls window, shown as is (no gap filling)
     const baseOn = this.state.baselineOn();
-    const mode = baseOn ? 'raw' : this.state.gapMode();
-    const windowDays = this.state.windowDays();
+    // While playing in Raw, the previous PERSIST_DAYS - 1 days stay visible, fading out, so partial coverage glides
+    const persist = !baseOn && this.state.playing() && this.state.gapMode() === 'raw';
+    const mode = persist ? 'A' : baseOn ? 'raw' : this.state.gapMode();
+    const windowDays = persist ? PERSIST_DAYS : this.state.windowDays();
     // "None" hides the cloud layer; the day is still composed for the polar caps and the timeline
-    const species: Species = this.state.species() === 'none' ? 'h2o' : (this.state.species() as Species);
+    const species: Species = this.state.species();
     const datasetChanged = this.state.shownIndex() < 0;
     let frames: Frame[];
     let clim = null;
@@ -1037,7 +1047,9 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     const capOut = this.capA!;
     this.capA = this.capB;
     this.capB = capOut;
-    const counts = compose({ meta, species, mode, windowDays, frames, clim }, out.image.data as Uint8Array, capOut.image.data as Uint8Array);
+    const composed = compose({ meta, species, mode, windowDays, frames, clim, persist }, out.image.data as Uint8Array, capOut.image.data as Uint8Array);
+    // Persisted cells are not observations of the shown day: the dock keeps the day's own coverage
+    const counts = persist ? { ...composed, estimated: 0, missing: composed.total - composed.observed } : composed;
     // Observed cells inside each regional box (raw plane of today, no gap filling), only 4 small boxes
     const regionCov: Record<string, { observed: number; total: number }> = {};
     for (const r of REGIONS) regionCov[r.id] = boxCoverage(meta, species, frames[0], r.box);
@@ -1241,7 +1253,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     const baseOn = this.state.baselineOn() && !!cmp.baseline;
     const mode = baseOn ? 'raw' : this.state.gapMode();
     const windowDays = this.state.windowDays();
-    const species: Species = this.state.species() === 'none' ? 'h2o' : (this.state.species() as Species);
+    const species: Species = this.state.species();
     try {
       const idx = mode === 'A' ? windowIndices(cmp, ci, windowDays) : [ci];
       const frames = baseOn
@@ -1434,7 +1446,12 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     if (this.animId) cancelAnimationFrame(this.animId);
     this.animId = 0;
     this.dirty = false;
-    const dt = this.lastTime ? Math.min((now - this.lastTime) / 1000, 0.05) : 1 / 60;
+    // Wall-clock time since the last frame. Camera glides use it capped at 50 ms; the playback clock and the day
+    // crossfade use the real elapsed time (up to 1 s), so playback keeps its speed when the browser lowers the frame
+    // rate (power saving, background) and does not speed up when interaction brings it back to 60 fps.
+    const raw = this.lastTime ? Math.min((now - this.lastTime) / 1000, 1) : 1 / 60;
+    const dt = Math.min(raw, 0.05);
+    this.clockDt = raw;
     this.lastTime = now;
 
     if (this.region) this.drawMap(dt);
@@ -1445,6 +1462,24 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     if (busy && !this.animId) this.ngZone.runOutsideAngular(() => (this.animId = requestAnimationFrame(this.animate)));
     else this.lastTime = 0;
   };
+
+  /**
+   * Advances the A -> B day crossfade (eased) and the playback clock. While playing the fade spans most of one day's
+   * interval so the clouds morph continuously; manual steps use a short fade. The clock does not wait for the fade:
+   * it only waits for the next day to be composed (state.tick checks shownIndex), so there is no pause between days.
+   */
+  private stepFade(_frameDt: number): void {
+    const dt = this.clockDt;
+    if (this.fade < 1) {
+      const playing = this.state.playing();
+      const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const dur = reduced ? FADE_REDUCED_S : playing ? Math.min(FADE_MAX_S, FADE_PLAY_SHARE / this.state.speed()) : FADE_MANUAL_S;
+      this.fade = Math.min(1, this.fade + dt / dur);
+      const k = this.fade * this.fade * (3 - 2 * this.fade); // smoothstep
+      for (const m of [this.marsMat, this.cloudMat]) if (m) m.uniforms['uFade'].value = k;
+    }
+    this.state.tick(dt);
+  }
 
   private drawGlobe(dt: number): void {
     if (this.flight) {
@@ -1466,11 +1501,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       this.cloudMat.uniforms['uNearFade'].value = THREE.MathUtils.smoothstep(alt, 0.35, 2.2);
     }
 
-    if (this.fade < 1) {
-      this.fade = Math.min(1, this.fade + dt / FADE_S);
-      for (const m of [this.marsMat, this.cloudMat]) if (m) m.uniforms['uFade'].value = this.fade;
-    }
-    if (this.fade >= 1) this.state.tick(dt);
+    this.stepFade(dt);
 
     this.stars?.position.copy(this.camera.position);
     this.wind?.update(dt);
@@ -1634,11 +1665,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     }
     this.sunDir.copy(this.mapSun);
     if (this.cloudMat) this.cloudMat.uniforms['uNearFade'].value = 1;
-    if (this.fade < 1) {
-      this.fade = Math.min(1, this.fade + dt / FADE_S);
-      for (const m of [this.marsMat, this.cloudMat]) if (m) m.uniforms['uFade'].value = this.fade;
-    }
-    if (this.fade >= 1) this.state.tick(dt);
+    this.stepFade(dt);
     this.wind?.update(dt);
     this.updateSplit();
     this.renderer.render(this.scene, this.orthoCam);

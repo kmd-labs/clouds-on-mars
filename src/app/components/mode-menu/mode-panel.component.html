@@ -1,0 +1,56 @@
+@let t = i18n.t();
+
+<div class="mode" [class.mode--sheet]="sheet()">
+  <!-- Analysis: the selected day, or the seasonal baseline of this dataset -->
+  <section class="mode__group" [attr.aria-labelledby]="uid + '-analysis'">
+    <h3 class="mode__label" [id]="uid + '-analysis'">{{ t.mode.analysis }}</h3>
+    <app-switcher
+      size="sm"
+      [fullWidth]="true"
+      [options]="displayOptions()"
+      [value]="state.isImagery() ? 'day' : state.displayMode()"
+      [ariaLabel]="t.mode.analysis"
+      (valueChange)="$event && state.displayMode.set($event)">
+    </app-switcher>
+    @if (baselineLine(); as line) {
+      <p class="mode__line">{{ line }}</p>
+    }
+    <p class="mode__hint">{{ analysisHint() }}</p>
+  </section>
+
+  <!-- Gap filling: "full images instead of stripes" -->
+  <section class="mode__group" [attr.aria-labelledby]="uid + '-gaps'">
+    <h3 class="mode__label" [id]="uid + '-gaps'">{{ t.mode.gaps }}<span class="mode__sub">{{ t.fullImages }}</span></h3>
+    <app-switcher
+      size="sm"
+      [fullWidth]="true"
+      [options]="gapOptions()"
+      [value]="state.gapMode()"
+      [ariaLabel]="t.mode.gaps"
+      (valueChange)="$event && state.gapMode.set($event)">
+    </app-switcher>
+    @if (state.gapMode() === 'A' && !gapOffNote()) {
+      <div class="mode__window">
+        <span class="mode__unit">{{ t.windowDays }}</span>
+        <app-switcher size="sm" [options]="windowOptions()" [value]="state.windowDays()" [ariaLabel]="t.windowDays" (valueChange)="$event !== undefined && state.windowDays.set($event)">
+        </app-switcher>
+        <span class="mode__unit">{{ t.days }}</span>
+      </div>
+    }
+    <p class="mode__hint" [class.mode__hint--off]="!!gapOffNote()">{{ gapOffNote() ?? t.gapHints[state.gapMode()] }}</p>
+  </section>
+
+  <!-- Atmospheric layer -->
+  <section class="mode__group" [attr.aria-labelledby]="uid + '-layer'">
+    <h3 class="mode__label" [id]="uid + '-layer'">{{ t.mode.layer }}</h3>
+    <app-switcher
+      size="sm"
+      [fullWidth]="true"
+      [options]="speciesOptions()"
+      [value]="state.species()"
+      [ariaLabel]="t.mode.layer"
+      (valueChange)="$event && state.species.set($event)">
+    </app-switcher>
+    <p class="mode__hint">{{ layerHint() }}</p>
+  </section>
+</div>

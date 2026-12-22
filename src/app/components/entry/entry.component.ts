@@ -1,6 +1,5 @@
 import { Component, DestroyRef, ElementRef, HostListener, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
-import { LucideAngularModule, ArrowRight, ChevronDown, X, Moon, Sun, ExternalLink, Droplets, Snowflake, Wind, Info, Mountain, Clock } from 'lucide-angular';
-import { ThemeService } from '@kmd/design-system';
+import { LucideAngularModule, ArrowRight, ChevronDown, X, ExternalLink, Droplets, Snowflake, Wind, Info, Mountain, Clock } from 'lucide-angular';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { Lang } from '../../core/i18n/i18n.types';
 import { marsClock } from '../../core/utils/mars-clock';
@@ -10,9 +9,6 @@ import { CloudsDataService } from '../../core/services/clouds-data.service';
 import { DatasetStats as DatasetStatsBase } from '../../core/models/clouds.model';
 import { EARTH_MARS } from '../../core/constants/earth-mars';
 import { DATASET_INFO, GAP_MODES, HERO, INSTRUMENTS, LAYERS, METHOD_STEPS, MISSIONS, QUALITY, REFERENCES } from '../../core/constants/science';
-
-export type Look = 'light' | 'dark';
-export const THEME_KEY = 'mars-clouds.theme';
 
 /** Static project facts (not computed from data). */
 const GRID = { width: 720, height: 360, step: 0.5, cells: 720 * 360 };
@@ -109,8 +105,7 @@ export class EntryComponent {
   readonly i18n = inject(I18nService);
   readonly state = inject(MarsStateService);
   private readonly data = inject(CloudsDataService);
-  private readonly theme = inject(ThemeService);
-  readonly icons = { ArrowRight, ChevronDown, X, Moon, Sun, ExternalLink, Droplets, Snowflake, Wind, Info };
+  readonly icons = { ArrowRight, ChevronDown, X, ExternalLink, Droplets, Snowflake, Wind, Info };
 
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
 
@@ -169,9 +164,10 @@ export class EntryComponent {
   });
 
   readonly lang = computed(() => (this.i18n.lang() === 'pl' ? 'pl' : 'en'));
-  readonly dark = computed(() => this.theme.isDark());
   readonly leaving = signal(false);
   readonly scrolled = signal(false);
+  /** The section under the top bar (highlighted in the bar's navigation). */
+  readonly activeSection = signal<string | null>(null);
 
   readonly sections = computed(() => {
     const t = this.i18n.t().landing;
@@ -291,8 +287,37 @@ export class EntryComponent {
 
   onScroll(): void {
     const el = this.scroller()?.nativeElement;
-    if (el) this.scrolled.set(el.scrollTop > el.clientHeight * 0.6);
+    if (el) {
+      this.scrolled.set(el.scrollTop > el.clientHeight * 0.6);
+      this.trackSection(el);
+    }
     this.updateInset();
+  }
+
+  /** Two-digit number of a section in the navigation ("01"), for the section kickers. */
+  sectionNo(id: string): string {
+    const i = this.sections().findIndex(s => s.id === id);
+    return i < 0 ? '' : String(i + 1).padStart(2, '0');
+  }
+
+  /** Scroll-spy: the last section whose top has passed just under the top bar; keeps its link in view in the bar. */
+  private trackSection(el: HTMLElement): void {
+    const top = el.getBoundingClientRect().top + 96;
+    let current: string | null = null;
+    for (const s of this.sections()) {
+      const node = el.querySelector<HTMLElement>(`#${s.id}`);
+      if (node && node.getBoundingClientRect().top <= top) current = s.id;
+    }
+    if (current === this.activeSection()) return;
+    this.activeSection.set(current);
+    // Narrow bars scroll their links sideways: bring the active one into view (without touching the page scroll)
+    const link = current ? el.querySelector<HTMLElement>(`.bar__link[data-id="${current}"]`) : null;
+    const nav = link?.parentElement;
+    if (!link || !nav) return;
+    const left = link.offsetLeft;
+    const right = left + link.offsetWidth;
+    if (left < nav.scrollLeft) nav.scrollLeft = left - 16;
+    else if (right > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = right - nav.clientWidth + 16;
   }
 
   /** Scrolls to a section. The sections below the hero are deferred, so wait (a few frames) until the target exists. */
@@ -307,15 +332,6 @@ export class EntryComponent {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const top = target.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop - 64;
     el.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
-  }
-
-  setLook(look: Look): void {
-    this.theme.setMode(look);
-    try {
-      localStorage.setItem(THEME_KEY, look);
-    } catch {
-      /* the look lasts for this visit */
-    }
   }
 
   setLang(l: Lang): void {

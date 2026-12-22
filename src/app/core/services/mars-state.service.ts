@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { CloudsDataService } from './clouds-data.service';
 import { ComposeCounts, GapMode } from '../utils/compose';
-import { LayerChoice, Species } from '../models/clouds.model';
+import { Species } from '../models/clouds.model';
 import { RegionId } from '../constants/regions';
 import type { WindLevel } from './wind.service';
 
@@ -10,6 +10,8 @@ export type View = 'globe' | 'heights' | RegionId;
 
 /** Datasets whose days have MCS vertical profiles (the "Cloud heights" view). */
 export const HEIGHTS_DATASETS = ['mcs-2025', 'mix-2025'] as const;
+/** Day the heights view opens on when it has to switch to MCS from a dataset that does not cover the current day. */
+const HEIGHTS_START = '2025-11-15';
 
 /** Colour scales: natural white clouds, or one of four value scales (see globe shader and legend). */
 export type CloudStyle = 'natural' | 'ice' | 'viridis' | 'cividis' | 'bands';
@@ -45,7 +47,7 @@ export type DisplayMode = 'day' | 'base';
 export const COMPARE_DATE = '__date';
 
 /** Playback speeds in days (frames) per second. */
-export const SPEEDS = [2, 6, 15] as const;
+export const SPEEDS = [0.5, 1, 3, 10] as const;
 /** Rolling-window lengths offered for gap mode A. */
 export const WINDOWS = [3, 5, 7] as const;
 
@@ -68,7 +70,7 @@ export class MarsStateService {
   readonly gapMode = signal<GapMode>('raw'); // start with only what was observed that day
   readonly windowDays = signal<number>(WINDOWS[1]);
   readonly layers = signal<Layers>({ clouds: true, caps: true, regions: true, rovers: true, landers: true });
-  readonly species = signal<LayerChoice>('h2o');
+  readonly species = signal<Species>('h2o');
   /** 'base' = seasonal baseline of the selected dataset (hash `m=base`). Ignored by the imagery dataset. */
   readonly displayMode = signal<DisplayMode>('day');
   /** The Ls window and day count of the baseline on screen (set by the globe). */
@@ -147,10 +149,7 @@ export class MarsStateService {
     this.gapNotice.set(null);
     this.datasetId.set(id);
     await this.data.select(id);
-    const sp = this.species();
-    if (sp !== 'none' && !this.availableSpecies().includes(sp)) this.species.set('h2o');
-    // The picture dataset has no layer switch, so it must not open on "none"
-    if (this.isImagery() && sp === 'none') this.species.set('h2o');
+    if (!this.availableSpecies().includes(this.species())) this.species.set('h2o');
     this.baselineInfo.set(null);
     // Stay near the same Earth date when switching between datasets that overlap; else start at the end
     const frames = this.data.frames();
@@ -172,7 +171,15 @@ export class MarsStateService {
     const id = this.datasetId();
     const ok = !!id && (HEIGHTS_DATASETS as readonly string[]).includes(id);
     this.heightsNote.set(!ok);
-    if (!ok) await this.selectDataset('mcs-2025');
+    if (!ok) {
+      const keep = this.frame()?.date;
+      await this.selectDataset('mcs-2025');
+      // The previous day is not covered by MCS (selectDataset fell back to the last day): open on a representative day
+      const now = this.frame()?.date;
+      const meta = this.data.meta();
+      const start = meta ? this.data.indexForDate(meta, HEIGHTS_START) : -1;
+      if (start >= 0 && now && (!keep || Math.abs(Date.parse(now) - Date.parse(keep)) > 2 * 86400000)) this.frameIndex.set(start);
+    }
   }
 
   async selectCompare(id: string | null): Promise<void> {
@@ -298,7 +305,7 @@ export class MarsStateService {
     if (!this.playing() || this.shownIndex() !== this.frameIndex()) return;
     this.acc += dt * this.speed();
     if (this.acc >= 1) {
-      this.acc = Math.min(this.acc - 1, 1);
+      this.acc = Math.min(this.acc - 1, 0.5); // no catch-up burst after a slow compose
       this.step(1);
     }
   }

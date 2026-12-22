@@ -13,25 +13,25 @@
   tabindex="-1"
   [attr.aria-label]="hero.title[l]"
   (scroll)="onScroll()">
-  <!-- Top bar: name, sections, look, language, map -->
+  <!-- Top bar: name, sections, language, map -->
   <header class="bar">
     <button type="button" class="bar__name" (click)="scrollTo('top')">
       <i class="bar__dot" aria-hidden="true"></i>{{ hero.title[l] }}
     </button>
     <nav class="bar__nav" [attr.aria-label]="g.navLabel">
       @for (s of sections(); track s.id) {
-        <button type="button" class="bar__link" (click)="scrollTo(s.id)">{{ s.label }}</button>
+        <button
+          type="button"
+          class="bar__link"
+          [class.bar__link--on]="activeSection() === s.id"
+          [attr.data-id]="s.id"
+          [attr.aria-current]="activeSection() === s.id ? 'true' : null"
+          (click)="scrollTo(s.id)">
+          {{ s.label }}
+        </button>
       }
     </nav>
     <div class="bar__tools">
-      <div class="seg" role="group" [attr.aria-label]="g.lookLabel">
-        <button type="button" class="seg__btn" [attr.aria-pressed]="dark()" [attr.aria-label]="g.dark" [attr.title]="g.dark" (click)="setLook('dark')">
-          <lucide-icon [img]="icons.Moon" [size]="14" aria-hidden="true"></lucide-icon>
-        </button>
-        <button type="button" class="seg__btn" [attr.aria-pressed]="!dark()" [attr.aria-label]="g.light" [attr.title]="g.light" (click)="setLook('light')">
-          <lucide-icon [img]="icons.Sun" [size]="14" aria-hidden="true"></lucide-icon>
-        </button>
-      </div>
       <div class="seg" role="group" [attr.aria-label]="g.langLabel">
         @for (lg of i18n.langs; track lg) {
           <button type="button" class="seg__btn seg__btn--text" [attr.aria-pressed]="i18n.lang() === lg" (click)="setLang(lg)">{{ lg.toUpperCase() }}</button>
@@ -65,7 +65,7 @@
 
       <!-- Mars right now: its orbit, the northern seasons by Ls, and today's position -->
       <div class="orbit glass rise" style="--i: 5">
-        <svg class="orbit__svg" viewBox="0 -10 260 220" role="img" [attr.aria-label]="g.orbit.label">
+        <svg class="orbit__svg" viewBox="-6 -24 290 268" role="img" [attr.aria-label]="g.orbit.label">
           <defs>
             <radialGradient id="orb-sun"><stop offset="0" stop-color="#fff3c4" /><stop offset="0.45" stop-color="#ffb938" /><stop offset="1" stop-color="#ffb938" stop-opacity="0" /></radialGradient>
             <radialGradient id="orb-mars"><stop offset="0" stop-color="#ffd9bd" /><stop offset="0.4" stop-color="#e5733f" /><stop offset="1" stop-color="#e5733f" stop-opacity="0" /></radialGradient>
@@ -76,24 +76,27 @@
             <text class="orbit__lsmark" [attr.x]="s.label.x" [attr.y]="s.label.y + 3" text-anchor="middle">{{ s.ls }}°</text>
           }
           @for (name of orbitSeasons; track name; let i = $index) {
-            <text class="orbit__season" [attr.x]="orbit.seasons[i].x" [attr.y]="orbit.seasons[i].y + 3" text-anchor="middle">{{ t.seasonsNorthern[name] }}</text>
+            <text class="orbit__season" [attr.x]="orbit.seasons[i].x" [attr.y]="orbit.seasons[i].y + 4" text-anchor="middle">{{ t.seasons[name] }} {{ t.northernShort }}</text>
           }
           <!-- perihelion / aphelion -->
           <circle class="orbit__mark" [attr.cx]="orbit.peri.x" [attr.cy]="orbit.peri.y" r="2.6" />
           <circle class="orbit__mark" [attr.cx]="orbit.aph.x" [attr.cy]="orbit.aph.y" r="2.6" />
-          <text class="orbit__apsis" [attr.x]="orbit.peri.x + 2" [attr.y]="orbit.peri.y + 15" text-anchor="start">{{ g.orbit.perihelion }}</text>
-          <text class="orbit__apsis" [attr.x]="orbit.aph.x - 2" [attr.y]="orbit.aph.y + 15" text-anchor="end">{{ g.orbit.aphelion }}</text>
+          <!-- Their labels sit below the orbit, on dotted leaders running down from the marks (outside the ellipse) -->
+          <line class="orbit__leader" [attr.x1]="orbit.peri.x" [attr.y1]="orbit.peri.y + 5" [attr.x2]="orbit.peri.x" y2="224" />
+          <line class="orbit__leader" [attr.x1]="orbit.aph.x" [attr.y1]="orbit.aph.y + 5" [attr.x2]="orbit.aph.x" y2="224" />
+          <text class="orbit__apsis" x="-4" y="238" text-anchor="start">{{ g.orbit.perihelion }}</text>
+          <text class="orbit__apsis" x="280" y="238" text-anchor="end">{{ g.orbit.aphelion }}</text>
           <!-- Sun and Mars -->
           <circle [attr.cx]="orbit.sun.x" [attr.cy]="orbit.sun.y" r="13" fill="url(#orb-sun)" />
           <circle class="orbit__sun" [attr.cx]="orbit.sun.x" [attr.cy]="orbit.sun.y" r="4.5" />
-          <circle class="orbit__glow" [attr.cx]="orbit.mars.x" [attr.cy]="orbit.mars.y" r="13" fill="url(#orb-mars)" />
-          <circle class="orbit__mars" [attr.cx]="orbit.mars.x" [attr.cy]="orbit.mars.y" r="4.6" />
+          <circle class="orbit__glow" [attr.cx]="orbit.mars.x" [attr.cy]="orbit.mars.y" r="15" fill="url(#orb-mars)" />
+          <circle class="orbit__mars" [attr.cx]="orbit.mars.x" [attr.cy]="orbit.mars.y" r="5.4" />
         </svg>
         <div class="orbit__read">
           <p class="orbit__title">{{ g.marsClock.nowTitle }}</p>
           <p class="orbit__ls" [attr.aria-label]="now().aria"><span class="orbit__ls-name">{{ g.orbit.lsName }}</span> {{ now().ls }}</p>
           <p class="orbit__rest" aria-hidden="true">{{ now().rest }}</p>
-          <p class="orbit__facts"><span>{{ g.orbit.sol }}</span><span>{{ g.orbit.year }}</span></p>
+          <p class="orbit__facts"><span class="orbit__fact">{{ g.orbit.sol }}</span><span class="orbit__fact">{{ g.orbit.year }}</span></p>
           <p class="orbit__note">{{ g.orbit.lsNote }} {{ g.orbit.stretched }}</p>
         </div>
       </div>
@@ -104,7 +107,7 @@
           <li class="ribbon__item"><span class="ribbon__value">{{ r.value }}</span><span class="ribbon__label">{{ r.label }}</span></li>
         }
       </ul>
-      <p class="hero__note rise" style="--i: 7">{{ g.heroNote }}</p>
+      <p class="hero__note rise" style="--i: 7"><i class="hero__live" aria-hidden="true"></i><span>{{ g.heroNote }}</span></p>
     </div>
   </section>
 
@@ -148,7 +151,7 @@
   <div class="sheet">
     <!-- Spacecraft & instruments -->
     <section id="spacecraft" class="block" aria-labelledby="h-spacecraft">
-      <p class="kicker">{{ g.nav.spacecraft }}</p>
+      <p class="kicker kicker--section"><span class="kicker__no">{{ sectionNo('spacecraft') }}</span>@if (g.nav.spacecraft !== g.spacecraft.title) {<span>{{ g.nav.spacecraft }}</span>}</p>
       <h2 id="h-spacecraft" class="block__title">{{ g.spacecraft.title }}</h2>
       <p class="block__lead">{{ g.spacecraft.lead }}</p>
 
@@ -220,7 +223,7 @@
 
     <!-- By the numbers -->
     <section id="numbers" class="block" aria-labelledby="h-numbers">
-      <p class="kicker">{{ g.nav.numbers }}</p>
+      <p class="kicker kicker--section"><span class="kicker__no">{{ sectionNo('numbers') }}</span>@if (g.nav.numbers !== g.numbers.title) {<span>{{ g.nav.numbers }}</span>}</p>
       <h2 id="h-numbers" class="block__title">{{ g.numbers.title }}</h2>
       <p class="block__lead">{{ g.numbers.lead }}</p>
 
@@ -301,7 +304,7 @@
 
     <!-- What are we observing? -->
     <section id="layers" class="block" aria-labelledby="h-layers">
-      <p class="kicker">{{ g.nav.layers }}</p>
+      <p class="kicker kicker--section"><span class="kicker__no">{{ sectionNo('layers') }}</span>@if (g.nav.layers !== g.layers.title) {<span>{{ g.nav.layers }}</span>}</p>
       <h2 id="h-layers" class="block__title">{{ g.layers.title }}</h2>
       <p class="block__lead">{{ g.layers.lead }}</p>
       <div class="cards">
@@ -350,7 +353,7 @@
 
     <!-- Mars and Earth: one sky physics, two worlds -->
     <section id="earth" class="block earth" aria-labelledby="h-earth">
-      <p class="kicker">{{ em.nav[l] }}</p>
+      <p class="kicker kicker--section"><span class="kicker__no">{{ sectionNo('earth') }}</span>@if (em.nav[l] !== em.title[l]) {<span>{{ em.nav[l] }}</span>}</p>
       <h2 id="h-earth" class="block__title">{{ em.title[l] }}</h2>
       <p class="block__lead">{{ em.lead[l] }}</p>
 
@@ -484,7 +487,7 @@
 
     <!-- How it works -->
     <section id="method" class="block" aria-labelledby="h-method">
-      <p class="kicker">{{ g.nav.method }}</p>
+      <p class="kicker kicker--section"><span class="kicker__no">{{ sectionNo('method') }}</span>@if (g.nav.method !== g.method.title) {<span>{{ g.nav.method }}</span>}</p>
       <h2 id="h-method" class="block__title">{{ g.method.title }}</h2>
       <p class="block__lead">{{ g.method.lead }}</p>
       <ol class="steps">
@@ -525,7 +528,7 @@
 
     <!-- Data gaps -->
     <section id="gaps" class="block" aria-labelledby="h-gaps">
-      <p class="kicker">{{ g.nav.gaps }}</p>
+      <p class="kicker kicker--section"><span class="kicker__no">{{ sectionNo('gaps') }}</span>@if (g.nav.gaps !== g.gaps.title) {<span>{{ g.nav.gaps }}</span>}</p>
       <h2 id="h-gaps" class="block__title">{{ g.gaps.title }}</h2>
       <p class="block__lead">{{ g.gaps.lead }}</p>
       <div class="gaps">
@@ -553,7 +556,7 @@
 
     <!-- Data & sources -->
     <section id="sources" class="block" aria-labelledby="h-sources">
-      <p class="kicker">{{ g.nav.sources }}</p>
+      <p class="kicker kicker--section"><span class="kicker__no">{{ sectionNo('sources') }}</span>@if (g.nav.sources !== g.sources.title) {<span>{{ g.nav.sources }}</span>}</p>
       <h2 id="h-sources" class="block__title">{{ g.sources.title }}</h2>
       <p class="block__lead">{{ g.sources.lead }}</p>
       <div class="table-wrap">

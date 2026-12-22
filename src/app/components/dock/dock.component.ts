@@ -33,20 +33,21 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { CloudsDataService } from '../../core/services/clouds-data.service';
 import { WIND_LAYER_READY, WIND_LEVELS, WindLevel, WindService } from '../../core/services/wind.service';
 import { windRampCss } from '../../core/constants/wind-ramp';
-import { BASEMAPS, Basemap, COMPARE_DATE, CloudStyle, DEFAULT_START, DisplayMode, Layers, MarsStateService, SPEEDS, STYLES, UiMode, WINDOWS } from '../../core/services/mars-state.service';
+import { BASEMAPS, Basemap, COMPARE_DATE, CloudStyle, DEFAULT_START, Layers, MarsStateService, SPEEDS, STYLES, UiMode } from '../../core/services/mars-state.service';
 import { isAphelionCloudSeason, northernSeason } from '../../core/utils/mars-season';
-import { CLIMATOLOGY_MODES, GapMode } from '../../core/utils/compose';
 import { RegionId } from '../../core/constants/regions';
-import { LayerChoice } from '../../core/models/clouds.model';
+import { baselineLineText, sourceNames } from '../../core/utils/layer-text';
 import { DualTimelineComponent, DualTimelineLabels } from '../dual-timeline/dual-timeline.component';
 import { SourcesBrowserComponent } from '../sources-browser/sources-browser.component';
+import { ModePanelComponent } from '../mode-menu/mode-panel.component';
 
-type DockTab = 'datasets' | 'layers' | 'visual' | 'time';
+/** Advanced settings tabs (analysis, gap filling and the layer choice live in the Mode menu). */
+type DockTab = 'datasets' | 'layers' | 'visual';
 
 @Component({
   selector: 'app-dock',
   standalone: true,
-  imports: [LucideAngularModule, ButtonComponent, DropdownComponent, SwitcherComponent, ToggleComponent, TooltipDirective, DualTimelineComponent],
+  imports: [LucideAngularModule, ButtonComponent, DropdownComponent, SwitcherComponent, ToggleComponent, TooltipDirective, DualTimelineComponent, ModePanelComponent],
   templateUrl: './dock.component.html',
   styleUrl: './dock.component.scss'
 })
@@ -88,11 +89,11 @@ export class DockComponent {
     ];
   });
 
-  /** Advanced: settings are grouped in four titled tabs so the dock stays compact. */
+  /** Advanced: settings are grouped in three titled tabs so the dock stays compact. */
   readonly tab = signal<DockTab>('layers');
   readonly tabOptions = computed<SwitcherOption<DockTab>[]>(() => {
     const p = this.i18n.t().panel;
-    return (['datasets', 'layers', 'visual', 'time'] as DockTab[]).map(k => ({ value: k, label: p.groupsShort[k], tooltip: p.groups[k] }));
+    return (['datasets', 'layers', 'visual'] as DockTab[]).map(k => ({ value: k, label: p.groupsShort[k], tooltip: p.groups[k] }));
   });
   readonly groupTitle = computed(() => this.i18n.t().panel.groups[this.tab()]);
 
@@ -187,25 +188,6 @@ export class DockComponent {
     SPEEDS.map(s => ({ value: s, label: `${s}×`, tooltip: `${s} ${this.i18n.t().daysPerSecond}` }))
   );
 
-  readonly windowOptions = computed<SwitcherOption<number>[]>(() =>
-    WINDOWS.map(w => ({ value: w, label: `${w}`, tooltip: `${w} ${this.i18n.t().days}` }))
-  );
-
-  readonly speciesOptions = computed<SwitcherOption<LayerChoice>[]>(() => {
-    const t = this.i18n.t();
-    const avail = this.state.availableSpecies();
-    const imagery = this.state.isImagery();
-    return (['h2o', 'co2', 'dust', 'none'] as LayerChoice[]).map(s => {
-      const ok = s === 'none' ? !imagery : avail.includes(s);
-      return {
-        value: s,
-        label: t.speciesNames[s],
-        tooltip: imagery ? t.speciesImagery : ok ? t.speciesHints[s] : `${t.speciesNames[s]}: ${t.speciesUnavailable}`,
-        disabled: !ok
-      };
-    });
-  });
-
   // ---- modelled wind layer
 
   readonly windRamp = windRampCss();
@@ -236,38 +218,13 @@ export class DockComponent {
     };
   });
 
-  /** Day vs seasonal baseline of the selected dataset. */
-  readonly displayOptions = computed<SwitcherOption<DisplayMode>[]>(() => {
-    const t = this.i18n.t();
-    const off = this.state.isImagery() || !this.data.meta()?.baseline;
-    return (['day', 'base'] as DisplayMode[]).map(m => ({
-      value: m,
-      label: t.displayModeNames[m],
-      tooltip: m === 'base' && off ? t.baselineUnavailable : t.displayModeHints[m],
-      disabled: m === 'base' && off
-    }));
-  });
-
-  /** Why the gap-mode group is inactive (baseline or UV colour pictures), else null. */
-  readonly gapOffNote = computed(() => {
-    const t = this.i18n.t();
-    return this.state.isImagery() ? t.gapOffImagery : this.state.baselineOn() ? t.gapOffBaseline : null;
-  });
-
-  readonly gapOptions = computed<SwitcherOption<GapMode>[]>(() => {
-    const t = this.i18n.t();
-    const climOk = this.state.species() === 'h2o' && !!this.data.meta()?.climGain && !!this.data.climIndex();
-    const off = !!this.gapOffNote();
-    return (['raw', 'A', 'C', 'D', 'E'] as GapMode[]).map(g => {
-      const needsClim = CLIMATOLOGY_MODES.includes(g);
-      return {
-        value: g,
-        label: this.bp.mobile() && g !== 'raw' ? g : t.gapNames[g],
-        tooltip: needsClim && !climOk ? `${t.gapHints[g]} (${t.gapNeedsH2o})` : t.gapHints[g],
-        disabled: off || (needsClim && !climOk)
-      };
-    });
-  });
+  /**
+   * Advanced, while playing in raw mode: why the previous day fades out. Shown as a floating notice, so playing
+   * and pausing never change the dock's height (the globe frames itself on it).
+   */
+  readonly playHint = computed(() =>
+    this.advanced() && !this.heights() && this.state.playing() && this.state.gapMode() === 'raw' && !this.state.baselineOn() ? this.i18n.t().playbackPersistHint : null
+  );
 
   readonly styleOptions = computed<SwitcherOption<CloudStyle>[]>(() => {
     const t = this.i18n.t();
@@ -317,11 +274,15 @@ export class DockComponent {
     };
   });
 
-  /** Coverage of the composed day: observed / estimated / missing cells with counts and shares. */
+  /**
+   * Coverage of the composed day: observed / estimated / missing cells with counts and shares. While the next day
+   * loads, the last day's figures stay (marked stale) so the panel keeps its size.
+   */
   readonly cov = computed(() => {
     const c = this.state.coverage();
     const t = this.i18n.t();
-    if (!c || this.state.shownIndex() !== this.state.frameIndex()) return null;
+    if (!c) return null;
+    const stale = this.state.shownIndex() !== this.state.frameIndex();
     const nf = new Intl.NumberFormat(t.htmlLang);
     const pf = new Intl.NumberFormat(t.htmlLang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
     const row = (key: 'observed' | 'estimated' | 'missing', label: string) => {
@@ -331,6 +292,7 @@ export class DockComponent {
     };
     const base = this.state.baselineInfo();
     return {
+      stale,
       note: this.state.baselineOn() && base ? t.panel.covBaselineNote.replace('{n}', pf.format(base.avgDays)) : t.panel.covEstimatedHint,
       observedPct: `${pf.format((c.observed / c.total) * 100)}%`,
       total: nf.format(c.total),
@@ -347,11 +309,7 @@ export class DockComponent {
 
   /** Instruments behind the current layer (dust and CO₂ always come from MCS). */
   private sourceNames(): string {
-    const meta = this.data.meta();
-    const inst = this.i18n.t().panel.instruments;
-    const sp = this.state.species();
-    const ids = sp === 'h2o' || sp === 'none' ? (meta?.sources ?? []) : ['mcs'];
-    return ids.map(id => inst[id] ?? id.toUpperCase()).join(' · ');
+    return sourceNames(this.i18n.t(), this.data.meta()?.sources, this.state.species());
   }
 
   /** "Water-ice · MARCI MY36 · MRO/MARCI" */
@@ -381,7 +339,7 @@ export class DockComponent {
     const t = this.i18n.t();
     const f = this.state.frame();
     const sp = this.state.species();
-    if (!f || this.loadingDay() || sp === 'none' || this.state.isImagery() || this.state.baselineOn()) return null;
+    if (!f || this.loadingDay() || this.state.isImagery() || this.state.baselineOn()) return null;
     const layer = t.speciesNames[sp];
     if (!this.state.availableSpecies().includes(sp)) return t.panel.emptyNotMeasured.replace('{layer}', layer);
     if (f.coverage <= 0) return (this.state.gapMode() === 'raw' ? t.panel.emptyNoObs : t.panel.emptyNoObsFilled).replace('{layer}', layer);
@@ -393,7 +351,7 @@ export class DockComponent {
     const meta = this.data.meta();
     const sp = this.state.species();
     const t = this.i18n.t();
-    if (!meta || sp === 'none' || meta.imagery) return null;
+    if (!meta || meta.imagery) return null;
     const e = meta.encoding;
     const max = sp === 'dust' ? e.dustDisplayMax : sp === 'co2' ? e.co2DisplayMax : e.displayMax;
     const v = t.panel.variables;
@@ -425,15 +383,7 @@ export class DockComponent {
   readonly baselineLine = computed(() => {
     const b = this.state.baselineInfo();
     if (!b || !this.state.baselineOn()) return null;
-    const t = this.i18n.t();
-    const forms = t.panel.dayCount;
-    const form = new Intl.PluralRules(t.htmlLang).select(b.days);
-    const days = (form === 'one' ? forms.one : form === 'few' ? forms.few : forms.other).replace('{n}', String(b.days));
-    return t.panel.baselineLine
-      .replace('{from}', String(b.lsFrom % 360))
-      .replace('{to}', String(b.lsTo))
-      .replace('{days}', days)
-      .replace('{source}', this.sourceNames());
+    return baselineLineText(this.i18n.t(), b, this.sourceNames());
   });
 
   layerLabel(k: keyof Layers): string {

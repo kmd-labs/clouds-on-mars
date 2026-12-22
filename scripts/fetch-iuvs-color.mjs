@@ -49,6 +49,12 @@
  *  5. Output: src/assets/data/imagery/iuvs-color/<date>.webp (RGBA, alpha 255 = observed, 0 = no data; WebP via
  *     sharp) and index.json (contract read by the viewer).
  *
+ *  6. Swath matching (`--swath-match off` to disable; method and measurements in fetch-iuvs.mjs): neighbouring swaths
+ *     overlap along their outer slit pixels and differ by a persistent gain (3.6% rms in the long band over 125 orbits,
+ *     10-17% at worst), which showed as steps across the image (2025-11-13). Per orbit and channel, one log gain per swath
+ *     (least squares over the chain of overlap steps of the geometry-normalised residual, +-10% cap) is removed before the
+ *     luminance/chroma are computed. Feathering: where swaths overlap, a pixel near a swath edge is penalised by up to
+ *     12 deg of emission angle, so interior pixels win.
  * Usage: node scripts/fetch-iuvs-color.mjs [--from 2025-10-01] [--to 2025-12-05] [--wl] [--quality 92]
  */
 import fs from 'node:fs';
@@ -92,8 +98,86 @@ const saturate = c => {
   return c.map(v => Math.min(255, Math.max(0, (m + (v - m) * SAT) * 255)));
 };
 
+const SWATH_MATCH = arg('swath-match', 'on') !== 'off'; // `--swath-match off` reproduces the frames without swath gain matching
+const MATCH_MAX = 0.1; // swath gain cap, +-10%
+const MATCH_RIDGE = 0.05;
+const MATCH_MIN_CELLS = 15;
+const FEATHER = SWATH_MATCH && arg('feather', 'on') !== 'off';
+const median = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
+const matchLog = { n: 0, sum2: 0, max: 0 };
+
+/**
+ * Swath gain matching (same method as fetch-iuvs.mjs, per channel on the log residuals p.n[k]): neighbouring swaths
+ * overlap on the grid along their outer slit pixels; the median step of the residual over shared cloud-free cells gives
+ * the relative gain of the pair, a weighted least-squares over the chain (ridge to 0, mean 0 per linked run, +-10% cap)
+ * gives one log gain per swath, subtracted from p.n[k]. Two rounds are not needed here (no model refit).
+ */
+function swathMatch(px, k) {
+  const sws = [...new Set(px.map(p => p.sw))].sort();
+  const n = sws.length;
+  if (n < 3) return;
+  const idx = new Map(sws.map((s, q) => [s, q]));
+  const cells = sws.map(() => new Map());
+  for (const p of px) {
+    if (Math.abs(p.lat) >= 50 || p.n[k] >= 0.15) continue; // cloud-free reference, as the geometry fit
+    const c = Math.floor((p.c[8] + 90) / 0.5) * 1000 + Math.floor((((p.c[9] + 180) % 360) + 360) % 360 / 0.5);
+    const m = cells[idx.get(p.sw)];
+    if (!m.has(c)) m.set(c, []);
+    m.get(c).push(p.n[k]);
+  }
+  const A = Array.from({ length: n }, () => new Float64Array(n));
+  const B = new Float64Array(n);
+  const steps = [];
+  for (let q = 0; q + 1 < n; q++) {
+    const d = [];
+    for (const [c, a] of cells[q]) {
+      const b = cells[q + 1].get(c);
+      if (b) d.push(median(b) - median(a));
+    }
+    if (d.length < MATCH_MIN_CELLS) { steps.push(NaN); continue; }
+    const dk = median(d);
+    steps.push(dk);
+    const w = Math.min(d.length, 150) / 150;
+    A[q][q] += w; A[q + 1][q + 1] += w; A[q][q + 1] -= w; A[q + 1][q] -= w;
+    B[q] -= w * dk; B[q + 1] += w * dk;
+  }
+  if (steps.every(Number.isNaN)) return;
+  for (let q = 0; q < n; q++) A[q][q] += MATCH_RIDGE;
+  const M = Array.from(A, (r, i) => [...r, B[i]]);
+  for (let i = 0; i < n; i++) {
+    let piv = i;
+    for (let r = i + 1; r < n; r++) if (Math.abs(M[r][i]) > Math.abs(M[piv][i])) piv = r;
+    [M[i], M[piv]] = [M[piv], M[i]];
+    for (let r = 0; r < n; r++) {
+      if (r === i) continue;
+      const f = M[r][i] / M[i][i];
+      for (let c = i; c <= n; c++) M[r][c] -= f * M[i][c];
+    }
+  }
+  const x = M.map((r, i) => r[n] / r[i]);
+  const lg = new Float64Array(n);
+  for (let a = 0; a < n;) {
+    let b = a;
+    while (b + 1 < n && Number.isFinite(steps[b])) b++;
+    const mean = x.slice(a, b + 1).reduce((u, v) => u + v, 0) / (b - a + 1);
+    for (let q = a; q <= b; q++) lg[q] = b > a ? Math.max(Math.log(1 - MATCH_MAX), Math.min(Math.log(1 + MATCH_MAX), x[q] - mean)) : 0;
+    a = b + 1;
+  }
+  for (const p of px) p.n[k] -= lg[idx.get(p.sw)];
+  matchLog.n++; matchLog.sum2 += lg.reduce((u, v) => u + v * v, 0) / n; matchLog.max = Math.max(matchLog.max, ...lg.map(Math.abs));
+}
+
+/** Overlap priority (feathering): degrees of emission angle added to a pixel near a swath edge, so interior pixels win where swaths overlap. */
+const edgePenalty = p => {
+  if (!FEATHER) return 0;
+  const dj = Math.min(p.j - TRIM_SLIT, SLIT - 1 - TRIM_SLIT - p.j) + 0.5;
+  const di = Math.min(p.i - TRIM_INT, p.ni - 1 - TRIM_INT - p.i) + 0.5;
+  const t = Math.min(1, dj / 8, di / 6);
+  return 12 * (1 - t) * (1 - t);
+};
+
 /** Pixels of one swath as flat arrays; returns { n, ls, wl, ... } */
-function readSwath(buf) {
+function readSwath(buf, swId = '') {
   const hd = readFits(buf);
   const prim = hd[0];
   const [ns, nj, ni] = prim.dims;
@@ -137,7 +221,7 @@ function readSwath(buf) {
         c[q * 2] = lat.get(i, q + 5 * j);
         c[q * 2 + 1] = lon.get(i, q + 5 * j);
       }
-      px.push({ c, e, v, mus: Math.cos((z * Math.PI) / 180), mue: Math.cos((e * Math.PI) / 180), sza: z, lat: cLat, j });
+      px.push({ c, e, v, mus: Math.cos((z * Math.PI) / 180), mue: Math.cos((e * Math.PI) / 180), sza: z, lat: cLat, j, i, ni, sw: swId });
     }
   }
   return { px, wl, ls: obs.column('SOLAR_LONGITUDE').get(0) };
@@ -422,7 +506,7 @@ for (const date of dayRange(FROM, TO)) {
     const px = [];
     for (const f of list) {
       try {
-        const sw = readSwath(fs.readFileSync(path.join(CACHE, 'iuvs', f)));
+        const sw = readSwath(fs.readFileSync(path.join(CACHE, 'iuvs', f)), f);
         if (!sw) continue;
         for (const p of sw.px) px.push(p);
         if (Number.isFinite(sw.ls)) lsList.push(sw.ls);
@@ -447,6 +531,7 @@ for (const date of dayRange(FROM, TO)) {
         for (const p of px) p.n[k] -= med[p.j] - mean + base * 0;
       }
     }
+    if (SWATH_MATCH) for (let k = 0; k < 3; k++) swathMatch(px, k);
     // luminance = mean of the geometry-normalised log channels, stretched; chroma = each channel's departure from it
     // (ozone, ice, albedo colour), scaled to unit spread so every orbit gets the same colour strength
     const lum = new Float32Array(px.length);
@@ -464,12 +549,13 @@ for (const date of dayRange(FROM, TO)) {
       p.col = saturate([0, 1, 2].map(k => L + fade * (CHROMA[k] * Math.max(-2, Math.min(2, (p.n[k] - lum[i]) / sd[k])) + TINT[k])));
     });
     for (const p of px) {
+      p.pen = edgePenalty(p);
       const col = p.col;
       footprint(p.c, (x, y) => {
         if (y < 0 || y >= H) return;
         const i = y * H * 0 + y * W + ((x % W) + W) % W;
-        if (p.e < emaMap[i]) {
-          emaMap[i] = p.e;
+        if (p.e + p.pen < emaMap[i]) {
+          emaMap[i] = p.e + p.pen;
           rgb[i * 3] = col[0]; rgb[i * 3 + 1] = col[1]; rgb[i * 3 + 2] = col[2];
         }
       });
@@ -531,4 +617,5 @@ const index = {
   frames,
 };
 fs.writeFileSync(path.join(OUT, 'index.json'), JSON.stringify(index, null, 1));
+if (matchLog.n) console.log(`  swath gain matching: ${matchLog.n} orbit-channels, rms ${(Math.sqrt(matchLog.sum2 / matchLog.n) * 100).toFixed(2)}%, max ${(matchLog.max * 100).toFixed(1)}%`);
 console.log(`IUVS colour: ${frames.length} frames, ${(total / 1e6).toFixed(1)} MB`);

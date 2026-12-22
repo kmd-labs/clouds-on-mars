@@ -1,6 +1,6 @@
 import { Component, HostListener, afterNextRender, computed, effect, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { LucideAngularModule, Settings, Satellite, Archive, Globe, Mountain, BookOpenText, Layers } from 'lucide-angular';
+import { LucideAngularModule, Satellite, Archive, Globe, Mountain, BookOpenText, Layers, Languages } from 'lucide-angular';
 import {
   BrandComponent,
   ButtonComponent,
@@ -8,7 +8,6 @@ import {
   DropdownOption,
   PopupComponent,
   PopupService,
-  SettingsPopupComponent,
   SplashComponent,
   SplashService,
   AboutService,
@@ -25,7 +24,8 @@ import { HeightsComponent } from './components/heights/heights.component';
 import { DockComponent } from './components/dock/dock.component';
 import { RegionCardComponent } from './components/region-card/region-card.component';
 import { ObjectCardComponent } from './components/object-card/object-card.component';
-import { EntryComponent, THEME_KEY } from './components/entry/entry.component';
+import { EntryComponent } from './components/entry/entry.component';
+import { ModeMenuComponent } from './components/mode-menu/mode-menu.component';
 import { REGIONS, regionName } from './core/constants/regions';
 import { DEFAULT_START, View } from './core/services/mars-state.service';
 import { UrlStateService } from './core/services/url-state.service';
@@ -54,7 +54,8 @@ const SPLASH_MAX_MS = 15000;
     DockComponent,
     RegionCardComponent,
     ObjectCardComponent,
-    EntryComponent
+    EntryComponent,
+    ModeMenuComponent
   ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss'
@@ -68,8 +69,8 @@ export class AppComponent {
   readonly seo = inject(SeoService);
   readonly theme = inject(ThemeService);
 
-  readonly settingsIcon = Settings;
   readonly introIcon = BookOpenText;
+  readonly langIcon = Languages;
   readonly state = inject(MarsStateService);
   private readonly clouds = inject(CloudsDataService);
   private readonly rovers = inject(RoversService);
@@ -108,13 +109,8 @@ export class AppComponent {
       if (!dock || typeof ResizeObserver === 'undefined') return;
       new ResizeObserver(() => { const inset = Math.max(0, Math.round(innerHeight - dock.getBoundingClientRect().top)); this.state.stageInsetBottom.set(inset); document.documentElement.style.setProperty('--dock-inset', `${inset}px`); }).observe(dock);
     });
-    try {
-      const saved = localStorage.getItem(THEME_KEY);
-      // Dark ("Midnight") is the default look of this app; a saved choice wins
-      this.theme.setMode(saved === 'light' ? 'light' : 'dark');
-    } catch {
-      this.theme.setMode('dark');
-    }
+    // This app has one look: dark ("Midnight"). A light choice saved by an older version is ignored.
+    this.theme.setMode('dark');
   }
 
   private readonly url = inject(UrlStateService);
@@ -168,7 +164,7 @@ export class AppComponent {
   /** Keyboard: space play/pause, arrows day (shift = week), Home/End, G globe, 1-4 regions. */
   @HostListener('document:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {
-    const el = e.target as HTMLElement | null;
+    const el = e.target instanceof HTMLElement ? e.target : null;
     const tag = el?.tagName;
     // Leave typing, buttons/switches (space/enter activate them) and the timeline's own range input alone
     if (this.state.entry() !== null) return;
@@ -217,30 +213,8 @@ export class AppComponent {
     e.preventDefault();
   }
 
-  openSettings() {
-    const t = this.i18n.t();
-    this.popup.open({
-      id: 'settings',
-      title: computed(() => this.i18n.t().settingsTitle),
-      component: SettingsPopupComponent,
-      componentInputs: {
-        themeLabel: t.themeLabel,
-        lightLabel: t.themeLight,
-        darkLabel: t.themeDark,
-        langLabel: t.changeLanguage,
-        languages: this.i18n.langs.map(id => ({ id, label: this.i18n.dicts[id].langName })),
-        activeLang: this.i18n.lang(),
-        onThemeChange: (mode: 'light' | 'dark') => {
-          try {
-            localStorage.setItem(THEME_KEY, mode);
-          } catch {}
-        },
-        onLangChange: (lang: string) => this.i18n.setLang(lang as Lang)
-      },
-      size: 'sm',
-      actions: [{ label: computed(() => this.i18n.t().close), variant: 'default' }]
-    });
-  }
+  /** The language pill (top left): EN / PL, each with its own name in the menu. */
+  readonly langOptions: DropdownOption<Lang>[] = this.i18n.langs.map(id => ({ value: id, label: this.i18n.dicts[id].langName, shortLabel: id.toUpperCase() }));
 
   /** The top-right switcher picks the dataset (recent multi-source mixes or the MARCI archive). */
   readonly viewOptions = computed<DropdownOption<string>[]>(() => {
@@ -267,7 +241,7 @@ export class AppComponent {
   /** Globe, one of the regional map views, or the latitude x height chart of MCS profiles. */
   readonly regionOptions = computed<DropdownOption<View>[]>(() => [
     { value: 'globe', label: this.i18n.t().viewGlobe, icon: Globe },
-    { value: 'heights', label: this.i18n.t().heights.view, description: this.i18n.t().heights.viewDesc, icon: Layers },
+    { value: 'heights', label: this.i18n.t().heights.view, shortLabel: this.bp.mobile() ? this.i18n.t().heights.viewShort : undefined, description: this.i18n.t().heights.viewDesc, icon: Layers },
     ...REGIONS.map(r => ({ value: r.id as View, label: regionName(r, this.i18n.lang() === 'pl' ? 'pl' : 'en'), description: r.highlight[this.i18n.lang() === 'pl' ? 'pl' : 'en'], icon: Mountain }))
   ]);
 

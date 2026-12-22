@@ -2,11 +2,12 @@ import { Injectable, effect, inject, signal } from '@angular/core';
 import { BASEMAPS, Basemap, CloudStyle, MarsStateService, STYLES, View, WINDOWS } from './mars-state.service';
 import { REGIONS } from '../constants/regions';
 import { GapMode } from '../utils/compose';
-import { LayerChoice } from '../models/clouds.model';
+import { Species } from '../models/clouds.model';
 import { WIND_LAYER_READY, WIND_LEVELS, WindLevel } from './wind.service';
 
 const GAPS: GapMode[] = ['raw', 'A', 'C', 'D', 'E'];
-const SPECIES: LayerChoice[] = ['h2o', 'co2', 'dust', 'none'];
+/** Hash `s`: an unknown value (such as the retired s=none) falls back to the default, water ice. */
+const SPECIES: Species[] = ['h2o', 'co2', 'dust'];
 
 /**
  * Keeps the view in the URL hash (#d=dataset&t=date&v=view&s=species&m=base&g=gaps&w=window&c=colours&b=planet&wnd=sfc|cld),

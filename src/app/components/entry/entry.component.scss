@@ -17,12 +17,21 @@ $max: 1120px;
   scroll-behavior: auto;
   font-family: var(--font-family);
   color: color("text-main");
-  // Clear over the hero (the live globe shows through), solid under the content, scrollbar gutter included
-  background: linear-gradient(180deg, transparent 0, transparent 100dvh, color("bg-deep") 100dvh) local;
+  // Clear over the hero (the live globe shows through), fading to solid under the content
+  background: linear-gradient(180deg, transparent 0, transparent calc(100dvh - 180px), color("bg-deep") 100dvh) local;
   outline: none;
   animation: landing-in 0.4s ease-out;
   transition: transform 0.7s cubic-bezier(0.7, 0, 0.3, 1), opacity 0.7s ease;
   @include custom-scrollbar;
+
+  // Touch screens scroll without a visible bar: a transparent gutter would let a strip of the globe show through
+  @include respond-to("tablet") {
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
 
   &--leaving {
     transform: translateY(-100%);
@@ -49,6 +58,8 @@ $max: 1120px;
   padding: 0 20px;
   transition: background 0.25s ease, border-color 0.25s ease;
   border-bottom: 1px solid transparent;
+  // A soft scrim keeps the bar readable over the live globe before the page scrolls
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-bg-deep) 82%, transparent), transparent);
 
   .landing--scrolled & {
     background: color("panel-bg-heavy");
@@ -58,6 +69,7 @@ $max: 1120px;
 
   &__name {
     display: inline-flex;
+    flex: none;
     align-items: center;
     gap: 8px;
     border: 0;
@@ -79,15 +91,29 @@ $max: 1120px;
     box-shadow: 0 0 10px rgba(#d37400, 0.5);
   }
 
+  // Section links on one line: when they do not fit, the row scrolls sideways (faded edges) instead of wrapping
   &__nav {
+    position: relative;
     display: flex;
+    flex: 0 1 auto;
     gap: 2px;
+    min-width: 0;
     margin: 0 auto;
+    padding: 0 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
     opacity: 0;
-    transition: opacity 0.25s ease;
+    visibility: hidden;
+    transition: opacity 0.25s ease, visibility 0.25s;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
 
     .landing--scrolled & {
       opacity: 1;
+      visibility: visible;
     }
 
     @include respond-to("tablet") {
@@ -96,23 +122,40 @@ $max: 1120px;
   }
 
   &__link {
+    flex: none;
     border: 0;
     background: none;
     color: color("text-dim");
     font: inherit;
     font-size: 12.5px;
-    padding: 6px 10px;
+    font-weight: 500;
+    white-space: nowrap;
+    padding: 6px 11px;
     border-radius: 999px;
     cursor: pointer;
+    transition: color 0.15s ease, background 0.15s ease;
 
     &:hover {
       color: color("text-main");
       background: color("surface-muted");
     }
+
+    &--on,
+    &--on:hover {
+      color: color("text-bright");
+      background: color("accent-glow-soft");
+      box-shadow: inset 0 0 0 1px rgba(211, 116, 0, 0.45);
+    }
+
+    @include respond-to("desktop") {
+      font-size: 12px;
+      padding: 6px 9px;
+    }
   }
 
   &__tools {
     display: flex;
+    flex: none;
     align-items: center;
     gap: 8px;
     margin-left: auto;
@@ -124,20 +167,25 @@ $max: 1120px;
 
   &__map {
     display: inline-flex;
+    flex: none;
     align-items: center;
     gap: 6px;
     height: 32px;
-    padding: 0 12px;
+    padding: 0 14px;
     border-radius: 999px;
-    border: 1px solid color("line-strong");
-    background: color("panel-bg");
-    color: color("text-main");
+    border: 1px solid rgba(211, 116, 0, 0.55);
+    background: color("accent-glow-soft");
+    color: color("text-bright");
     font: inherit;
     font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
     cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
 
     &:hover {
       border-color: color("accent");
+      background: rgba(211, 116, 0, 0.22);
     }
 
     @include respond-to("mobile") {
@@ -197,41 +245,54 @@ $max: 1120px;
   display: flex;
   align-items: center;
 
+  // Left: a deep scrim for the text with a faint warm glow; the live globe shows on the right
   &::before {
     content: "";
     position: absolute;
     inset: -56px auto 0 0;
-    width: min(100%, #{$hero-w + 220px});
-    background: linear-gradient(90deg, color("bg-deep") 0%, color("bg-deep") 62%, transparent 100%);
-    opacity: 0.94;
+    width: min(100%, #{$hero-w + 240px});
+    background:
+      radial-gradient(60% 45% at 18% 30%, rgba(211, 116, 0, 0.1), transparent 70%),
+      linear-gradient(90deg, color("bg-deep") 0%, color("bg-deep") 60%, transparent 100%);
+    opacity: 0.95;
     pointer-events: none;
   }
 
   &__text {
     position: relative;
     width: min(100%, $hero-w);
-    padding: 24px 48px 48px;
+    padding: 16px 48px 40px;
   }
 
   &__title {
-    margin: 6px 0 10px;
-    font-size: clamp(36px, 5vw, 56px);
+    margin: 10px 0 12px;
+    font-size: clamp(38px, 5vw, 58px);
     font-weight: 800;
     line-height: 1;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.035em;
+    color: color("text-bright");
+    // A warm sheen on the title (falls back to plain white)
+    background: linear-gradient(180deg, #ffffff 30%, #ffd8b0 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 0 40px rgba(211, 116, 0, 0.18);
   }
 
   &__subtitle {
-    margin: 0 0 14px;
+    margin: 0 0 20px;
     font-size: 17px;
-    line-height: 1.4;
-    color: color("accent");
+    line-height: 1.45;
+    color: color("text-desc");
     font-weight: 500;
   }
 
   &__lead {
-    margin: 0 0 10px;
-    font-size: clamp(17px, 1.7vw, 20px);
+    margin: 0 0 8px;
+    text-wrap: balance;
+    padding-left: 14px;
+    border-left: 2px solid color("accent");
+    font-size: clamp(17px, 1.6vw, 19px);
     font-weight: 600;
     line-height: 1.4;
     color: color("text-bright");
@@ -239,8 +300,9 @@ $max: 1120px;
 
   &__support {
     margin: 0;
+    padding-left: 16px;
     font-size: 14px;
-    line-height: 1.55;
+    line-height: 1.6;
     color: color("text-desc");
   }
 
@@ -248,13 +310,35 @@ $max: 1120px;
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
-    margin: 18px 0 12px;
+    margin: 24px 0 0;
   }
 
   &__note {
-    margin: 16px 0 0;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 14px 0 0;
+    text-wrap: pretty;
     font-size: 12px;
+    line-height: 1.45;
     color: color("text-dim");
+  }
+
+  &__note span {
+    text-wrap: pretty;
+  }
+
+  // "Live" marker of the globe note: a small pulsing dot
+  &__live {
+    flex: none;
+    position: relative;
+    top: -1px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #4ade80;
+    box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.6);
+    animation: live-pulse 2.4s ease-out infinite;
   }
 
   @include respond-to("tablet") {
@@ -263,7 +347,12 @@ $max: 1120px;
     &::before {
       inset: 0;
       width: 100%;
-      background: linear-gradient(180deg, transparent 0%, color("bg-deep") 38%);
+      background: linear-gradient(
+        180deg,
+        transparent 0%,
+        color-mix(in srgb, var(--color-bg-deep) 78%, transparent) 24%,
+        color("bg-deep") 38%
+      );
     }
 
     &__text {
@@ -301,8 +390,19 @@ $max: 1120px;
   }
 }
 
+@keyframes live-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.55);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 7px rgba(74, 222, 128, 0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .rise {
+  .rise,
+  .hero__live {
     animation: none;
   }
 }
@@ -315,13 +415,19 @@ $max: 1120px;
 
 // ---- hero "Mars right now": orbit diagram + readout
 .orbit {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 236px) minmax(0, 1fr);
   align-items: center;
-  gap: 6px 14px;
-  margin: 22px 0 0;
-  padding: 10px 16px 10px 8px;
-  border-radius: 16px;
+  gap: 8px 18px;
+  margin: 28px 0 0;
+  padding: 12px 18px 12px 10px;
+  border-radius: 18px;
+  overflow: hidden;
+  // A faint warm light from the Sun's side of the card
+  background:
+    radial-gradient(120% 90% at 0% 50%, rgba(255, 185, 56, 0.07), transparent 60%),
+    color("panel-bg");
 
   &__svg {
     display: block;
@@ -333,44 +439,52 @@ $max: 1120px;
   &__path {
     fill: none;
     stroke: color("line-strong");
-    stroke-width: 1.2;
+    stroke-width: 1.4;
   }
 
   &__spoke {
-    stroke: color("line");
+    stroke: color("line-strong");
     stroke-width: 1;
-    stroke-dasharray: 2 3;
+    stroke-dasharray: 2 4;
   }
 
   &__lsmark {
     font-family: var(--font-family-mono);
-    font-size: 10.5px;
+    font-size: 14px;
     font-weight: 600;
-    fill: color("text-dim");
+    fill: color("text-desc");
   }
 
   &__season {
-    font-size: 9px;
+    font-size: 13.5px;
     font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    fill: color("text-dim");
-    opacity: 0.9;
+    fill: color("text-desc");
     paint-order: stroke;
     stroke: color("bg-deep");
-    stroke-width: 3px;
+    stroke-width: 4px;
     stroke-linejoin: round;
   }
 
   &__mark {
     fill: color("bg-deep");
     stroke: color("text-dim");
-    stroke-width: 1.2;
+    stroke-width: 1.4;
+  }
+
+  &__leader {
+    stroke: color("text-dim");
+    stroke-width: 1;
+    stroke-dasharray: 1 3;
+    opacity: 0.7;
   }
 
   &__apsis {
-    font-size: 9px;
+    font-size: 12px;
     fill: color("text-dim");
+    paint-order: stroke;
+    stroke: color("bg-deep");
+    stroke-width: 3px;
+    stroke-linejoin: round;
   }
 
   &__sun {
@@ -398,7 +512,10 @@ $max: 1120px;
   }
 
   &__title {
-    font-size: 10.5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -406,24 +523,26 @@ $max: 1120px;
   }
 
   &__ls {
-    font-size: 40px;
+    margin-top: 4px !important;
+    font-size: 44px;
     font-weight: 800;
-    line-height: 1.05;
+    line-height: 1;
     letter-spacing: -0.02em;
     color: color("text-bright");
+    font-variant-numeric: tabular-nums;
   }
 
   &__ls-name {
-    font-size: 0.45em;
+    font-size: 0.42em;
     font-weight: 700;
     letter-spacing: 0.06em;
     color: color("text-dim");
   }
 
   &__rest {
-    margin-top: 2px !important;
+    margin-top: 6px !important;
     font-family: var(--font-family-mono);
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 600;
     line-height: 1.45;
     color: color("text-main");
@@ -431,17 +550,26 @@ $max: 1120px;
 
   &__facts {
     display: flex;
-    flex-direction: column;
-    margin-top: 8px !important;
-    font-size: 12.5px;
-    line-height: 1.45;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px !important;
+  }
+
+  &__fact {
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid color("line");
+    background: color("panel-inset-strong");
+    font-size: 12px;
+    line-height: 1.4;
     color: color("text-desc");
+    white-space: nowrap;
   }
 
   &__note {
-    margin-top: 6px !important;
-    font-size: 10.5px;
-    line-height: 1.4;
+    margin-top: 10px !important;
+    font-size: 11.5px;
+    line-height: 1.45;
     color: color("text-dim");
   }
 
@@ -455,7 +583,7 @@ $max: 1120px;
     }
 
     &__ls {
-      font-size: 34px;
+      font-size: 36px;
     }
   }
 }
@@ -474,25 +602,33 @@ $max: 1120px;
 }
 
 // ---- hero key numbers
+// One glass strip, four figures separated by hairlines
 .ribbon {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  margin: 14px 0 0;
+  margin: 12px 0 0;
   padding: 0;
   list-style: none;
+  border: 1px solid color("line");
+  border-radius: 16px;
+  background: color("panel-bg");
+  backdrop-filter: blur(10px);
+  overflow: hidden;
 
   &__item {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 3px;
     min-width: 0;
-    padding: 4px 0 4px 10px;
-    border-left: 2px solid color("accent");
+    padding: 12px 14px;
+
+    & + & {
+      border-left: 1px solid color("line");
+    }
   }
 
   &__value {
-    font-size: 26px;
+    font-size: 24px;
     font-weight: 800;
     line-height: 1.1;
     letter-spacing: -0.02em;
@@ -501,14 +637,21 @@ $max: 1120px;
   }
 
   &__label {
-    font-size: 11px;
+    font-size: 11.5px;
     line-height: 1.3;
     color: color("text-dim");
   }
 
   @include respond-to("mobile") {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+
+    &__item:nth-child(3) {
+      border-left: 0;
+    }
+
+    &__item:nth-child(n + 3) {
+      border-top: 1px solid color("line");
+    }
   }
 }
 
@@ -536,16 +679,8 @@ $max: 1120px;
   }
 
   &__card {
-    padding: 18px;
-    border-radius: 16px;
-    border: 1px solid color("line");
-    background: color("panel-bg");
-    transition: border-color 0.2s ease, transform 0.2s ease;
-
-    &:hover {
-      border-color: color("accent");
-      transform: translateY(-2px);
-    }
+    @extend .panel;
+    padding: 20px;
   }
 
   &__icon {
@@ -663,6 +798,28 @@ $max: 1120px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: color("accent");
+
+  // Section kickers: "01 —— Section name" (the name is left out when the title says the same)
+  &--section {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  &__no {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--font-family-mono);
+    letter-spacing: 0.04em;
+
+    &::after {
+      content: "";
+      width: 28px;
+      height: 1px;
+      background: linear-gradient(90deg, color("accent"), transparent);
+    }
+  }
 }
 
 .cta,
@@ -715,10 +872,9 @@ $max: 1120px;
   position: relative;
   isolation: isolate;
   background: color("bg-deep");
-  border-top: 1px solid color("line");
 
-  // Dark look only: a faint starfield behind the content (tiles of layered dots, staggered sizes)
-  :root[data-theme="dark"] &::before {
+  // A faint starfield behind the content (tiles of layered dots, staggered sizes)
+  &::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -758,24 +914,37 @@ $max: 1120px;
 }
 
 .block {
+  position: relative;
   max-width: $max;
   margin: 0 auto;
-  padding: 72px 32px 24px;
+  padding: 72px 32px 32px;
   scroll-margin-top: 64px;
 
+  // Hairline between sections, fading at both ends
+  & + &::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 32px;
+    right: 32px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, color("line-strong") 20%, color("line-strong") 80%, transparent);
+  }
+
   &__title {
-    margin: 6px 0 10px;
+    margin: 12px 0 12px;
     font-size: clamp(26px, 3.4vw, 36px);
     font-weight: 750;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
     line-height: 1.15;
+    color: color("text-bright");
   }
 
   &__lead {
     max-width: 720px;
     margin: 0 0 28px;
     font-size: 15px;
-    line-height: 1.6;
+    line-height: 1.65;
     color: color("text-desc");
   }
 
@@ -783,9 +952,10 @@ $max: 1120px;
     display: flex;
     align-items: center;
     gap: 10px;
-    margin: 32px 0 14px;
+    margin: 36px 0 14px;
     font-size: 15px;
     font-weight: 700;
+    color: color("text-bright");
   }
 
   &__note {
@@ -817,10 +987,21 @@ $max: 1120px;
   }
 }
 
+// Every content card: one radius, one border, one quiet hover (a warm hairline and glow; no lift, since cards are not links)
 .panel {
   border: 1px solid color("line");
   border-radius: 16px;
   background: color("panel-bg");
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover {
+    border-color: rgba(211, 116, 0, 0.45);
+    box-shadow: 0 0 0 1px rgba(211, 116, 0, 0.08), 0 12px 32px -18px rgba(211, 116, 0, 0.45);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }
 
 // ---- missions & instruments
