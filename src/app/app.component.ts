@@ -131,7 +131,9 @@ export class AppComponent {
   private tryFinishSplash(): void {
     if (!this.logoRevealed || !this.mapReady) return;
     // One more frame so the freshly uploaded cloud texture is on screen under the fade
+    // (with a timer as well: background tabs pause requestAnimationFrame)
     requestAnimationFrame(() => this.splash.finish());
+    setTimeout(() => this.splash.finish(), 120);
   }
 
   private async start(): Promise<void> {

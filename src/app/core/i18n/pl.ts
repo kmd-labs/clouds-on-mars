@@ -86,10 +86,11 @@ export const PL: Dict = {
       dust: 'Nieprzezroczystość kolumny pyłu (podczerwień)'
     },
     instruments: { marci: 'MRO/MARCI', exi: 'Hope/EXI', mcs: 'MRO/MCS', iuvs: 'MAVEN/IUVS' },
-    baselineLine: 'Sezonowy poziom odniesienia · Ls {from}–{to}° · średnia z dni obserwacji: {days} · {source}',
+    baselineLine: 'Sezonowy poziom odniesienia · Ls {from}–{to}° · średnia z {days} · {source}',
+    dayCount: { one: '{n} dnia', few: '{n} dni', other: '{n} dni' },
     covBaselineNote: 'Komórki z co najmniej jedną obserwacją w oknie Ls; średnio {n} dni na komórkę',
     imgTitle: 'Obraz w barwach UV',
-    imgBody: 'Fałszywe barwy z trzech pasm średniego ultrafioletu (czerwony {r} nm, zielony {g} nm, niebieski {b} nm), rozciągnięte osobno dla każdej orbity. Biel lub jasny błękit: chmury lodowe i mgła. Beż: powierzchnia w kolorze pyłu. Fiolet: powietrze bogate w ozon w pobliżu zimowego bieguna.',
+    imgBody: 'Fałszywe barwy z trzech pasm średniego UV, rozciągane osobno dla każdej orbity; wagi barw, beżowy odcień i biały brzeg tarczy dobrano dla wyglądu. Jasne, białoniebieskie plamy to zwykle chmury lodowe lub mgła; beżowe tło to powierzchnia. Ku terminatorowi i biegunom barwa przechodzi w szarość. Luki między skanami do ok. 3,5° są interpolowane.',
     imgNote: 'To obraz poglądowy, nie pomiar. Styl inspirowany projektem Cloudspotting on Mars: Shapes (Zooniverse).',
     noneHint: 'Warstwa wyłączona: widać tylko mapę Marsa, regiony i łaziki.'
   },
@@ -123,16 +124,22 @@ export const PL: Dict = {
     heroKicker: 'Interaktywny eksplorator atmosfery Marsa',
     heroMissions: 'Misje stojące za danymi',
     marsClock: {
-      label: 'Zegar Marsa',
-      solTitle: '1 sol',
-      solValue: '24 h 39 min 35 s',
-      solNote: 'Marsjańska doba słoneczna',
-      yearTitle: '1 rok marsjański',
-      yearValue: '687 ziemskich dni · 668,6 sola',
-      yearNote: 'Jedno okrążenie Słońca',
-      nowTitle: 'Dziś na Marsie',
+      nowTitle: 'Mars w tej chwili',
       nowNote: 'Sol {n} roku marsjańskiego'
     },
+    orbit: {
+      label: 'Mars na swojej orbicie wokół Słońca dzisiaj, z porami północnej półkuli zaznaczonymi areocentryczną długością Słońca Ls',
+      lsName: 'Ls',
+      sun: 'Słońce',
+      perihelion: 'najbliżej Słońca',
+      aphelion: 'najdalej od Słońca',
+      lsNote: 'Ls to kąt wzdłuż orbity, liczony od początku północnej wiosny (Ls 0°).',
+      stretched: 'Orbita jest narysowana bardziej wydłużona, niż jest naprawdę (mimośród ok. 0,09).',
+      sol: '1 sol = 24 h 39 min',
+      year: '1 rok = 687 dni'
+    },
+    ribbon: { label: 'Projekt w liczbach', spacecraft: 'sondy' },
+    story: { kicker: 'Pogoda na Marsie', title: 'Niebo niepodobne do naszego' },
     explore: 'Odkrywaj Marsa',
     learn: 'Poznaj naukę',
     heroNote: 'Glob obok tego tekstu jest na żywo: chmury lodu wodnego zmapowane przez MRO/MARCI w 36. roku marsjańskim.',
@@ -201,7 +208,7 @@ export const PL: Dict = {
     },
     gaps: {
       title: 'Luki w danych',
-      lead: 'Żaden orbiter nie widzi całej planety codziennie. Pasy między orbitami, strona nocna i noc polarna zostawiają luki. Można je oglądać takimi, jakie są, albo wypełnić na jeden z czterech sposobów; każda tak wypełniona wartość jest oznaczona jako szacunek (jedyny wyjątek to cienkie szwy między pasami skanów IUVS, naprawiane już przy przetwarzaniu i pokazywane jako zaobserwowane).',
+      lead: 'Żaden orbiter nie widzi całej planety codziennie. Pasy między orbitami, strona nocna i noc polarna zostawiają luki. Można je oglądać takimi, jakie są, albo wypełnić na jeden z czterech sposobów; każda tak wypełniona wartość jest oznaczona jako szacunek (wyjątki to wąskie szwy między pasami skanów IUVS oraz, w obrazach w barwach UV, luki do ok. 3,5° między skanami, naprawiane już przy przetwarzaniu i pokazywane jako zaobserwowane).',
       pros: 'Zalety',
       cons: 'Wady',
       layers: 'Warstwy',
@@ -271,7 +278,7 @@ export const PL: Dict = {
     day: 'Dzień',
     night: 'Noc',
     dayHint: 'Profile dzienne, czas lokalny 9:00–19:00 (orbita popołudniowa, około 15–17)',
-    nightHint: 'Profile ze strony nocnej (około 3:00; blisko biegunów także profile wieczorne)',
+    nightHint: 'Profile ze strony nocnej (około 2:00; blisko biegunów także profile wieczorne)',
     axisLat: 'Szerokość',
     axisHeight: 'Wysokość nad powierzchnią (km)',
     north: 'N',
@@ -290,10 +297,10 @@ export const PL: Dict = {
     simpleIce: 'Ile chmur lodowych jest w powietrzu',
     simpleDust: 'Ile pyłu jest w powietrzu',
     simpleTemp: 'Temperatura powietrza (°C)',
-    iceLevels: ['ślady', 'cienka mgiełka', 'gęsta chmura (jak na Marsa)'],
+    iceLevels: ['ślady', 'cienka mgiełka', 'gęsta chmura'],
     dustLevels: ['czysto', 'lekka mgiełka', 'dużo pyłu'],
     noData: 'brak danych',
-    frost: 'Kreskowanie: tak zimno, że zamarza tu samo powietrze (CO₂), więc możliwe są chmury z suchego lodu',
+    frost: 'Kreskowanie: tak zimno, że może tu zamarzać samo powietrze (CO₂), więc możliwe są chmury z suchego lodu',
     source: 'MRO/MCS DDR v6 (PDS Atmospheres), średnia strefowa z {n} profili z dnia {date}',
     marginRow: 'Zapas nad punktem szronu CO₂',
     profilesRow: 'profili w tym pasie szerokości',
@@ -306,7 +313,7 @@ export const PL: Dict = {
     aboutButton: 'O tym wykresie',
     aboutTitle: 'Jak czytać ten wykres',
     about: 'Mars Climate Sounder patrzy na horyzont Marsa (limb) i mierzy podczerwień z powietrza wzdłuż linii widzenia, co daje pionowy profil temperatury, pyłu i lodu wodnego. Każdy profil uśrednia kilkaset km wzdłuż tej linii. Tu wszystkie profile z danego dnia są grupowane według szerokości i wysokości i uśredniane po wszystkich długościach (średnia strefowa), więc widać typowe warstwy, a nie pojedyncze chmury. Wysokość liczona jest nad lokalną powierzchnią.',
-    earthCaption: 'Marsjańskie chmury z lodu wodnego tworzą się głównie na wysokości 10–40 km, znacznie wyżej niż większość chmur na Ziemi (cumulusy poniżej 2 km, cirrusy 6–13 km). Marsjańskich wysokości sięgają tylko rzadkie obłoki srebrzyste.',
+    earthCaption: 'Marsjańskie chmury z lodu wodnego tworzą się głównie na wysokości 10–40 km, znacznie wyżej niż większość chmur na Ziemi (cumulusy poniżej 2 km, cirrusy 6–13 km). Marsjańskich wysokości sięgają tylko rzadkie polarne chmury stratosferyczne (15–25 km) i obłoki srebrzyste (ok. 80 km).',
     chartAria: 'Przekrój chmur, pyłu lub temperatury Marsa według szerokości i wysokości z profili MRO MCS',
     latHeight: '{lat}, wysokość {alt} km'
   },
@@ -378,10 +385,10 @@ export const PL: Dict = {
     day: 'Obserwacje wybranego dnia',
     base: 'Średnia z własnych obserwacji tego zbioru w tym samym 5° oknie Ls'
   },
-  baselineHint: 'Sezonowy poziom odniesienia: średnia z własnych obserwacji tego zbioru w tym samym 5° oknie długości areocentrycznej Słońca (Ls). Dla zbiorów z jednego roku to średnia z około 10 soli, a nie wieloletnia klimatologia; MARCI MY36 to tylko jego własny rok. Przesuwanie osi czasu przesuwa się po kolejnych oknach.',
+  baselineHint: 'Sezonowy poziom odniesienia: średnia z własnych obserwacji tego zbioru w tym samym 5° oknie długości areocentrycznej Słońca (Ls). Dla zbiorów z jednego roku to średnia do ok. 10 soli (mniej na początku i końcu zbioru; liczbę dni podaje wiersz powyżej), a nie wieloletnia klimatologia; MARCI MY36 to tylko jego własny rok. Przesuwanie osi czasu przesuwa się po kolejnych oknach.',
   baselineUnavailable: 'Niedostępne dla obrazów w barwach UV',
   gapOffBaseline: 'Wypełnianie luk nie dotyczy: poziom sezonowy jest już średnią i pokazujemy go taki, jaki jest',
-  gapOffImagery: 'Wypełnianie luk nie dotyczy obrazów w barwach UV',
+  gapOffImagery: 'Tryby luk nie dotyczą tych obrazów; wąskie luki między skanami są już interpolowane',
   speciesUnavailable: 'Ten zbiór tego nie mierzy',
   gaps: 'Luki',
   fullImages: 'Pełne obrazy zamiast pasów',
@@ -437,5 +444,27 @@ export const PL: Dict = {
     'Wysoko (60–100 km) i nad zimowymi biegunami robi się tak zimno, że zamarza sam CO₂ i tworzy chmury z suchego lodu. Burze pyłowe to unoszący się pył mineralny, nie chmury. ' +
     'Ls (długość areocentryczna Słońca) to kąt pory roku na Marsie: 0° wiosna na północy, 90° lato, 180° jesień, 270° zima. ' +
     'Szukaj pasa chmur afelium (Ls 40–140°), polarnych kapturów i chmur nad wulkanami Tharsis. ' +
-    'Każda mapa to jeden ziemski dzień obserwacji; luki między orbitami można uzupełnić opcjami A (ostatnie dni), C (interpolacja), D (typowa pora roku) lub E (model statystyczny).'
+    'Każda mapa to jeden ziemski dzień obserwacji; luki między orbitami można uzupełnić opcjami A (ostatnie dni), C (interpolacja), D (typowa pora roku) lub E (model statystyczny). ' +
+    'Smugi wiatru to nie obserwacje: nikt nie mierzy wiatru na całym Marsie, więc pokazują typowy wiatr danej pory roku z modelu klimatycznego NASA Ames.',
+  wind: {
+    label: 'Wiatr (model)',
+    hint: 'Animowane smugi wiatru z modelu klimatycznego: typowy wiatr o tej porze roku, nie pomiar z tego dnia',
+    on: 'Wiatr',
+    height: 'Wysokość',
+    levels: { sfc: 'Przy gruncie', cld: 'Poziom chmur' },
+    levelHints: {
+      sfc: 'Najniższa warstwa modelu, kilkadziesiąt metrów nad gruntem',
+      cld: 'Ok. 25 km nad gruntem, gdzie leży wiele chmur z lodu wodnego'
+    },
+    loading: 'Wczytywanie modelu wiatru…',
+    error: 'Nie udało się wczytać modelu wiatru',
+    legendTitle: 'Wiatr (model)',
+    legendNote: 'Typowy wiatr o tej porze roku, w roku bez dużych burz pyłowych, z modelu klimatycznego Marsa NASA Ames (średnia z doby marsjańskiej), nie pomiar z tego dnia. Przy gruncie wiatr o danej godzinie może być znacznie silniejszy i wiać z innego kierunku (wiatry stokowe, pływy). Animacja jest przyspieszona: prawdziwy wiatr jest znacznie wolniejszy, niż wygląda.',
+    legendStatic: 'Ograniczony ruch: krótkie strzałki pokazują kierunek (jasny koniec = dokąd płynie powietrze).',
+    legendCalm: 'słaby',
+    legendStrong: 'silny',
+    ms: 'm/s',
+    kmh: 'km/h',
+    levelLine: { sfc: 'Przy gruncie (najniższa warstwa modelu)', cld: 'Na poziomie chmur (ok. 25 km nad gruntem)' }
+  }
 };

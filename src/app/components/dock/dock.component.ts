@@ -31,6 +31,8 @@ import {
 } from '@kmd/design-system';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { CloudsDataService } from '../../core/services/clouds-data.service';
+import { WIND_LAYER_READY, WIND_LEVELS, WindLevel, WindService } from '../../core/services/wind.service';
+import { windRampCss } from '../../core/constants/wind-ramp';
 import { BASEMAPS, Basemap, COMPARE_DATE, CloudStyle, DEFAULT_START, DisplayMode, Layers, MarsStateService, SPEEDS, STYLES, UiMode, WINDOWS } from '../../core/services/mars-state.service';
 import { isAphelionCloudSeason, northernSeason } from '../../core/utils/mars-season';
 import { CLIMATOLOGY_MODES, GapMode } from '../../core/utils/compose';
@@ -54,6 +56,7 @@ export class DockComponent {
   readonly data = inject(CloudsDataService);
   readonly bp = inject(BreakpointService);
   private readonly popup = inject(PopupService);
+  private readonly windSvc = inject(WindService);
 
   readonly icons = {
     Pause,
@@ -201,6 +204,36 @@ export class DockComponent {
         disabled: !ok
       };
     });
+  });
+
+  // ---- modelled wind layer
+
+  readonly windRamp = windRampCss();
+  readonly windStatus = this.windSvc.status;
+  readonly windReady = WIND_LAYER_READY;
+  setWind(on: boolean): void {
+    this.state.windOn.set(on);
+    // A failed download is retried by switching the layer off and on again
+    if (on && this.windSvc.status() === 'error') void this.windSvc.ensure();
+  }
+  readonly windLevelOptions = computed<SwitcherOption<WindLevel>[]>(() => {
+    const w = this.i18n.t().wind;
+    return WIND_LEVELS.map(l => ({ value: l, label: w.levels[l], tooltip: w.levelHints[l] }));
+  });
+  /** Legend of the wind streaks: colour scale in m/s and km/h, what height, and the "modelled" note. */
+  readonly windLg = computed(() => {
+    const idx = this.windSvc.index();
+    if (!this.state.windOn() || !idx || this.heights()) return null;
+    const w = this.i18n.t().wind;
+    const level = this.state.windLevel();
+    const vmax = idx.levels[level].vmax;
+    const nf = new Intl.NumberFormat(this.i18n.t().htmlLang, { maximumFractionDigits: 0 });
+    const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return {
+      levelLine: w.levelLine[level],
+      top: `${nf.format(vmax)}+ ${w.ms} · ${nf.format(vmax * 3.6)}+ ${w.kmh}`,
+      note: reduced ? `${w.legendNote} ${w.legendStatic}` : w.legendNote
+    };
   });
 
   /** Day vs seasonal baseline of the selected dataset. */
@@ -392,11 +425,14 @@ export class DockComponent {
   readonly baselineLine = computed(() => {
     const b = this.state.baselineInfo();
     if (!b || !this.state.baselineOn()) return null;
-    return this.i18n
-      .t()
-      .panel.baselineLine.replace('{from}', String(b.lsFrom % 360))
+    const t = this.i18n.t();
+    const forms = t.panel.dayCount;
+    const form = new Intl.PluralRules(t.htmlLang).select(b.days);
+    const days = (form === 'one' ? forms.one : form === 'few' ? forms.few : forms.other).replace('{n}', String(b.days));
+    return t.panel.baselineLine
+      .replace('{from}', String(b.lsFrom % 360))
       .replace('{to}', String(b.lsTo))
-      .replace('{days}', String(b.days))
+      .replace('{days}', days)
       .replace('{source}', this.sourceNames());
   });
 

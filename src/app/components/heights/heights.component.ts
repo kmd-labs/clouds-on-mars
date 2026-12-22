@@ -8,9 +8,9 @@ import { McsProfilesService, ProfileSection, decodeLog } from '../../core/servic
 type Qty = 'ice' | 'dust' | 'temp';
 type Rgb = [number, number, number];
 
-/** Opacity per km shown on a log scale from 1e-5 to 1e-3 (ice and dust share it); temperature is linear. */
+/** Opacity per km shown on a log scale from 1e-5 to 1e-2 (ice and dust share it); temperature is linear. */
 const LOG_LO = -5;
-const LOG_HI = -3;
+const LOG_HI = -2; // real MCS day-side bins: median ~1e-4, 90th pct ~2e-3, 99th ~5e-3 /km
 const T_LO = 100;
 const T_HI = 220;
 const MAX_KM = 90;
@@ -115,7 +115,7 @@ export class HeightsComponent implements AfterViewInit, OnDestroy {
     // Temperature in °C (the data are in K); ice and dust as words at the low / middle / high end of the scale
     if (this.qty() === 'temp') return [-170, -130, -90, -55].map(c => ({ pos: Math.min(100, ((c + 273.15 - T_LO) / (T_HI - T_LO)) * 100), text: `${c}°` }));
     const words = this.qty() === 'ice' ? h.iceLevels : h.dustLevels;
-    return [-5, -4, -3].map((e, i) => ({ pos: ((e - LOG_LO) / (LOG_HI - LOG_LO)) * 100, text: words[i] }));
+    return [-4, -3, -2].map((e, i) => ({ pos: ((e - LOG_LO) / (LOG_HI - LOG_LO)) * 100, text: words[i] }));
   });
   readonly sourceLine = computed(() => {
     const d = this.dayInfo();
@@ -229,7 +229,7 @@ export class HeightsComponent implements AfterViewInit, OnDestroy {
       const v = decodeLog((q === 'ice' ? sec.ice : sec.dust)[c]);
       const words = q === 'ice' ? h.iceLevels : h.dustLevels;
       // Level word (nearest of traces / thin / thick on the log scale) plus the value as a plain decimal
-      const word = (x: number) => words[Math.max(0, Math.min(2, Math.round(Math.log10(x) - LOG_LO)))];
+      const word = (x: number) => words[Math.max(0, Math.min(2, Math.round(Math.log10(x) + 4)))]; // 1e-4 / 1e-3 / 1e-2
       const plain = (x: number) => new Intl.NumberFormat(t.htmlLang, { maximumSignificantDigits: 2, maximumFractionDigits: 8 }).format(x);
       lines.push({ k: q === 'ice' ? h.ice : h.dust, v: v === null ? h.noData : v === 0 || v < 1e-5 * 1.0001 ? h.belowDetection : `${word(v)} · ${plain(v)} /km` });
     }

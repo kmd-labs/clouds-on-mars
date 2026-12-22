@@ -5,6 +5,7 @@
  *
  * Basemap: HRSC/MOLA blended hillshade, USGS Astrogeology (public domain).
  * Clouds: MRO MARCI water-ice optical depth, MSSS/SSI (Wolff et al. 2019, Icarus 332, 24-49).
+ * Wind streaks: NASA Ames Mars Climate Modeling Center FV3 Mars GCM, Beta Output Release 1 (doi:10.25966/rjgg-r639), modelled not measured.
  */
 import {
   AfterViewInit,
@@ -27,6 +28,8 @@ import { isAtMost } from '@kmd/design-system/utils/breakpoints';
 import { CloudsDataService } from '../../core/services/clouds-data.service';
 import { MarsStateService } from '../../core/services/mars-state.service';
 import { RoversService } from '../../core/services/rovers.service';
+import { WindLevel, WindService } from '../../core/services/wind.service';
+import { WindLayer } from './wind.layer';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { LANDERS } from '../../core/constants/landers';
 import { FLAGS, OBJECT_FLAGS } from '../../core/constants/flags';
@@ -67,6 +70,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   private readonly state = inject(MarsStateService);
   private readonly roversSvc = inject(RoversService);
   private readonly i18n = inject(I18nService);
+  private readonly windSvc = inject(WindService);
 
   private readonly R = 10;
   private renderer!: THREE.WebGLRenderer;
@@ -196,6 +200,25 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
 
   private handledReset = 0;
 
+  // ---- modelled wind streaks (loaded the first time the layer is switched on)
+  private wind?: WindLayer;
+  private windU = new Float32Array(0);
+  private windV = new Float32Array(0);
+  private windKey = '';
+  /** What the layer should show, written by the effect and read by syncWind (also from setView). */
+  private windWant = { on: false, level: 'sfc' as WindLevel, ls: 90 };
+  private motionMq?: MediaQueryList;
+  private readonly onMotion = () => {
+    this.wind?.setReduced(!!this.motionMq?.matches);
+    this.requestRender();
+  };
+  /** A hidden tab draws nothing and the streaks must not keep the loop alive; wake it when it is back. */
+  private readonly onVisibility = () => {
+    if (document.hidden) return;
+    this.lastTime = 0;
+    this.requestRender();
+  };
+
   constructor() {
     effect(() => {
       const dark = this.theme.isDark();
@@ -224,6 +247,16 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     });
 
     effect(() => this.applyLook());
+
+    effect(() => {
+      const view = this.state.view();
+      const status = this.windSvc.status();
+      this.windWant = { on: this.state.windOn() && view !== 'heights', level: this.state.windLevel(), ls: this.state.frame()?.ls ?? 90 };
+      this.theme.isDark();
+      // Load the model the first time it is wanted (outside the effect, which must not write signals)
+      if (this.state.windOn() && status === 'idle') queueMicrotask(() => void this.windSvc.ensure());
+      if (this.renderer) this.syncWind();
+    });
 
     // The intro's story panel covers the left of the stage: re-centre the globe / map beside it
     effect(() => {
@@ -282,6 +315,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.ngZone.runOutsideAngular(() => {
       this.initScene();
       window.addEventListener('resize', this.onResize);
+      document.addEventListener('visibilitychange', this.onVisibility);
+      this.syncWind();
       // Settings and a regional view restored from the URL were set before the scene existed
       this.applyLook();
       if (this.state.view() !== 'globe') this.setView(this.state.view());
@@ -294,6 +329,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     cancelAnimationFrame(this.animId);
     this.animId = 0;
     window.removeEventListener('resize', this.onResize);
+    document.removeEventListener('visibilitychange', this.onVisibility);
+    this.motionMq?.removeEventListener('change', this.onMotion);
     this.controls?.dispose();
     this.disposables.forEach(d => d.dispose());
     this.renderer?.dispose();
@@ -385,7 +422,45 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     // Stars live in the globe group, so the flat map view (and its orthographic camera) never shows them
     this.initStars();
     this.initMap(canvas);
+    this.initWind(w, h);
     this.initRegionPicking(canvas);
+  }
+
+  /** Wind streaks: one layer, shown on the globe or (as flat lines in map units) on the regional maps. */
+  private initWind(w: number, h: number): void {
+    this.wind = new WindLayer(isAtMost('mobile') ? 1600 : 3200, this.R);
+    this.wind.setViewport(w, h);
+    this.globeGroup.add(this.wind.globeGroup);
+    this.mapGroup.add(this.wind.mapGroup);
+    this.disposables.push(this.wind);
+    this.motionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    this.wind.setReduced(this.motionMq.matches);
+    this.motionMq.addEventListener('change', this.onMotion);
+  }
+
+  /** Push the wanted wind state (on/off, height, season) into the layer. */
+  private syncWind(): void {
+    const w = this.wind;
+    if (!w) return;
+    const idx = this.windSvc.index();
+    const want = this.windWant;
+    const ready = want.on && this.windSvc.status() === 'ready' && !!idx;
+    if (ready && idx) {
+      const n = idx.grid.nLon * idx.grid.nLat;
+      if (this.windU.length !== n) {
+        this.windU = new Float32Array(n);
+        this.windV = new Float32Array(n);
+        this.windKey = '';
+      }
+      const key = `${want.level}|${Math.round(want.ls * 4)}`;
+      if (key !== this.windKey && this.windSvc.fill(want.level, want.ls, this.windU, this.windV)) {
+        const levelChanged = this.windKey.split('|')[0] !== want.level;
+        this.windKey = key;
+        w.setField(idx.grid.nLon, idx.grid.nLat, idx.grid.step, this.windU, this.windV, idx.levels[want.level].vmax, levelChanged);
+      }
+    }
+    w.show(ready, this.region ? this.region.box : null);
+    this.requestRender();
   }
 
   /**
@@ -1366,7 +1441,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     else this.drawGlobe(dt);
 
     // Carry on only while something is animating (a glide, a fade, a flight, playback) or changed during the frame
-    const busy = !!this.flight || !!this.mapTween || this.fade < 1 || this.state.playing() || this.dirty;
+    const busy = !!this.flight || !!this.mapTween || this.fade < 1 || this.state.playing() || this.dirty || (!!this.wind?.animating && !document.hidden);
     if (busy && !this.animId) this.ngZone.runOutsideAngular(() => (this.animId = requestAnimationFrame(this.animate)));
     else this.lastTime = 0;
   };
@@ -1398,6 +1473,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     if (this.fade >= 1) this.state.tick(dt);
 
     this.stars?.position.copy(this.camera.position);
+    this.wind?.update(dt);
     this.updateSplit();
     this.renderer.render(this.scene, this.camera);
     this.updateMarkers();
@@ -1411,6 +1487,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.camera.aspect = w / h;
     this.applyViewOffset(w, h);
     this.renderer.setSize(w, h, false);
+    this.wind?.setViewport(w, h);
     if (this.region) this.frameRegion(this.region, false);
     this.requestRender();
   }
@@ -1475,6 +1552,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     } else if (this.cloudMat) {
       this.cloudMat.uniforms['uNearFade'].value = 1;
     }
+    this.syncWind();
     this.requestRender();
   }
 
@@ -1561,6 +1639,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       for (const m of [this.marsMat, this.cloudMat]) if (m) m.uniforms['uFade'].value = this.fade;
     }
     if (this.fade >= 1) this.state.tick(dt);
+    this.wind?.update(dt);
     this.updateSplit();
     this.renderer.render(this.scene, this.orthoCam);
     this.updateOverlay();

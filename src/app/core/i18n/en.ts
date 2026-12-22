@@ -86,10 +86,11 @@ export const EN: Dict = {
       dust: 'Dust column opacity (infrared)'
     },
     instruments: { marci: 'MRO/MARCI', exi: 'Hope/EXI', mcs: 'MRO/MCS', iuvs: 'MAVEN/IUVS' },
-    baselineLine: 'Seasonal baseline · Ls {from}–{to}° · average of {days} days of {source}',
+    baselineLine: 'Seasonal baseline · Ls {from}–{to}° · average of {days} of {source}',
+    dayCount: { one: '{n} day', few: '{n} days', other: '{n} days' },
     covBaselineNote: 'Cells with at least one observation in the Ls window; on average {n} days each',
     imgTitle: 'UV colour image',
-    imgBody: 'False colour from three mid-UV wavelength bands (red {r} nm, green {g} nm, blue {b} nm), stretched separately for each orbit. White or pale blue: ice clouds and haze. Tan: dust-coloured surface. Purple: ozone-rich air near the winter pole.',
+    imgBody: 'False colour from three mid-UV bands, stretched separately for each orbit; colour weights, the tan tint and the white limb are chosen for the look. Bright, bluish-white patches are usually ice cloud or haze; the tan background is the surface. Colour fades to grey toward the terminator and poles. Gaps between scans up to ~3.5° wide are interpolated.',
     imgNote: 'Display imagery, not a measurement. Style inspired by Cloudspotting on Mars: Shapes (Zooniverse).',
     noneHint: 'Layer off: only the Mars basemap, regions and rovers are shown.'
   },
@@ -123,16 +124,22 @@ export const EN: Dict = {
     heroKicker: 'An Interactive Mars Atmospheric Explorer',
     heroMissions: 'Missions behind the data',
     marsClock: {
-      label: 'Mars clock',
-      solTitle: '1 sol',
-      solValue: '24 h 39 min 35 s',
-      solNote: 'A Martian solar day',
-      yearTitle: '1 Martian year',
-      yearValue: '687 Earth days · 668.6 sols',
-      yearNote: 'One orbit around the Sun',
-      nowTitle: 'Today on Mars',
+      nowTitle: 'Mars right now',
       nowNote: 'Sol {n} of the Martian year'
     },
+    orbit: {
+      label: 'Mars on its orbit around the Sun today, with the northern seasons marked by solar longitude Ls',
+      lsName: 'Ls',
+      sun: 'Sun',
+      perihelion: 'closest to Sun',
+      aphelion: 'farthest from Sun',
+      lsNote: 'Ls is the angle along the orbit, counted from the start of northern spring (Ls 0°).',
+      stretched: 'The orbit is drawn more stretched than it is (eccentricity about 0.09).',
+      sol: '1 sol = 24 h 39 min',
+      year: '1 year = 687 days'
+    },
+    ribbon: { label: 'The project in numbers', spacecraft: 'spacecraft' },
+    story: { kicker: 'Mars weather', title: 'A sky unlike ours' },
     explore: 'Explore Mars',
     learn: 'Learn the science',
     heroNote: 'The globe beside this text is live: water-ice clouds mapped by MRO/MARCI in Mars Year 36.',
@@ -201,7 +208,7 @@ export const EN: Dict = {
     },
     gaps: {
       title: 'Data gaps',
-      lead: 'No orbiter sees the whole planet every day. Strips between orbits, the night side and the polar night leave gaps. You can see them as they are, or fill them in one of four ways; every value filled this way is marked as an estimate (the one exception is the hairline seams between IUVS scan swaths, which are mended during processing and shown as observed).',
+      lead: 'No orbiter sees the whole planet every day. Strips between orbits, the night side and the polar night leave gaps. You can see them as they are, or fill them in one of four ways; every value filled this way is marked as an estimate (the exceptions are the narrow seams between IUVS scan swaths and, in the UV colour pictures, gaps of up to ~3.5° between scans, which are mended during processing and shown as observed).',
       pros: 'Advantages',
       cons: 'Drawbacks',
       layers: 'Layers',
@@ -271,7 +278,7 @@ export const EN: Dict = {
     day: 'Day',
     night: 'Night',
     dayHint: 'Daytime profiles, local time 9:00–19:00 (the afternoon orbit, about 3–5 pm)',
-    nightHint: 'Night-side profiles (about 3 am; near the poles also evening profiles)',
+    nightHint: 'Night-side profiles (about 2 am; near the poles also evening profiles)',
     axisLat: 'Latitude',
     axisHeight: 'Height above the surface (km)',
     north: 'N',
@@ -290,7 +297,7 @@ export const EN: Dict = {
     simpleIce: 'How much ice cloud is in the air',
     simpleDust: 'How much dust is in the air',
     simpleTemp: 'Air temperature (°C)',
-    iceLevels: ['traces', 'thin haze', 'thick cloud (for Mars)'],
+    iceLevels: ['traces', 'thin haze', 'thick cloud'],
     dustLevels: ['clear', 'light haze', 'dusty'],
     noData: 'no data',
     frost: 'Hatched: so cold that the air itself (CO₂) can freeze here, so clouds of dry ice are possible',
@@ -306,7 +313,7 @@ export const EN: Dict = {
     aboutButton: 'About this chart',
     aboutTitle: 'How to read this chart',
     about: 'The Mars Climate Sounder looks at the Martian horizon (the limb) and measures infrared light from the air along its line of sight, which gives a vertical profile of temperature, dust and water ice. Each profile averages a few hundred km along that line of sight. Here every profile of a day is grouped by latitude and height and averaged around all longitudes (a zonal mean), so you see the typical layering, not individual clouds. Heights are above the local surface.',
-    earthCaption: 'Martian water-ice clouds form mostly at 10–40 km, far higher than most of Earth’s clouds (cumulus below 2 km, cirrus 6–13 km). Only Earth’s rare noctilucent clouds reach Mars-like heights.',
+    earthCaption: 'Martian water-ice clouds form mostly at 10–40 km, far higher than most of Earth’s clouds (cumulus below 2 km, cirrus 6–13 km). Only rare polar stratospheric clouds (15–25 km) and noctilucent clouds (~80 km) reach Mars-like heights.',
     chartAria: 'Latitude and height section of Martian clouds, dust or temperature from MRO MCS profiles',
     latHeight: '{lat}, height {alt} km'
   },
@@ -378,10 +385,10 @@ export const EN: Dict = {
     day: 'The observations of the selected day',
     base: 'The average of this dataset’s own observations in the same 5° Ls window'
   },
-  baselineHint: 'Seasonal baseline: the average of this dataset’s own observations within the same 5° window of solar longitude (Ls). For the single-year datasets that is about a 10-sol average, not a multi-year climatology; MARCI MY36 is its own year only. Moving the timeline moves through the windows.',
+  baselineHint: 'Seasonal baseline: the average of this dataset’s own observations within the same 5° window of solar longitude (Ls). For the single-year datasets that is an average over up to about 10 sols (fewer at the start and end of a dataset; the line above gives the count), not a multi-year climatology; MARCI MY36 is its own year only. Moving the timeline moves through the windows.',
   baselineUnavailable: 'Not available for the UV colour pictures',
   gapOffBaseline: 'Gap filling does not apply: the baseline is already an average, shown as it is',
-  gapOffImagery: 'Gap filling does not apply to the UV colour pictures',
+  gapOffImagery: 'Gap modes do not apply; narrow gaps between scans are already interpolated',
   speciesUnavailable: 'Not measured by this dataset',
   gaps: 'Gaps',
   fullImages: 'Full images instead of stripes',
@@ -437,5 +444,27 @@ export const EN: Dict = {
     'High up (60–100 km) and over the winter poles it gets cold enough for CO₂ itself to freeze into dry-ice clouds. Dust storms are suspended mineral dust, not clouds. ' +
     'Ls (solar longitude) is the Martian season angle: 0° northern spring, 90° summer, 180° autumn, 270° winter. ' +
     'Watch for the aphelion cloud belt (Ls 40–140°), polar hoods, and clouds over the Tharsis volcanoes. ' +
-    'Each map is one Earth day of observations; orbit gaps can be filled with options A (recent days), C (interpolation), D (typical season) or E (statistical model).'
+    'Each map is one Earth day of observations; orbit gaps can be filled with options A (recent days), C (interpolation), D (typical season) or E (statistical model). ' +
+    'The wind streaks are not observations: nobody measures Mars wind globally, so they show the typical wind of the season from a NASA Ames climate model.',
+  wind: {
+    label: 'Wind (model)',
+    hint: 'Animated wind streaks from a climate model: the typical wind for this season, not measured that day',
+    on: 'Wind',
+    height: 'Height',
+    levels: { sfc: 'Near surface', cld: 'Cloud level' },
+    levelHints: {
+      sfc: 'Lowest layer of the model, a few tens of metres above the ground',
+      cld: 'About 25 km above the ground, where many water-ice clouds sit'
+    },
+    loading: 'Loading the wind model…',
+    error: 'Could not load the wind model',
+    legendTitle: 'Wind (model)',
+    legendNote: 'Typical wind for this season, in a year without large dust storms, from the NASA Ames Mars climate model (average over a Martian day), not measured that day. Near the ground the wind at any hour can be much stronger, and from another direction (slope winds, tides). The animation is sped up: real winds are far slower than they look.',
+    legendStatic: 'Reduced motion: short arrows show the direction (bright end = where the air is heading).',
+    legendCalm: 'calm',
+    legendStrong: 'strong',
+    ms: 'm/s',
+    kmh: 'km/h',
+    levelLine: { sfc: 'Near the ground (lowest model layer)', cld: 'At cloud level (about 25 km above the ground)' }
+  }
 };

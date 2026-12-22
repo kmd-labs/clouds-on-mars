@@ -199,6 +199,21 @@
                 @if (state.baselineOn()) {
                   <p class="dock__fill-hint">{{ t.baselineHint }}</p>
                 }
+                @if (windReady) {
+                <div class="dock__group dock__wind">
+                  <app-toggle size="sm" [label]="t.wind.label" [checked]="state.windOn()" [tooltipText]="t.wind.hint" (checkedChange)="setWind($event)">
+                  </app-toggle>
+                  @if (state.windOn()) {
+                    <app-switcher size="sm" [options]="windLevelOptions()" [value]="state.windLevel()" [ariaLabel]="t.wind.height" (valueChange)="$event && state.windLevel.set($event)">
+                    </app-switcher>
+                    @if (windStatus() === 'loading') {
+                      <span class="dock__unit" role="status">{{ t.wind.loading }}</span>
+                    } @else if (windStatus() === 'error') {
+                      <span class="dock__unit dock__unit--error" role="alert">{{ t.wind.error }}</span>
+                    }
+                  }
+                </div>
+                }
               }
               @if (advanced() && tab() === 'layers') {
                 <div class="dock__layers" role="group" [attr.aria-label]="t.layers">
@@ -276,6 +291,16 @@
                     }
                   </span>
                 </span>
+              </div>
+            }
+
+            @if (windLg(); as wl) {
+              <div class="dock__legend dock__legend--wind" role="group" [attr.aria-label]="t.wind.legendTitle">
+                <span class="dock__legend-title"><span class="dock__legend-name">{{ t.wind.legendTitle }}</span></span>
+                <span class="dock__legend-interp">{{ wl.levelLine }}</span>
+                <span class="dock__ramp" [style.background]="windRamp" aria-hidden="true"></span>
+                <span class="dock__ramp-labels"><span>0 · {{ t.wind.legendCalm }}</span><span class="mono dock__range">{{ wl.top }}</span><span>{{ t.wind.legendStrong }}</span></span>
+                <span class="dock__legend-unit">{{ wl.note }}</span>
               </div>
             }
 

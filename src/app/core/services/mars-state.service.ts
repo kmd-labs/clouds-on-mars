@@ -3,6 +3,7 @@ import { CloudsDataService } from './clouds-data.service';
 import { ComposeCounts, GapMode } from '../utils/compose';
 import { LayerChoice, Species } from '../models/clouds.model';
 import { RegionId } from '../constants/regions';
+import type { WindLevel } from './wind.service';
 
 /** What the stage shows: the 3D globe, a flat regional map, or the latitude x height chart of MCS profiles. */
 export type View = 'globe' | 'heights' | RegionId;
@@ -73,6 +74,9 @@ export class MarsStateService {
   /** The Ls window and day count of the baseline on screen (set by the globe). */
   readonly baselineInfo = signal<{ lsFrom: number; lsTo: number; days: number; avgDays: number } | null>(null);
   readonly basemap = signal<Basemap>('red');
+  /** Modelled wind streaks (hash `wnd=sfc|cld`): switched on, and at which height. Off by default. */
+  readonly windOn = signal(false);
+  readonly windLevel = signal<WindLevel>('sfc');
   readonly view = signal<View>('globe');
   /** Set when opening the heights view switched the dataset to MCS (the view shows a one-line note). */
   readonly heightsNote = signal(false);

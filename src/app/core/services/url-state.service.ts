@@ -3,12 +3,13 @@ import { BASEMAPS, Basemap, CloudStyle, MarsStateService, STYLES, View, WINDOWS 
 import { REGIONS } from '../constants/regions';
 import { GapMode } from '../utils/compose';
 import { LayerChoice } from '../models/clouds.model';
+import { WIND_LAYER_READY, WIND_LEVELS, WindLevel } from './wind.service';
 
 const GAPS: GapMode[] = ['raw', 'A', 'C', 'D', 'E'];
 const SPECIES: LayerChoice[] = ['h2o', 'co2', 'dust', 'none'];
 
 /**
- * Keeps the view in the URL hash (#d=dataset&t=date&v=view&s=species&m=base&g=gaps&w=window&c=colours&b=planet),
+ * Keeps the view in the URL hash (#d=dataset&t=date&v=view&s=species&m=base&g=gaps&w=window&c=colours&b=planet&wnd=sfc|cld),
  * so a reload restores it and a copied link opens the same day and settings.
  */
 @Injectable({ providedIn: 'root' })
@@ -33,6 +34,7 @@ export class UrlStateService {
       if (this.state.gapMode() === 'A') p.set('w', String(this.state.windowDays()));
       p.set('c', this.state.style());
       p.set('b', this.state.basemap());
+      if (this.state.windOn()) p.set('wnd', this.state.windLevel());
       const cmp = this.state.compareId();
       if (cmp) p.set('x', cmp);
       const pin = this.state.comparePin();
@@ -66,6 +68,11 @@ export class UrlStateService {
     if (p.get('m') === 'base') this.state.displayMode.set('base');
     if (style) this.state.style.set(style);
     if (base) this.state.basemap.set(base);
+    const wnd = pick<WindLevel>('wnd', WIND_LEVELS);
+    if (wnd && WIND_LAYER_READY) {
+      this.state.windLevel.set(wnd);
+      this.state.windOn.set(true);
+    }
     if ((WINDOWS as readonly number[]).includes(win)) this.state.windowDays.set(win);
     const date = p.get('t');
     const pin = p.get('p');

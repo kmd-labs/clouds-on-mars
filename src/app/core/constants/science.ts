@@ -12,25 +12,57 @@ export const HERO = {
     en: 'Exploring clouds, dust and ice in the Martian atmosphere.',
     pl: 'Odkrywamy chmury, pył i lód w atmosferze Marsa.'
   } as T,
-  intro: {
-    en: [
-      'Right now, hundreds of millions of kilometres away, thin clouds of ice are drifting over Mars.',
-      'Some are born at dawn over giant volcanoes more than twice as tall as Everest, and stretch for over a thousand kilometres before fading by noon. Dust storms can grow until they wrap the whole planet. And in the polar winter it gets so cold that part of the air itself freezes into frost and snow.',
-      'Time runs differently there, too. A Martian day, called a sol, lasts 24 hours and 39 minutes, so a clock set to Mars time slips about 40 minutes behind ours every day. A Martian year lasts 687 Earth days, almost two of ours: someone born on Mars would celebrate a birthday only every other Earth year. And because the orbit is stretched, the seasons are unequal: northern spring lasts about 194 sols, northern autumn only about 142.',
-      'Scientists number Martian years from Mars Year 1, which began on 11 April 1955, and track the season with a single angle, Ls: 0° is the start of northern spring, 90° summer, 180° autumn and 270° winter. The clock below shows what time of year it is on Mars right now.',
-      "No one has ever stood beneath that sky. But spacecraft have been watching it for us: NASA's Mars Reconnaissance Orbiter, the Emirates Mars Mission Hope and NASA's MAVEN.",
-      'Clouds on Mars brings their observations together on one globe you can spin, so you can watch the weather of another world change, day after day and season after season.'
-    ],
-    pl: [
-      'W tej chwili, setki milionów kilometrów stąd, nad Marsem płyną cienkie chmury z lodu.',
-      'Niektóre rodzą się o świcie nad gigantycznymi wulkanami, ponad dwa razy wyższymi od Mount Everestu, i ciągną się przez ponad tysiąc kilometrów, zanim do południa znikną. Burze pyłowe potrafią urosnąć tak, że okrywają całą planetę. A zimą nad biegunami robi się tak zimno, że zamarza część samego powietrza, w szron i śnieg.',
-      'Czas płynie tam inaczej. Marsjańska doba, zwana solem, trwa 24 godziny i 39 minut, więc zegar ustawiony na czas Marsa co dzień spóźnia się wobec naszego o mniej więcej 40 minut. Rok marsjański trwa 687 ziemskich dni, prawie dwa nasze: ktoś urodzony na Marsie obchodziłby urodziny co drugi ziemski rok. A ponieważ orbita jest wydłużona, pory roku są nierówne: północna wiosna trwa około 194 soli, a północna jesień tylko około 142.',
-      'Naukowcy numerują lata marsjańskie od roku 1, który zaczął się 11 kwietnia 1955 roku, a porę roku opisują jednym kątem, Ls: 0° to początek północnej wiosny, 90° lata, 180° jesieni, a 270° zimy. Zegar poniżej pokazuje, jaka pora roku jest teraz na Marsie.',
-      'Nikt nigdy nie stał pod tym niebem. Ale sondy patrzą na nie za nas: Mars Reconnaissance Orbiter NASA, emiracka sonda Hope i MAVEN NASA.',
-      'Chmury na Marsie zbierają ich obserwacje na jednym globie, którym możesz obracać, by patrzeć, jak dzień po dniu i pora roku po porze zmienia się pogoda innego świata.'
-    ]
-  } as TL
+  /** The hook: one punchy line and one short supporting sentence, the only text above the fold. */
+  lead: {
+    en: 'Right now, hundreds of millions of kilometres away, thin clouds of ice are drifting over Mars.',
+    pl: 'W tej chwili, setki milionów kilometrów stąd, nad Marsem płyną cienkie chmury z lodu.'
+  } as T,
+  support: {
+    en: 'Watch the weather of another world change on one globe you can spin, day after day and season after season.',
+    pl: 'Patrz, jak zmienia się pogoda innego świata, na jednym globie, którym możesz obracać: dzień po dniu i pora roku po porze.'
+  } as T,
+  /** The rest of the story, as short cards right after the hero. */
+  cards: [
+    {
+      icon: 'mountain',
+      title: { en: 'A cloud born at dawn over a giant volcano', pl: 'Chmura rodząca się o świcie nad olbrzymim wulkanem' } as T,
+      text: {
+        en: 'Over Arsia Mons, about twice the height of Everest, one cloud forms before dawn in southern spring, stretches up to ~1,800 km and is gone by mid-morning.',
+        pl: 'Nad Arsia Mons, mniej więcej dwa razy wyższą od Everestu, wiosną na południu przed świtem powstaje chmura, która rozciąga się do ok. 1800 km i znika przed południem.'
+      } as T
+    },
+    {
+      icon: 'wind',
+      title: { en: 'Dust storms that can wrap the planet', pl: 'Burze pyłowe, które mogą okryć planetę' } as T,
+      text: {
+        en: 'Dust storms can grow until they wrap the whole of Mars.',
+        pl: 'Burze pyłowe potrafią urosnąć tak, że okrywają cały Mars.'
+      } as T
+    },
+    {
+      icon: 'snowflake',
+      title: { en: 'Air that freezes into polar frost', pl: 'Powietrze, które zamarza w polarny szron' } as T,
+      text: {
+        en: 'In the polar winter it gets so cold that part of the air itself freezes into frost and snow.',
+        pl: 'Zimą nad biegunami robi się tak zimno, że zamarza część samego powietrza, w szron i śnieg.'
+      } as T
+    },
+    {
+      icon: 'clock',
+      title: { en: 'A day is a sol, a year lasts 687 days', pl: 'Doba to sol, a rok trwa 687 dni' } as T,
+      text: {
+        en: 'A sol lasts 24 h 39 min, so a Mars clock slips about 40 minutes behind ours every day. A Martian year is almost two of ours, and its seasons are unequal: northern spring lasts about 194 sols, northern autumn about 142.',
+        pl: 'Sol trwa 24 h 39 min, więc zegar ustawiony na czas Marsa co dzień spóźnia się wobec naszego o około 40 minut. Rok marsjański to prawie dwa nasze, a pory roku są nierówne: północna wiosna trwa ok. 194 soli, jesień ok. 142.'
+      } as T
+    }
+  ] as { icon: 'mountain' | 'wind' | 'snowflake' | 'clock'; title: T; text: T }[],
+  /** Lead-in to the mission chips. */
+  watch: {
+    en: "No one has ever stood beneath that sky. But spacecraft have been watching it for us: NASA's Mars Reconnaissance Orbiter, the Emirates Mars Mission Hope and NASA's MAVEN.",
+    pl: 'Nikt nigdy nie stał pod tym niebem. Ale sondy patrzą na nie za nas: Mars Reconnaissance Orbiter NASA, emiracka sonda Hope i MAVEN NASA.'
+  } as T
 };
+
 
 export interface Instrument {
   id: 'mcs' | 'marci' | 'exi' | 'iuvs';
@@ -154,8 +186,8 @@ export const INSTRUMENTS: Instrument[] = [
       pl: 'Wyższa atmosfera, ozon, pył i chmury lodowe widziane w ultrafiolecie; źródło zdjęć Cloudspotting on Mars: Shapes.'
     },
     inApp: {
-      en: 'Mid-UV radiance averaged over 280–315 nm, where ice is bright and ozone absorbs only weakly at low latitudes. Each orbit is normalised by a fitted Minnaert-type surface model, log I = a + k·log cos(SZA) + m·log cos(EMA) plus quadratic terms, refitted without bright (cloudy) pixels; each pixel fills the grid cells inside its corner coordinates. The edges of each scan and the rim of the disk (SZA > 72°, EMA > 66°) are dropped, because they came out too bright and looked like clouds. Seams 1–2 cells wide between scans are filled with the mean of the observed neighbours and shown as observed. Two orbits a day are used, and each day is divided by its own median over 50°S–50°N.',
-      pl: 'Radiancja w średnim UV uśredniona dla 280–315 nm, gdzie lód jest jasny, a ozon pochłania tylko słabo na niskich szerokościach. Każda orbita jest normalizowana dopasowanym modelem powierzchni typu Minnaerta, log I = a + k·log cos(SZA) + m·log cos(EMA) z wyrazami kwadratowymi, dopasowywanym ponownie bez jasnych (pochmurnych) pikseli; każdy piksel wypełnia komórki siatki wewnątrz swoich narożników. Krawędzie każdego skanu i obrzeże tarczy (SZA > 72°, EMA > 66°) są odrzucane, bo wychodziły za jasne i udawały chmury. Szwy o szerokości 1–2 komórek między skanami są wypełniane średnią z obserwowanych sąsiadów i pokazywane jako zaobserwowane. Używane są dwie orbity dziennie, a każdy dzień jest dzielony przez własną medianę z pasa 50°S–50°N.'
+      en: 'Mid-UV radiance averaged over 280–315 nm, where ice is bright and ozone absorbs only weakly at low latitudes. Each orbit is normalised by a fitted Minnaert-type surface model, log I = a + k·log cos(SZA) + m·log cos(EMA) plus quadratic terms, refitted without bright (cloudy) pixels; each pixel fills the grid cells inside its corner coordinates. The edges of each scan and the rim of the disk (SZA > 72°, EMA > 66°) are dropped, because they came out too bright and looked like clouds. Seams 1–2 cells wide between scans are filled with the mean of the observed neighbours and shown as observed. Two orbits a day are used, and each day is divided by its own median over 50°S–50°N. A per-orbit flat field across the 50 slit pixels (the median ratio to the surface model at each pixel, about 10% peak-to-peak) is divided out to remove stripes along the scans; it can also remove a little of any smooth haze gradient across a scan.',
+      pl: 'Radiancja w średnim UV uśredniona dla 280–315 nm, gdzie lód jest jasny, a ozon pochłania tylko słabo na niskich szerokościach. Każda orbita jest normalizowana dopasowanym modelem powierzchni typu Minnaerta, log I = a + k·log cos(SZA) + m·log cos(EMA) z wyrazami kwadratowymi, dopasowywanym ponownie bez jasnych (pochmurnych) pikseli; każdy piksel wypełnia komórki siatki wewnątrz swoich narożników. Krawędzie każdego skanu i obrzeże tarczy (SZA > 72°, EMA > 66°) są odrzucane, bo wychodziły za jasne i udawały chmury. Szwy o szerokości 1–2 komórek między skanami są wypełniane średnią z obserwowanych sąsiadów i pokazywane jako zaobserwowane. Używane są dwie orbity dziennie, a każdy dzień jest dzielony przez własną medianę z pasa 50°S–50°N. Dzielone jest płaskie pole wzdłuż 50 pikseli szczeliny, wyznaczane dla każdej orbity (mediana stosunku do modelu powierzchni w każdym pikselu, ok. 10% międzyszczytowo), które usuwa pasy wzdłuż skanów; może też usunąć część łagodnego gradientu mgły w poprzek skanu.'
     },
     limits: {
       en: 'A relative index, coarser than EXI; faint darker seams can remain between scans. 1 means this orbit’s typical surface between 50°S and 50°N (also re-centred on the day’s median), so disk-wide hazes and clouds near the terminator are partly removed; at high latitudes ozone absorption in the 280–315 nm band can dim clouds. A preview of the last two months of the mission only (1 Oct – 5 Dec 2025, no data 5–6 Nov).',
@@ -287,8 +319,8 @@ export const METHOD_STEPS: { no: string; title: T; text: T }[] = [
     no: '05',
     title: { en: 'Gap handling', pl: 'Obsługa luk' },
     text: {
-      en: 'No spacecraft sees the whole planet every day. Gaps can be left visible or filled from recent days, by interpolation, or from the season; every value filled this way is marked as an estimate (the exception is the 1–2 cell seams between IUVS scan swaths, mended during processing and shown as observed).',
-      pl: 'Żadna sonda nie widzi całej planety każdego dnia. Luki można zostawić widoczne albo wypełnić: z ostatnich dni, interpolacją lub sezonowo; każda tak wypełniona wartość jest oznaczona jako szacunek (wyjątek to szwy o szerokości 1–2 komórek między pasami skanów IUVS, naprawiane przy przetwarzaniu i pokazywane jako zaobserwowane).'
+      en: 'No spacecraft sees the whole planet every day. Gaps can be left visible or filled from recent days, by interpolation, or from the season; every value filled this way is marked as an estimate (the exceptions are the 1–2 cell seams between IUVS scan swaths and, in the UV colour pictures, gaps of up to ~3.5° between scans, all mended during processing and shown as observed).',
+      pl: 'Żadna sonda nie widzi całej planety każdego dnia. Luki można zostawić widoczne albo wypełnić: z ostatnich dni, interpolacją lub sezonowo; każda tak wypełniona wartość jest oznaczona jako szacunek (wyjątki to szwy o szerokości 1–2 komórek między pasami skanów IUVS oraz, w obrazach w barwach UV, luki do ok. 3,5° między skanami, wszystkie naprawiane przy przetwarzaniu i pokazywane jako zaobserwowane).'
     }
   },
   {
@@ -426,8 +458,8 @@ export const DATASET_INFO: Record<string, { mission: string; instrument: string;
     mission: 'MAVEN',
     instrument: 'IUVS',
     processing: {
-      en: 'Apoapse MUV scans, 280–315 nm, Minnaert-normalised (quadratic) and divided by the day’s median over 50°S–50°N; scan edges and disk rim dropped; seams 1–2 cells wide filled with the mean of observed neighbours (shown as observed); 2 orbits a day. 1 = this orbit’s typical surface, so disk-wide hazes and clouds near the terminator are partly removed; at high latitudes ozone absorption (280–315 nm) can dim clouds.',
-      pl: 'Skany MUV z apocentrum, 280–315 nm, normalizacja Minnaerta (kwadratowa) i podział przez medianę dnia z pasa 50°S–50°N; bez krawędzi skanów i obrzeża tarczy; szwy o szerokości 1–2 komórek wypełnione średnią z obserwowanych sąsiadów (pokazane jako zaobserwowane); 2 orbity dziennie. 1 = typowa powierzchnia tej orbity, więc mgły na całej tarczy i chmury przy terminatorze są częściowo usuwane; na wysokich szerokościach ozon (280–315 nm) może przyciemniać chmury.'
+      en: 'Apoapse MUV scans, 280–315 nm, Minnaert-normalised (quadratic) and divided by the day’s median over 50°S–50°N; scan edges and disk rim dropped; seams 1–2 cells wide filled with the mean of observed neighbours (shown as observed); 2 orbits a day. A per-orbit flat field across the 50 slit pixels (the median ratio to the surface model at each pixel, about 10% peak-to-peak) is divided out to remove stripes along the scans; it can also remove a little of any smooth haze gradient across a scan. 1 = this orbit’s typical surface, so disk-wide hazes and clouds near the terminator are partly removed; at high latitudes ozone absorption (280–315 nm) can dim clouds.',
+      pl: 'Skany MUV z apocentrum, 280–315 nm, normalizacja Minnaerta (kwadratowa) i podział przez medianę dnia z pasa 50°S–50°N; bez krawędzi skanów i obrzeża tarczy; szwy o szerokości 1–2 komórek wypełnione średnią z obserwowanych sąsiadów (pokazane jako zaobserwowane); 2 orbity dziennie. Dzielone jest płaskie pole wzdłuż 50 pikseli szczeliny, wyznaczane dla każdej orbity (mediana stosunku do modelu powierzchni w każdym pikselu, ok. 10% międzyszczytowo), które usuwa pasy wzdłuż skanów; może też usunąć część łagodnego gradientu mgły w poprzek skanu. 1 = typowa powierzchnia tej orbity, więc mgły na całej tarczy i chmury przy terminatorze są częściowo usuwane; na wysokich szerokościach ozon (280–315 nm) może przyciemniać chmury.'
     },
     limits: { en: 'Preview of the mission’s last two months (1 Oct – 5 Dec 2025, no data 5–6 Nov); relative index.', pl: 'Podgląd ostatnich dwóch miesięcy misji (1 paź – 5 gru 2025, brak danych 5–6 lis); wskaźnik względny.' },
     archive: 'https://atmos.nmsu.edu/data_and_services/atmospheres_data/MAVEN/maven_iuvs.html'
@@ -436,12 +468,12 @@ export const DATASET_INFO: Record<string, { mission: string; instrument: string;
     mission: 'MAVEN',
     instrument: 'IUVS',
     processing: {
-      en: 'Apoapse MUV scans of the same last two months, shown as daily false-colour pictures: three mid-UV bands (red 285–312 nm, green 250–280 nm, blue 205–245 nm) are projected onto the map and stretched separately for each orbit (log radiance, percentile clip, partly histogram-equalised). Style inspired by Cloudspotting on Mars: Shapes (Zooniverse).',
-      pl: 'Skany MUV z apocentrum z tych samych dwóch ostatnich miesięcy, pokazane jako dzienne obrazy w fałszywych barwach: trzy pasma średniego UV (czerwone 285–312 nm, zielone 250–280 nm, niebieskie 205–245 nm) są rzutowane na mapę i rozciągane osobno dla każdej orbity (logarytm radiancji, obcięcie percentyli, częściowe wyrównanie histogramu). Styl inspirowany projektem Cloudspotting on Mars: Shapes (Zooniverse).'
+      en: 'Apoapse MUV scans of the same last two months, shown as daily false-colour pictures: three mid-UV bands (red 285–312 nm, green 250–280 nm, blue 205–245 nm) are projected onto the map and stretched separately for each orbit (log radiance, percentile clip, partly histogram-equalised). Colour weights, a fixed tan tint and a white limb tint are chosen for the look; colour fades to neutral at solar zenith angles of 55–75°; gaps of up to 14 cells (~3.5°) between scans are interpolated and shown as observed. Style inspired by Cloudspotting on Mars: Shapes (Zooniverse).',
+      pl: 'Skany MUV z apocentrum z tych samych dwóch ostatnich miesięcy, pokazane jako dzienne obrazy w fałszywych barwach: trzy pasma średniego UV (czerwone 285–312 nm, zielone 250–280 nm, niebieskie 205–245 nm) są rzutowane na mapę i rozciągane osobno dla każdej orbity (logarytm radiancji, obcięcie percentyli, częściowe wyrównanie histogramu). Wagi barw, stały beżowy odcień i biały odcień brzegu tarczy dobrano dla wyglądu; barwa przechodzi w neutralną przy kątach zenitalnych Słońca 55–75°; luki do 14 komórek (ok. 3,5°) między skanami są interpolowane i pokazywane jako zaobserwowane. Styl inspirowany projektem Cloudspotting on Mars: Shapes (Zooniverse).'
     },
     limits: {
-      en: 'Display imagery, not a measurement: the stretch differs from orbit to orbit, so colours are not comparable between days and there is no numeric scale. White or pale blue is ice cloud and haze, tan dust-coloured surface, purple ozone-rich air near the winter pole.',
-      pl: 'Obraz poglądowy, nie pomiar: rozciągnięcie różni się między orbitami, więc barw nie da się porównywać między dniami i nie ma skali liczbowej. Biel lub jasny błękit to chmury lodowe i mgła, beż to powierzchnia w kolorze pyłu, fiolet to powietrze bogate w ozon przy zimowym biegunie.'
+      en: 'Display imagery, not a measurement: the stretch differs from orbit to orbit, so colours are not comparable between days and there is no numeric scale. Colour weights, the tan tint and the white limb are chosen for the look. Bright, bluish-white patches are usually ice cloud or haze; the tan background is the surface. Colour fades to grey toward the terminator and poles, so purple tints (which can come from ozone absorption) are muted there. Gaps between scans up to ~3.5° wide are interpolated.',
+      pl: 'Obraz poglądowy, nie pomiar: rozciągnięcie różni się między orbitami, więc barw nie da się porównywać między dniami i nie ma skali liczbowej. Wagi barw, beżowy odcień i biały brzeg tarczy dobrano dla wyglądu. Jasne, białoniebieskie plamy to zwykle chmury lodowe lub mgła; beżowe tło to powierzchnia. Ku terminatorowi i biegunom barwa przechodzi w szarość, więc fioletowe odcienie (mogą pochodzić z pochłaniania przez ozon) są tam stłumione. Luki między skanami do ok. 3,5° są interpolowane.'
     },
     archive: 'https://atmos.nmsu.edu/data_and_services/atmospheres_data/MAVEN/maven_iuvs.html'
   },
@@ -466,5 +498,7 @@ export const REFERENCES: { text: string; url: string }[] = [
   { text: 'Kleinböhl, A. et al. (2009). Mars Climate Sounder limb profile retrieval of atmospheric temperature, pressure, and dust and water ice opacity. JGR 114, E10006.', url: 'https://doi.org/10.1029/2009JE003358' },
   { text: 'Amiri, H. E. S. et al. (2022). The Emirates Mars Mission. Space Science Reviews 218, 4.', url: 'https://doi.org/10.1007/s11214-021-00868-x' },
   { text: 'McClintock, W. E. et al. (2015). The Imaging Ultraviolet Spectrograph (IUVS) for the MAVEN mission. Space Science Reviews 195, 75–124.', url: 'https://doi.org/10.1007/s11214-014-0098-7' },
+  { text: 'NASA Ames Mars Climate Modeling Center (2023). NASA Ames MCMC Beta Output Release 1 (FV3-based Mars GCM reference simulation; wind layer). NASA Advanced Supercomputing Division.', url: 'https://doi.org/10.25966/rjgg-r639' },
+  { text: 'Haberle, R. M. et al. (2019). Documentation of the NASA/Ames Legacy Mars Global Climate Model: Simulations of the present seasonal water cycle. Icarus 333, 130–164 (the physics heritage of the FV3-based model above).', url: 'https://doi.org/10.1016/j.icarus.2019.03.026' },
   { text: 'James, P. B. et al. (1992). The seasonal cycle of carbon dioxide on Mars. In Mars (Univ. of Arizona Press), 934–968.', url: 'https://ui.adsabs.harvard.edu/abs/1992mars.book..934J' }
 ];

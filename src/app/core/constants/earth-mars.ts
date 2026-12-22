@@ -127,7 +127,7 @@ export const EARTH_MARS = {
           en: 'Over the autumn and winter pole a wide cap of cloud builds up. Loosely comparable to the cloudy winter storm tracks at high latitudes on Earth.',
           pl: 'Nad biegunem jesienią i zimą narasta szeroka czapa chmur. Luźno przypomina zachmurzone zimowe szlaki burz na wysokich szerokościach Ziemi.'
         },
-        cite: ''
+        cite: 'Benson et al. 2011'
       },
       {
         mars: { en: '“Martian cumulus”: convective snow', pl: '„Marsjańskie cumulusy”: śnieg z konwekcji' },
@@ -151,10 +151,10 @@ export const EARTH_MARS = {
         mars: { en: 'Dust storms', pl: 'Burze pyłowe' },
         earth: { en: 'Haboobs', pl: 'Haboby' },
         text: {
-          en: 'Local dust storms resemble the haboobs of desert regions on Earth. Planet-encircling dust storms (such as the one in 2018, Mars Year 34) have no Earth equivalent.',
-          pl: 'Lokalne burze pyłowe przypominają haboby z ziemskich pustyń. Burze pyłowe oplatające całą planetę (jak ta z 2018 roku, rok marsjański 34) nie mają ziemskiego odpowiednika.'
+          en: 'Local dust storms look somewhat like desert dust storms on Earth, though they are driven differently. Planet-encircling dust storms (such as the one in 2018, Mars Year 34) have no Earth equivalent.',
+          pl: 'Lokalne burze pyłowe przypominają nieco ziemskie burze pustynne, choć napędza je co innego. Burze pyłowe oplatające całą planetę (jak ta z 2018 roku, rok marsjański 34) nie mają ziemskiego odpowiednika.'
         },
-        cite: ''
+        cite: 'Cantor et al. 2001; Guzewich et al. 2019'
       }
     ] as TypeCard[],
     zoo: {
@@ -192,15 +192,15 @@ export const EARTH_MARS = {
       {
         title: { en: 'The air that freezes', pl: 'Powietrze, które zamarza' },
         text: {
-          en: 'Each winter roughly a quarter to a third of the atmosphere’s CO₂ freezes onto the pole in darkness and returns to the air in spring. Surface pressure therefore swings by roughly 25–30% over the Martian year, as the Viking landers measured. Earth has nothing like it.',
-          pl: 'Co zimę mniej więcej jedna czwarta do jednej trzeciej CO₂ z atmosfery zamarza na biegunie w ciemności, a wiosną wraca do powietrza. Ciśnienie przy powierzchni zmienia się więc o mniej więcej 25–30% w ciągu marsjańskiego roku, co zmierzyły lądowniki Viking. Ziemia nie ma niczego podobnego.'
+          en: 'Over a Martian year up to about a quarter of the atmosphere freezes onto the winter poles, mostly in southern winter, and returns to the air in spring. Surface pressure therefore swings by roughly 25–30% over the Martian year, as the Viking landers measured. Earth has nothing like it.',
+          pl: 'W ciągu marsjańskiego roku do mniej więcej jednej czwartej atmosfery zamarza na zimowych biegunach, głównie zimą na południu, a wiosną wraca do powietrza. Ciśnienie przy powierzchni zmienia się więc o mniej więcej 25–30% w ciągu marsjańskiego roku, co zmierzyły lądowniki Viking. Ziemia nie ma niczego podobnego.'
         }
       },
       {
         title: { en: 'Daily pressure waves', pl: 'Dobowe fale ciśnienia' },
         text: {
-          en: 'Because the thin air heats and cools so quickly, strong thermal tides sweep around the planet each sol: daily pressure waves that are far stronger than on Earth.',
-          pl: 'Ponieważ cienkie powietrze tak szybko się nagrzewa i stygnie, co sol po planecie przebiegają silne pływy termiczne: dobowe fale ciśnienia, znacznie silniejsze niż na Ziemi.'
+          en: 'Because the thin air heats and cools so quickly, strong thermal tides sweep around the planet each sol: the surface pressure rises and falls by a few percent every sol (more in big dust storms), against about 0.1% on Earth.',
+          pl: 'Ponieważ cienkie powietrze tak szybko się nagrzewa i stygnie, co sol po planecie przebiegają silne pływy termiczne: ciśnienie przy powierzchni co sol rośnie i spada o kilka procent (więcej podczas wielkich burz pyłowych), na Ziemi o ok. 0,1%.'
         }
       }
     ] as { title: T; text: T }[]
@@ -224,6 +224,11 @@ export const EARTH_MARS = {
     { text: 'Forget, F. et al. (1999). Improved general circulation models of the Martian atmosphere from the surface to above 80 km. JGR 104, 24155–24175.', url: 'https://doi.org/10.1029/1999JE001025' },
     { text: 'Read, P. L. & Lewis, S. R. (2004). The Martian Climate Revisited. Springer-Praxis.' },
     { text: 'Hess, S. L. et al. (1980). The annual cycle of pressure on Mars measured by Viking Landers 1 and 2. GRL 7, 197–200.', url: 'https://doi.org/10.1029/GL007i003p00197' },
-    { text: 'James, P. B. et al. (1992). The seasonal cycle of carbon dioxide on Mars. In Mars (Univ. of Arizona Press), 934–968.' }
+    { text: 'James, P. B. et al. (1992). The seasonal cycle of carbon dioxide on Mars. In Mars (Univ. of Arizona Press), 934–968.' },
+    { text: 'Zurek, R. W. (1976). Diurnal tide in the Martian atmosphere. J. Atmos. Sci. 33, 321–337.', url: 'https://doi.org/10.1175/1520-0469(1976)033%3C0321:dtitma%3E2.0.co;2' },
+    { text: 'Guzewich, S. D. et al. (2016). Atmospheric tides in Gale Crater, Mars. Icarus 268, 37–49.', url: 'https://doi.org/10.1016/j.icarus.2015.12.028' },
+    { text: 'Cantor, B. A. et al. (2001). Martian dust storms: 1999 Mars Orbiter Camera observations. JGR 106, 23653–23687.', url: 'https://doi.org/10.1029/2000JE001310' },
+    { text: 'Guzewich, S. D. et al. (2019). Mars Science Laboratory observations of the 2018/Mars Year 34 global dust storm. GRL 46, 71–79.', url: 'https://doi.org/10.1029/2018GL080839' },
+    { text: 'Benson, J. L. et al. (2011). Mars’ north polar hood as observed by the Mars Climate Sounder. JGR 116, E03008.', url: 'https://doi.org/10.1029/2010JE003693' }
   ] as { text: string; url: string }[]
 };

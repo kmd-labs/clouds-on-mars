@@ -28,7 +28,7 @@
  * median of rad/model at each slit pixel over the cloud-rejected |lat| < 50 reference (>= 30 pixels, 3-tap smoothed,
  * normalised to mean 1) is divided out of the radiances and the model refitted; two rounds. Measured over 125 orbits
  * (Oct 1 - Dec 5): the profile spans 10.0% peak-to-peak on average (up to ~14%, e.g. -9% to +4% on 2025-10-11), and
- * 1.3% after. A median over every integration of an orbit cannot be moved by a cloud. Per-swath profiles are 6-28%
+ * 1.3% after. A median over every integration of an orbit is barely moved by any single cloud. Per-swath profiles are 6-28%
  * and differ from each other mostly by terrain and noise (few pixels), so the per-orbit gain is used. Gridded
  * index, |lat| < 45, rms of the index minus its 31x31-cell box mean: 0.0966 -> 0.0896 (stripe signal ~0.03 rms).
  * `--diag on` prints the profiles; `--force on` rebuilds days that already have planes (from the cached swaths).

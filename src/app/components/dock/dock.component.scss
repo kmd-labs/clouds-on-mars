@@ -205,6 +205,10 @@
     min-width: 170px;
   }
 
+  &__unit--error {
+    color: color("danger-text");
+  }
+
   &__layers {
     display: flex;
     gap: 4px 14px;

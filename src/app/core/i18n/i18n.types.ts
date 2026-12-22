@@ -74,8 +74,10 @@ export interface Dict {
     dimensionless: string;
     variables: { h2o: { tau: string; tauIr: string; index: string }; co2: string; dust: string };
     instruments: Record<string, string>;
-    /** "Seasonal baseline · Ls {from}–{to}° · average of {days} days of {source}" */
+    /** "Seasonal baseline · Ls {from}–{to}° · average of {days} of {source}"; {days} is built from `dayCount`. */
     baselineLine: string;
+    /** Plural forms of "N days" ({n} = the count), picked with Intl.PluralRules. */
+    dayCount: { one: string; few: string; other: string };
     /** Coverage footnote in baseline mode; {n} = mean days observed per observed cell. */
     covBaselineNote: string;
     imgTitle: string;
@@ -113,7 +115,20 @@ export interface Dict {
     learn: string;
     heroNote: string;
     heroMissions: string;
-    marsClock: { label: string; solTitle: string; solValue: string; solNote: string; yearTitle: string; yearValue: string; yearNote: string; nowTitle: string; nowNote: string };
+    marsClock: { nowTitle: string; nowNote: string };
+    orbit: {
+      label: string;
+      lsName: string;
+      sun: string;
+      perihelion: string;
+      aphelion: string;
+      lsNote: string;
+      stretched: string;
+      sol: string;
+      year: string;
+    };
+    ribbon: { label: string; spacecraft: string };
+    story: { kicker: string; title: string };
     spacecraft: { title: string; lead: string; measures: string; purpose: string; period: string; limits: string; archive: string; missionSite: string };
     numbers: {
       title: string;
@@ -351,4 +366,22 @@ export interface Dict {
   sourceWebsite: string;
   sourceNotInApp: string;
   glossaryBody: string;
+  wind: {
+    label: string;
+    hint: string;
+    on: string;
+    height: string;
+    levels: { sfc: string; cld: string };
+    levelHints: { sfc: string; cld: string };
+    loading: string;
+    error: string;
+    legendTitle: string;
+    legendNote: string;
+    legendStatic: string;
+    legendCalm: string;
+    legendStrong: string;
+    ms: string;
+    kmh: string;
+    levelLine: { sfc: string; cld: string };
+  };
 }

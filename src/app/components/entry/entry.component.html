@@ -47,56 +47,100 @@
   <!-- Hero: the live globe shows through on the right -->
   <section id="top" class="hero">
     <div class="hero__text">
-      <p class="kicker">{{ g.heroKicker }}</p>
-      <h1 class="hero__title">{{ hero.title[l] }}</h1>
-      <p class="hero__subtitle">{{ hero.subtitle[l] }}</p>
-      <div class="hero__intro">
-        @for (p of hero.intro[l]; track $index) {
-          <p>{{ p }}</p>
-        }
-      </div>
-      <ul class="clock" [attr.aria-label]="g.marsClock.label">
-        <li class="clock__tile">
-          <span class="clock__title">{{ g.marsClock.solTitle }}</span>
-          <span class="clock__value">{{ g.marsClock.solValue }}</span>
-          <span class="clock__note">{{ g.marsClock.solNote }}</span>
-        </li>
-        <li class="clock__tile">
-          <span class="clock__title">{{ g.marsClock.yearTitle }}</span>
-          <span class="clock__value">{{ g.marsClock.yearValue }}</span>
-          <span class="clock__note">{{ g.marsClock.yearNote }}</span>
-        </li>
-        <li class="clock__tile clock__tile--now">
-          <span class="clock__title">{{ g.marsClock.nowTitle }}</span>
-          <span class="clock__value">{{ today().value }}</span>
-          <span class="clock__note">{{ today().note }}</span>
-        </li>
-      </ul>
-      <ul class="chips" [attr.aria-label]="g.heroMissions">
-        @for (m of missions; track m.id) {
-          <li class="chip">
-            <span class="chip__name">{{ m.name }}</span>
-            <span class="chip__meta">{{ m.agency }}</span>
-            <span class="chip__ins">
-              @for (iid of m.instruments; track iid) {
-                <b>{{ iid.toUpperCase() }}</b>
-              }
-            </span>
-            <span class="chip__meta">{{ m.status[l] }}</span>
-          </li>
-        }
-      </ul>
-      <div class="hero__actions">
+      <p class="kicker rise" style="--i: 0">{{ g.heroKicker }}</p>
+      <h1 class="hero__title rise" style="--i: 1">{{ hero.title[l] }}</h1>
+      <p class="hero__subtitle rise" style="--i: 2">{{ hero.subtitle[l] }}</p>
+      <p class="hero__lead rise" style="--i: 3">{{ hero.lead[l] }}</p>
+      <p class="hero__support rise" style="--i: 3">{{ hero.support[l] }}</p>
+      <div class="hero__actions rise" style="--i: 4">
         <button type="button" class="cta" (click)="explore()">
           <span>{{ g.explore }}</span>
-          <lucide-icon [img]="icons.ArrowRight" [size]="16" aria-hidden="true"></lucide-icon>
+          <lucide-icon [img]="icons.ArrowRight" [size]="18" aria-hidden="true"></lucide-icon>
         </button>
-        <button type="button" class="ghost" (click)="scrollTo('spacecraft')">
+        <button type="button" class="ghost" (click)="scrollTo('story')">
           <span>{{ g.learn }}</span>
           <lucide-icon [img]="icons.ChevronDown" [size]="16" aria-hidden="true"></lucide-icon>
         </button>
       </div>
-      <p class="hero__note">{{ g.heroNote }}</p>
+
+      <!-- Mars right now: its orbit, the northern seasons by Ls, and today's position -->
+      <div class="orbit glass rise" style="--i: 5">
+        <svg class="orbit__svg" viewBox="0 -10 260 220" role="img" [attr.aria-label]="g.orbit.label">
+          <defs>
+            <radialGradient id="orb-sun"><stop offset="0" stop-color="#fff3c4" /><stop offset="0.45" stop-color="#ffb938" /><stop offset="1" stop-color="#ffb938" stop-opacity="0" /></radialGradient>
+            <radialGradient id="orb-mars"><stop offset="0" stop-color="#ffd9bd" /><stop offset="0.4" stop-color="#e5733f" /><stop offset="1" stop-color="#e5733f" stop-opacity="0" /></radialGradient>
+          </defs>
+          <ellipse class="orbit__path" [attr.cx]="orbit.cx" [attr.cy]="orbit.cy" [attr.rx]="orbit.rx" [attr.ry]="orbit.ry" />
+          @for (s of orbit.spokes; track s.ls) {
+            <line class="orbit__spoke" [attr.x1]="orbit.sun.x" [attr.y1]="orbit.sun.y" [attr.x2]="s.x2" [attr.y2]="s.y2" />
+            <text class="orbit__lsmark" [attr.x]="s.label.x" [attr.y]="s.label.y + 3" text-anchor="middle">{{ s.ls }}°</text>
+          }
+          @for (name of orbitSeasons; track name; let i = $index) {
+            <text class="orbit__season" [attr.x]="orbit.seasons[i].x" [attr.y]="orbit.seasons[i].y + 3" text-anchor="middle">{{ t.seasonsNorthern[name] }}</text>
+          }
+          <!-- perihelion / aphelion -->
+          <circle class="orbit__mark" [attr.cx]="orbit.peri.x" [attr.cy]="orbit.peri.y" r="2.6" />
+          <circle class="orbit__mark" [attr.cx]="orbit.aph.x" [attr.cy]="orbit.aph.y" r="2.6" />
+          <text class="orbit__apsis" [attr.x]="orbit.peri.x + 2" [attr.y]="orbit.peri.y + 15" text-anchor="start">{{ g.orbit.perihelion }}</text>
+          <text class="orbit__apsis" [attr.x]="orbit.aph.x - 2" [attr.y]="orbit.aph.y + 15" text-anchor="end">{{ g.orbit.aphelion }}</text>
+          <!-- Sun and Mars -->
+          <circle [attr.cx]="orbit.sun.x" [attr.cy]="orbit.sun.y" r="13" fill="url(#orb-sun)" />
+          <circle class="orbit__sun" [attr.cx]="orbit.sun.x" [attr.cy]="orbit.sun.y" r="4.5" />
+          <circle class="orbit__glow" [attr.cx]="orbit.mars.x" [attr.cy]="orbit.mars.y" r="13" fill="url(#orb-mars)" />
+          <circle class="orbit__mars" [attr.cx]="orbit.mars.x" [attr.cy]="orbit.mars.y" r="4.6" />
+        </svg>
+        <div class="orbit__read">
+          <p class="orbit__title">{{ g.marsClock.nowTitle }}</p>
+          <p class="orbit__ls" [attr.aria-label]="now().aria"><span class="orbit__ls-name">{{ g.orbit.lsName }}</span> {{ now().ls }}</p>
+          <p class="orbit__rest" aria-hidden="true">{{ now().rest }}</p>
+          <p class="orbit__facts"><span>{{ g.orbit.sol }}</span><span>{{ g.orbit.year }}</span></p>
+          <p class="orbit__note">{{ g.orbit.lsNote }} {{ g.orbit.stretched }}</p>
+        </div>
+      </div>
+
+      <!-- Key numbers -->
+      <ul class="ribbon rise" style="--i: 6" [attr.aria-label]="g.ribbon.label">
+        @for (r of ribbon(); track $index) {
+          <li class="ribbon__item"><span class="ribbon__value">{{ r.value }}</span><span class="ribbon__label">{{ r.label }}</span></li>
+        }
+      </ul>
+      <p class="hero__note rise" style="--i: 7">{{ g.heroNote }}</p>
+    </div>
+  </section>
+
+  <!-- The rest of the story, in short cards; then the missions behind the data -->
+  <section id="story" class="story" aria-labelledby="h-story">
+    <p class="kicker">{{ g.story.kicker }}</p>
+    <h2 id="h-story" class="block__title">{{ g.story.title }}</h2>
+    <div class="story__cards">
+      @for (c of cards; track c.icon) {
+        <article class="story__card">
+          <span class="story__icon" aria-hidden="true"><lucide-icon [img]="storyIcons[c.icon]" [size]="20"></lucide-icon></span>
+          <h3 class="story__title">{{ c.title[l] }}</h3>
+          <p class="story__text">{{ c.text[l] }}</p>
+        </article>
+      }
+    </div>
+    <p class="story__watch">{{ hero.watch[l] }}</p>
+    <ul class="chips" [attr.aria-label]="g.heroMissions">
+      @for (m of missions; track m.id) {
+        <li class="chip">
+          <span class="chip__name">{{ m.name }}</span>
+          <span class="chip__meta">{{ m.agency }}</span>
+          <span class="chip__ins">
+            @for (iid of m.instruments; track iid) {
+              <b>{{ iid.toUpperCase() }}</b>
+            }
+          </span>
+          <span class="chip__meta">{{ m.status[l] }}</span>
+        </li>
+      }
+    </ul>
+    <div class="hero__actions">
+      <button type="button" class="ghost" (click)="scrollTo('spacecraft')">
+        <span>{{ g.nav.spacecraft }}</span>
+        <lucide-icon [img]="icons.ChevronDown" [size]="16" aria-hidden="true"></lucide-icon>
+      </button>
     </div>
   </section>
 

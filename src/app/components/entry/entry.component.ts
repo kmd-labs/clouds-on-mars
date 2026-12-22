@@ -1,5 +1,5 @@
-import { Component, ElementRef, HostListener, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
-import { LucideAngularModule, ArrowRight, ChevronDown, X, Moon, Sun, ExternalLink, Droplets, Snowflake, Wind, Info } from 'lucide-angular';
+import { Component, DestroyRef, ElementRef, HostListener, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
+import { LucideAngularModule, ArrowRight, ChevronDown, X, Moon, Sun, ExternalLink, Droplets, Snowflake, Wind, Info, Mountain, Clock } from 'lucide-angular';
 import { ThemeService } from '@kmd/design-system';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { Lang } from '../../core/i18n/i18n.types';
@@ -46,6 +46,47 @@ const GEO = {
   shell: `M${C.x} ${C.y - C.shell} A${C.shell} ${C.shell} 0 0 1 ${C.x} ${C.y + C.shell}`
 };
 
+/** Ls of perihelion (closest to the Sun); aphelion is 180° later (Ls ≈ 71°). */
+const LS_PERIHELION = 251;
+/** Orbit diagram (viewBox 260 × 200): semi-major axis, and the eccentricity drawn (real: 0.093; exaggerated for legibility). */
+const ORB = { cx: 130, cy: 100, a: 100, e: 0.2 };
+
+const f1 = (n: number) => +n.toFixed(1);
+
+/**
+ * Geometry of the orbit diagram, seen from above the north pole (counter-clockwise motion), with perihelion on the left.
+ * Position at Ls: true anomaly = Ls - 251°, radius from the Sun r = p / (1 + e cos(anomaly)).
+ */
+function buildOrbit(todayLs: number) {
+  const { cx, cy, a, e } = ORB;
+  const b = a * Math.sqrt(1 - e * e);
+  const p = a * (1 - e * e);
+  const sx = cx - a * e; // the Sun sits at a focus, on the perihelion side
+  const at = (ls: number, scale = 1) => {
+    const nu = ((ls - LS_PERIHELION) * Math.PI) / 180;
+    const phi = Math.PI + nu;
+    const r = (p / (1 + e * Math.cos(nu))) * scale;
+    return { x: f1(sx + r * Math.cos(phi)), y: f1(cy - r * Math.sin(phi)) };
+  };
+  const spoke = (ls: number) => {
+    const end = at(ls, 1.13);
+    return { ls, x2: end.x, y2: end.y, label: at(ls, 1.27) };
+  };
+  return {
+    rx: f1(a),
+    ry: f1(b),
+    cx,
+    cy,
+    sun: { x: f1(sx), y: cy },
+    peri: { x: f1(cx - a), y: cy },
+    aph: { x: f1(cx + a), y: cy },
+    mars: at(todayLs),
+    spokes: [0, 90, 180, 270].map(spoke),
+    /** Season names at the middle of each quarter of the orbit (Ls 45, 135, 225, 315). */
+    seasons: [45, 135, 225, 315].map(ls => at(ls, 0.5))
+  };
+}
+
 interface DatasetStatsRow extends DatasetStatsBase {
   id: string;
   from: string;
@@ -90,14 +131,41 @@ export class EntryComponent {
   readonly badgeKeys = ['measured', 'derived', 'estimated'] as const;
   readonly layerIcons = { h2o: Droplets, co2: Snowflake, dust: Wind };
 
-  /** "Today on Mars", from the current date (read once when the landing opens). */
-  readonly today = computed(() => {
+  /** Mars's date today (read once when the landing opens). */
+  private readonly clock = marsClock(Date.now());
+  /** "Mars right now" readout: Ls, Martian Year, northern season and sol of the year. */
+  readonly now = computed(() => {
     const t = this.i18n.t();
-    const c = marsClock(Date.now());
+    const c = this.clock;
     return {
-      value: `${t.marsYearShort} ${c.my} · Ls ${Math.floor(c.ls)}° · ${t.seasonsNorthern[northernSeason(c.ls)]}`,
-      note: t.landing.marsClock.nowNote.replace('{n}', String(c.solOfYear))
+      ls: `${Math.floor(c.ls)}°`,
+      rest: `${t.marsYearShort} ${c.my} · ${t.seasonsNorthern[northernSeason(c.ls)]} · ${t.solShort} ${c.solOfYear}`,
+      aria: `${t.marsYearShort} ${c.my}, Ls ${Math.floor(c.ls)}°, ${t.seasonsNorthern[northernSeason(c.ls)]}, ${t.solShort} ${c.solOfYear}`
     };
+  });
+  /** Orbit diagram geometry (the same for every language). */
+  readonly orbit = buildOrbit(this.clock.ls);
+  readonly orbitSeasons = ['spring', 'summer', 'autumn', 'winter'] as const;
+  readonly storyIcons = { mountain: Mountain, wind: Wind, snowflake: Snowflake, clock: Clock };
+  readonly cards = HERO.cards;
+
+  /** Key-numbers ribbon: 0 to 1 count-up progress (1 at once under reduced motion). */
+  readonly countUp = signal(0);
+  private destroyed = false;
+
+  /** The ribbon figures, scaled by the count-up progress; "—" until the data is in. */
+  readonly ribbon = computed(() => {
+    const t = this.i18n.t();
+    const p = this.countUp();
+    const tot = this.totals();
+    const ready = this.statsStatus() === 'ready';
+    const fmt = (v: number) => (ready ? this.compact(v * p) : '—');
+    return [
+      { value: fmt(this.missions.length), label: t.landing.ribbon.spacecraft },
+      { value: fmt(this.instruments.length), label: t.landing.numbers.instruments },
+      { value: fmt(tot.observationDays), label: t.landing.numbers.observationDays },
+      { value: fmt(tot.validCells), label: t.landing.numbers.validCells }
+    ];
   });
 
   readonly lang = computed(() => (this.i18n.lang() === 'pl' ? 'pl' : 'en'));
@@ -155,6 +223,7 @@ export class EntryComponent {
 
   constructor() {
     // The hero text covers the left of the stage: the live globe sits beside it
+    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
     queueMicrotask(() => this.updateInset());
     void this.loadStats();
     afterNextRender(() => this.scroller()?.nativeElement.focus({ preventScroll: true }));
@@ -173,9 +242,32 @@ export class EntryComponent {
         idx = this.data.index();
       }
       this.statsStatus.set('ready');
+      this.startCountUp();
     } catch {
       this.statsStatus.set('error');
     }
+  }
+
+  /** Count-up of the ribbon numbers, once (ease-out, 1.1 s); no animation under reduced motion. */
+  private startCountUp(): void {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.countUp.set(1);
+      return;
+    }
+    const t0 = performance.now();
+    const step = (now: number) => {
+      if (this.destroyed) return;
+      const k = Math.min(1, (now - t0) / 1100);
+      this.countUp.set(1 - Math.pow(1 - k, 3));
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  /** Big figures: 1,234,567 → "1.2M" (whole numbers below 1000). */
+  compact(v: number): string {
+    const n = Math.floor(v);
+    return new Intl.NumberFormat(this.i18n.t().htmlLang, { notation: 'compact', maximumFractionDigits: n >= 1000 ? 1 : 0 }).format(n);
   }
 
   datasetName(id: string): string {

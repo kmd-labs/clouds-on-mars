@@ -137,12 +137,33 @@ export const SOURCES: DataSource[] = [
     },
     latency: { en: 'Archive (mission ended)', pl: 'Archiwum (misja zakończona)' },
     method: {
-      en: 'Mid-UV scan swaths projected pixel by pixel from their corner coordinates; cloud index = 280–315 nm radiance ÷ a fitted surface-brightness model (Minnaert), then divided by the day’s median. Relative, not optical depth.',
-      pl: 'Pasy skanów w średnim UV rzutowane piksel po pikselu według współrzędnych narożników; wskaźnik = radiancja 280–315 nm ÷ dopasowany model jasności powierzchni (Minnaert), potem dzielona przez medianę dnia. Względny, nie grubość optyczna.'
+      en: 'Mid-UV scan swaths projected pixel by pixel from their corner coordinates; cloud index = 280–315 nm radiance ÷ a fitted surface-brightness model (Minnaert), then divided by the day’s median. A per-orbit flat field across the slit pixels is divided out to remove stripes. Relative, not optical depth.',
+      pl: 'Pasy skanów w średnim UV rzutowane piksel po pikselu według współrzędnych narożników; wskaźnik = radiancja 280–315 nm ÷ dopasowany model jasności powierzchni (Minnaert), potem dzielona przez medianę dnia. Płaskie pole wzdłuż pikseli szczeliny, wyznaczane dla każdej orbity, jest dzielone, by usunąć pasy. Względny, nie grubość optyczna.'
     },
     access: { en: 'Open (PDS Atmospheres)', pl: 'Otwarte (PDS Atmospheres)' },
     url: 'https://atmos.nmsu.edu/data_and_services/atmospheres_data/MAVEN/maven_iuvs.html',
     datasets: ['mix-uv-2025', 'iuvs-2025', 'iuvs-color-2025']
+  },
+  {
+    id: 'mcmc-gcm',
+    name: 'Mars Climate Model (wind layer)',
+    spacecraft: 'Model, not an instrument',
+    agency: 'NASA · Ames Mars Climate Modeling Center',
+    band: { en: 'Simulated wind (zonal and meridional)', pl: 'Symulowany wiatr (strefowy i południkowy)' },
+    status: 'in-app',
+    operating: false,
+    coverage: {
+      en: 'One simulated Mars year (FV3-based Mars GCM, “Beta Output Release 1”, 2° × 2°, 56 layers): the typical wind for each season, not a measurement of any given day',
+      pl: 'Jeden symulowany rok marsjański (model FV3 Mars GCM, „Beta Output Release 1”, 2° × 2°, 56 warstw): typowy wiatr w każdej porze roku, nie pomiar z konkretnego dnia'
+    },
+    latency: { en: 'Static (published 2023)', pl: 'Statyczne (opublikowane w 2023)' },
+    method: {
+      en: 'There are no global wind measurements on Mars, so the wind layer shows model output: the 5-day averages of the zonal and meridional wind, averaged over the Martian day, binned by solar longitude (Ls) and regridded to 3° × 3°, at the lowest model layer (near the ground) and at about 25 km above the local ground (computed from the model’s own layer heights; cloud level), for a year without large dust storms (the model uses a background dust climatology). The streaks are animated and sped up.',
+      pl: 'Na Marsie nie ma globalnych pomiarów wiatru, więc warstwa wiatru pokazuje wynik modelu: 5-dniowe średnie wiatru strefowego i południkowego, uśrednione po dobie marsjańskiej, pogrupowane według długości Słońca (Ls) i przesiatkowane do 3° × 3°, dla najniższej warstwy modelu (przy gruncie) i dla ok. 25 km nad gruntem (liczone z wysokości warstw samego modelu; poziom chmur), w roku bez dużych burz pyłowych (model używa tła klimatologii pyłu). Smugi są animowane i przyspieszone.'
+    },
+    access: { en: 'Open (NASA, NAS Data Portal; DOI 10.25966/rjgg-r639)', pl: 'Otwarte (NASA, NAS Data Portal; DOI 10.25966/rjgg-r639)' },
+    url: 'https://doi.org/10.25966/rjgg-r639',
+    datasets: []
   },
   {
     id: 'tianwen',

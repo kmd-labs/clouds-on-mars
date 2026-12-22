@@ -97,8 +97,8 @@ function addFile(text, modes, counts, lsAcc) {
         return v <= -9998 ? NaN : v;
       };
       const b = modes[mode];
-      const ice = num(9);
-      const dust = num(5);
+      const ice = num(8); // H2Oice (column 9 is its uncertainty, H2Oice_err)
+      const dust = num(4); // Dust (column 5 is Dust_err)
       const t = num(2);
       const p = num(1);
       if (Number.isFinite(ice)) b[0][cell].push(ice);
