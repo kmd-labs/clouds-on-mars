@@ -1,5 +1,5 @@
 import { Injectable, computed, signal } from '@angular/core';
-import { BaselineFrame, ClimatologyBin, ClimatologyIndex, DatasetMeta, DatasetsIndex, Frame, ImageryIndex } from '../models/clouds.model';
+import { BaselineFrame, BaselineMeta, BaselineWindow, ClimatologyBin, ClimatologyIndex, DatasetMeta, DatasetsIndex, Frame, ImageryIndex } from '../models/clouds.model';
 
 const DATA_DIR = 'assets/data/';
 const IMAGERY_DIR = `${DATA_DIR}imagery/iuvs-color/`;
@@ -138,16 +138,16 @@ export class CloudsDataService {
   }
 
   /** The decoded seasonal baseline bin holding `ls` for a dataset (null when it has none). One small file per bin, loaded on demand. */
-  async baseline(meta: DatasetMeta, ls: number): Promise<{ frame: BaselineFrame; bin: NonNullable<DatasetMeta['baseline']>['bins'][number] } | null> {
-    const b = meta.baseline;
+  async baseline(meta: DatasetMeta, ls: number, windowDays: BaselineWindow = 10): Promise<{ frame: BaselineFrame; bin: BaselineMeta['bins'][number] } | null> {
+    const b = windowDays === 30 ? (meta.baseline30 ?? meta.baseline) : meta.baseline;
     if (!b) return null;
     const l = ((ls % 360) + 360) % 360;
     const at = b.bins.findIndex(x => l >= x.lsFrom && l < x.lsTo);
     if (at === -1) return null;
     const bin = b.bins[at];
-    const bytes = await this.baselineBin(meta, at);
+    const bytes = await this.baselineBin(meta, b, at);
     // The neighbouring windows are what the timeline reaches next
-    for (const n of [at + 1, at - 1]) if (b.bins[n]) void this.baselineBin(meta, n).catch(() => undefined);
+    for (const n of [at + 1, at - 1]) if (b.bins[n]) void this.baselineBin(meta, b, n).catch(() => undefined);
     const plane = meta.grid.width * meta.grid.height;
     const pick = (k: 'value' | 'count' | 'dust' | 'co2') => {
       const i = b.planes.indexOf(k);
@@ -156,11 +156,11 @@ export class CloudsDataService {
     return { bin, frame: { value: pick('value')!, count: pick('count')!, dust: pick('dust'), co2: pick('co2') } };
   }
 
-  private baselineBin(meta: DatasetMeta, at: number): Promise<Uint8Array> {
-    const key = `${meta.id}/${at}`;
+  private baselineBin(meta: DatasetMeta, set: BaselineMeta, at: number): Promise<Uint8Array> {
+    const key = `${meta.id}/${set.bins[at].file}`;
     let p = this.baselines.get(key);
     if (!p) {
-      p = fetchBytes(`${DATA_DIR}datasets/${meta.id}/${meta.baseline!.bins[at].file}`);
+      p = fetchBytes(`${DATA_DIR}datasets/${meta.id}/${set.bins[at].file}`);
       p.catch(() => this.baselines.delete(key));
       this.baselines.set(key, p);
     }

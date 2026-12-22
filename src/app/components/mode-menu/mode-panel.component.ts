@@ -2,9 +2,9 @@ import { Component, computed, inject, input } from '@angular/core';
 import { BreakpointService, SwitcherComponent, SwitcherOption } from '@kmd/design-system';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { CloudsDataService } from '../../core/services/clouds-data.service';
-import { DisplayMode, MarsStateService, WINDOWS } from '../../core/services/mars-state.service';
+import { BASELINE_WINDOWS, DisplayMode, MarsStateService, WINDOWS } from '../../core/services/mars-state.service';
 import { CLIMATOLOGY_MODES, GapMode } from '../../core/utils/compose';
-import { Species } from '../../core/models/clouds.model';
+import { BaselineWindow, Species } from '../../core/models/clouds.model';
 import { baselineLineText, sourceNames } from '../../core/utils/layer-text';
 
 let nextId = 0;
@@ -41,6 +41,12 @@ export class ModePanelComponent {
       tooltip: m === 'base' && off ? t.baselineUnavailable : t.displayModeHints[m],
       disabled: m === 'base' && off
     }));
+  });
+
+  /** Averaging window of the baseline: 10 days (one 5° Ls bin) or 30 days (±15 days, lightly smoothed). */
+  readonly baselineWindowOptions = computed<SwitcherOption<BaselineWindow>[]>(() => {
+    const w = this.i18n.t().mode.baselineWindows;
+    return BASELINE_WINDOWS.map(v => ({ value: v, label: v === 10 ? w.w10 : w.w30, disabled: v === 30 && !this.data.meta()?.baseline30 }));
   });
 
   /** Why gap filling is inactive (baseline or UV colour pictures), else null. */

@@ -12,6 +12,16 @@
       [ariaLabel]="t.mode.analysis"
       (valueChange)="$event && state.displayMode.set($event)">
     </app-switcher>
+    @if (state.baselineOn()) {
+      <app-switcher
+        size="sm"
+        [fullWidth]="true"
+        [options]="baselineWindowOptions()"
+        [value]="state.baselineWindow()"
+        [ariaLabel]="t.mode.baselineWindow"
+        (valueChange)="$event && state.baselineWindow.set($event)">
+      </app-switcher>
+    }
     @if (baselineLine(); as line) {
       <p class="mode__line">{{ line }}</p>
     }

@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { CloudsDataService } from './clouds-data.service';
 import { ComposeCounts, GapMode } from '../utils/compose';
-import { Species } from '../models/clouds.model';
+import { BaselineWindow, Species } from '../models/clouds.model';
 import { RegionId } from '../constants/regions';
 import type { WindLevel } from './wind.service';
 
@@ -42,6 +42,17 @@ function loadUiMode(): UiMode {
 
 /** What a day shows: that day's observations, or the dataset's own average for the day's Ls window. */
 export type DisplayMode = 'day' | 'base';
+export const BASELINE_WINDOWS: readonly BaselineWindow[] = [10, 30];
+
+/** What the baseline on screen is: its Ls window, window length, centre date (30-day set), and day counts. */
+export interface BaselineInfo {
+  lsFrom: number;
+  lsTo: number;
+  days: number;
+  avgDays: number;
+  window: BaselineWindow;
+  date?: string;
+}
 
 /** Compare option that pins a day of the same dataset (the other options are dataset ids). */
 export const COMPARE_DATE = '__date';
@@ -74,7 +85,9 @@ export class MarsStateService {
   /** 'base' = seasonal baseline of the selected dataset (hash `m=base`). Ignored by the imagery dataset. */
   readonly displayMode = signal<DisplayMode>('day');
   /** The Ls window and day count of the baseline on screen (set by the globe). */
-  readonly baselineInfo = signal<{ lsFrom: number; lsTo: number; days: number; avgDays: number } | null>(null);
+  readonly baselineInfo = signal<BaselineInfo | null>(null);
+  /** Averaging window of the baseline (hash `bw=10`; 30 is the default and is omitted). */
+  readonly baselineWindow = signal<BaselineWindow>(30);
   readonly basemap = signal<Basemap>('red');
   /** Modelled wind streaks (hash `wnd=sfc|cld`): switched on, and at which height. Off by default. */
   readonly windOn = signal(false);

@@ -84,6 +84,7 @@ export const EN: Dict = {
     instruments: { marci: 'MRO/MARCI', exi: 'Hope/EXI', mcs: 'MRO/MCS', iuvs: 'MAVEN/IUVS' },
     baselineLine: 'Seasonal baseline · Ls {from}–{to}° · average of {days} of {source}',
     dayCount: { one: '{n} day', few: '{n} days', other: '{n} days' },
+    baselineLine30: 'Seasonal baseline · 30 days around {date} (Ls {from}–{to}°) · average of {days} of {source}, lightly smoothed',
     covBaselineNote: 'Cells with at least one observation in the Ls window; on average {n} days each',
     imgTitle: 'UV colour image',
     imgBody: 'False colour from three mid-UV bands, stretched separately for each orbit; colour weights, the tan tint and the white limb are chosen for the look. Bright, bluish-white patches are usually ice cloud or haze; the tan background is the surface. Colour fades to grey toward the terminator and poles. Gaps between scans up to ~3.5° wide are interpolated.',
@@ -95,6 +96,8 @@ export const EN: Dict = {
     gaps: 'Gap filling',
     layer: 'Atmospheric layer',
     short: { day: 'Day by day', base: 'Seasonal baseline' },
+    baselineWindow: 'Averaging window',
+    baselineWindows: { w10: '10 days', w30: '30 days' },
     layerShort: { h2o: 'H₂O ice', co2: 'CO₂ ice', dust: 'Dust' },
     imagery: 'UV colour'
   },
@@ -367,7 +370,7 @@ export const EN: Dict = {
     day: 'The observations of the selected day',
     base: 'The average of this dataset’s own observations in the same 5° Ls window'
   },
-  baselineHint: 'Seasonal baseline: the average of this dataset’s own observations within the same 5° window of solar longitude (Ls). For the single-year datasets that is an average over up to about 10 sols (fewer at the start and end of a dataset; the line above gives the count), not a multi-year climatology; MARCI MY36 is its own year only. Moving the timeline moves through the windows.',
+  baselineHint: 'Seasonal baseline: the average of this dataset’s own observations, shown as it is. Two windows: 10 days is the same 5° window of solar longitude (Ls), about 10 sols; 30 days (the default) averages every observation within ±15 days of that window’s centre date and smooths it lightly in space (a Gaussian of about 1 cell, 0.5°; holes of up to 2 cells are filled, nothing beyond the observed area). Fewer days at the start and end of a dataset (the line above gives the count). Not a multi-year climatology; MARCI MY36 is its own year only. Moving the timeline moves through the windows.',
   baselineUnavailable: 'Not available for the UV colour pictures',
   gapOffBaseline: 'Gap filling does not apply: the baseline is already an average, shown as it is',
   gapOffImagery: 'Gap modes do not apply; narrow gaps between scans are already interpolated',

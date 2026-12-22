@@ -241,6 +241,139 @@ function writeBaseline(out, spec, days, extras, binDeg = spec.baselineBinDeg ?? 
   return { binDeg, bytes: total, planes, bins };
 }
 
+export const BASELINE30_HALF = 15; // days either side of the bin's centre date
+const SMOOTH = [1, Math.exp(-0.5), Math.exp(-2)]; // Gaussian, sigma = 1 cell, radius 2 cells
+
+/** Day number (UTC) of a YYYY-MM-DD[...] date string. */
+const dayNum = s => Date.parse(`${String(s).slice(0, 10)}T00:00:00Z`) / 864e5;
+const isoOf = n => new Date(Math.round(n) * 864e5).toISOString().slice(0, 10);
+
+/**
+ * Count-weighted Gaussian smoothing of `mean` (NaN = empty) by observation counts `cnt`: longitude periodic, no wrap over the poles.
+ * Observed cells get the weighted mean of their neighbours' observed values; an empty cell is filled only when it sits in a
+ * run of at most 2 empty cells (along a row or a column) bounded by observed cells, so nothing grows into unobserved areas.
+ * Returns { out: Float32Array, filled: Uint8Array (1 = hole filled) }.
+ */
+function smoothWeighted(mean, cnt) {
+  const num = new Float32Array(N);
+  const den = new Float32Array(N);
+  for (let i = 0; i < N; i++) if (cnt[i]) { num[i] = mean[i] * cnt[i]; den[i] = cnt[i]; }
+  const pass = (src, horizontal) => {
+    const dst = new Float32Array(N);
+    for (let r = 0; r < H; r++) {
+      for (let c = 0; c < W; c++) {
+        let a = 0;
+        for (let k = -2; k <= 2; k++) {
+          let rr = r;
+          let cc = c;
+          if (horizontal) cc = (c + k + W) % W;
+          else { rr = r + k; if (rr < 0 || rr >= H) continue; }
+          a += SMOOTH[Math.abs(k)] * src[rr * W + cc];
+        }
+        dst[r * W + c] = a;
+      }
+    }
+    return dst;
+  };
+  const sn = pass(pass(num, true), false);
+  const sd = pass(pass(den, true), false);
+  // Holes: empty runs of length <= 2 bounded on both ends by observed cells
+  const hole = new Uint8Array(N);
+  const markRuns = (len, at) => {
+    for (let line = 0; line < (len === W ? H : W); line++) {
+      const idx = j => at(line, j);
+      let j = 0;
+      while (j < len) {
+        if (cnt[idx(j)]) { j++; continue; }
+        let e = j;
+        while (e < len && !cnt[idx(e)]) e++;
+        const run = e - j;
+        const before = j > 0 ? cnt[idx(j - 1)] : len === W ? cnt[idx(len - 1)] : 0;
+        const after = e < len ? cnt[idx(e)] : len === W ? cnt[idx(0)] : 0;
+        if (run <= 2 && before && after && !(j === 0 && e === len)) for (let q = j; q < e; q++) hole[idx(q)] = 1;
+        j = e;
+      }
+    }
+  };
+  markRuns(W, (r, j) => r * W + j);
+  markRuns(H, (c, j) => j * W + c);
+  const out = new Float32Array(N).fill(NaN);
+  const filled = new Uint8Array(N);
+  for (let i = 0; i < N; i++) {
+    if ((cnt[i] || hole[i]) && sd[i] > 0) {
+      out[i] = sn[i] / sd[i];
+      if (!cnt[i]) filled[i] = 1;
+    }
+  }
+  return { out, filled, weight: sd };
+}
+
+/**
+ * 30-day seasonal baseline: for every 5 deg Ls bin of `writeBaseline`, the mean of all of the dataset's observations dated within
+ * +-15 days of the bin's centre date (mean date of the bin's frames), lightly smoothed in space (see smoothWeighted).
+ * Same file layout as the 10-day bins ([value, count, <dust>, <co2>]); `count` = days observing the cell before smoothing
+ * (a filled hole gets the rounded mean weight of its neighbours, at least 1). Files `baseline30-NN.bin.gz`.
+ */
+function writeBaseline30(out, spec, days, extras, binDeg = spec.baselineBinDeg ?? BASELINE_BIN) {
+  const fields = ['value', ...extras];
+  const planes = ['value', 'count', ...extras];
+  const lsBinOf = d => Math.floor((((d.ls % 360) + 360) % 360) / binDeg);
+  const byBin = new Map();
+  for (const d of days) {
+    const b = lsBinOf(d);
+    if (!byBin.has(b)) byBin.set(b, []);
+    byBin.get(b).push(d);
+  }
+  const order = [...byBin.keys()].sort((a, b) => a - b);
+  const bins = [];
+  let total = 0;
+  for (const b of order) {
+    const own = byBin.get(b);
+    const centre = own.reduce((a, d) => a + dayNum(d.date), 0) / own.length;
+    const win = days.filter(d => Math.abs(dayNum(d.date) - centre) <= BASELINE30_HALF);
+    const bin = Buffer.alloc(N * planes.length);
+    for (const k of fields) {
+      const sum = new Float64Array(N);
+      const cnt = new Uint16Array(N);
+      for (const d of win) {
+        const a = d[k];
+        if (!a) continue;
+        for (let i = 0; i < N; i++) if (Number.isFinite(a[i])) { sum[i] += a[i]; cnt[i]++; }
+      }
+      const mean = new Float32Array(N);
+      for (let i = 0; i < N; i++) mean[i] = cnt[i] ? sum[i] / cnt[i] : NaN;
+      const { out: sm, filled, weight } = smoothWeighted(mean, cnt);
+      const scale = k === 'value' ? spec.encoding.scale : spec.encoding[`${k}Scale`];
+      bin.set(encode(sm, scale), planes.indexOf(k) * N);
+      if (k === 'value') {
+        const c = new Uint8Array(N);
+        for (let i = 0; i < N; i++) {
+          if (cnt[i]) c[i] = Math.min(254, cnt[i]);
+          else if (filled[i]) c[i] = Math.max(1, Math.min(254, Math.round(weight[i] / 4)));
+          else c[i] = 255;
+        }
+        bin.set(c, N);
+      }
+    }
+    const gz = zlib.gzipSync(bin, { level: 9 });
+    const file = `baseline30-${String(b).padStart(2, '0')}.bin.gz`;
+    fs.writeFileSync(path.join(out, file), gz);
+    total += gz.length;
+    bins.push({
+      lsFrom: b * binDeg,
+      lsTo: (b + 1) * binDeg,
+      days: win.length,
+      date: isoOf(centre),
+      dateFrom: isoOf(centre - BASELINE30_HALF),
+      dateTo: isoOf(centre + BASELINE30_HALF),
+      file,
+      bytes: gz.length
+    });
+  }
+  console.log(`  baseline30 ${spec.id}: ${bins.length} bins, ${(total / 1e6).toFixed(2)} MB`);
+  return { binDeg, windowDays: 2 * BASELINE30_HALF, smoothing: { sigmaCells: 1, radiusCells: 2 }, bytes: total, planes, bins };
+}
+
 /**
  * days: [{ date, ls, my, value: Float32, dust?: Float32, co2?: Float32, cap: Uint8, extra?: {} }] sorted by date.
  * spec: { id, title, encoding: { scale, unit, displayMax, <dust|co2>Scale?, <dust|co2>Unit?, <dust|co2>DisplayMax? } }
@@ -299,6 +432,7 @@ export function writeDataset(spec, days) {
     });
   }
   meta.baseline = writeBaseline(out, spec, days, extras);
+  meta.baseline30 = writeBaseline30(out, spec, days, extras);
   fs.writeFileSync(path.join(out, 'meta.json'), JSON.stringify(meta));
   const total = meta.chunks.reduce((a, c) => a + c.bytes, 0);
   console.log(`dataset ${spec.id}: ${meta.frames.length} frames, ${(total / 1e6).toFixed(1)} MB`);

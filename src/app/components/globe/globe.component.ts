@@ -33,9 +33,9 @@ import { WindLayer } from './wind.layer';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { LANDERS } from '../../core/constants/landers';
 import { FLAGS, OBJECT_FLAGS } from '../../core/constants/flags';
-import { DatasetMeta, Frame, Species } from '../../core/models/clouds.model';
+import { BaselineWindow, DatasetMeta, Frame, Species } from '../../core/models/clouds.model';
 import { CLIMATOLOGY_MODES, boxCoverage, compose, windowIndices } from '../../core/utils/compose';
-import { BASEMAPS, STYLES } from '../../core/services/mars-state.service';
+import { BASEMAPS, BaselineInfo, STYLES } from '../../core/services/mars-state.service';
 
 interface Marker {
   el: HTMLElement;
@@ -249,6 +249,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       this.state.playing(); // Raw shows the previous days fading out only while playing
       this.state.species();
       this.state.baselineOn();
+      this.state.baselineWindow();
       this.state.reloadNonce();
       this.data.meta();
       if (this.data.status() === 'ready' && this.renderer) void this.showFrame(i);
@@ -301,6 +302,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       this.state.windowDays();
       this.state.species();
       this.state.baselineOn();
+      this.state.baselineWindow();
       this.data.meta();
       const cmp = this.data.compareMeta();
       const pin = this.state.comparePin();
@@ -1020,7 +1022,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     const datasetChanged = this.state.shownIndex() < 0;
     let frames: Frame[];
     let clim = null;
-    let baseInfo: { lsFrom: number; lsTo: number; days: number; avgDays: number } | null = null;
+    let baseInfo: BaselineInfo | null = null;
     try {
       if (baseOn) {
         const b = await this.baselineFrameOf(meta, index);
@@ -1102,8 +1104,9 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   private async baselineFrameOf(
     meta: DatasetMeta,
     index: number
-  ): Promise<{ frame: Frame; info: { lsFrom: number; lsTo: number; days: number; avgDays: number } } | null> {
-    const [day, b] = await Promise.all([this.data.frameOf(meta, index), this.data.baseline(meta, meta.frames[index].ls)]);
+  ): Promise<{ frame: Frame; info: BaselineInfo } | null> {
+    const win: BaselineWindow = meta.baseline30 ? this.state.baselineWindow() : 10;
+    const [day, b] = await Promise.all([this.data.frameOf(meta, index), this.data.baseline(meta, meta.frames[index].ls, win)]);
     if (!day || !b) return null;
     let n = 0;
     let sum = 0;
@@ -1115,7 +1118,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     }
     return {
       frame: { index, value: b.frame.value, cap: day.cap, capd: day.capd, dust: b.frame.dust, co2: b.frame.co2 },
-      info: { lsFrom: b.bin.lsFrom, lsTo: b.bin.lsTo, days: b.bin.days, avgDays: n ? sum / n : 0 }
+      info: { lsFrom: b.bin.lsFrom, lsTo: b.bin.lsTo, days: b.bin.days, avgDays: n ? sum / n : 0, window: win, date: b.bin.date }
     };
   }
 

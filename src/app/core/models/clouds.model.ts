@@ -60,17 +60,26 @@ export interface DatasetMeta {
   frames: FrameInfo[];
   /** Seasonal baseline (mean of this dataset's own observations per Ls bin); absent in older builds. */
   baseline?: BaselineMeta;
+  /** The same bins as `baseline` averaged over +-15 days around each bin's centre date and lightly smoothed in space (0.5 deg sigma). */
+  baseline30?: BaselineMeta;
   /** Imagery datasets: picture files instead of numeric chunks (frames[i].slot indexes `imagery.files`). */
   imagery?: { dir: string; files: string[]; width: number; height: number; channels: Record<'r' | 'g' | 'b', [number, number]>; stretch: string };
 }
 
-/** `baseline` in meta.json: one file per Ls bin, planes [value, count, dust?, co2?], each width*height bytes. */
+/** Seasonal-baseline averaging window in days: one 5° Ls bin (~10 sols) or +-15 days around its centre date, smoothed. */
+export type BaselineWindow = 10 | 30;
+
+/** `baseline` / `baseline30` in meta.json: one file per Ls bin, planes [value, count, dust?, co2?], each width*height bytes. */
 export interface BaselineMeta {
   binDeg: number;
   /** Total bytes over all bin files. */
   bytes: number;
   planes: ('value' | 'count' | 'dust' | 'co2')[];
-  bins: { lsFrom: number; lsTo: number; days: number; file: string; bytes: number }[];
+  /** 30-day set only: the window length and the spatial smoothing (in grid cells). */
+  windowDays?: number;
+  smoothing?: { sigmaCells: number; radiusCells: number };
+  /** `days` = days of observations averaged; `date`/`dateFrom`/`dateTo` (YYYY-MM-DD) in the 30-day set only. */
+  bins: { lsFrom: number; lsTo: number; days: number; file: string; bytes: number; date?: string; dateFrom?: string; dateTo?: string }[];
 }
 
 /** `src/assets/data/imagery/iuvs-color/index.json`. */

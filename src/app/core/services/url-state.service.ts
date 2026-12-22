@@ -31,6 +31,7 @@ export class UrlStateService {
       p.set('v', this.state.view());
       p.set('s', this.state.species());
       if (this.state.displayMode() === 'base') p.set('m', 'base');
+      if (this.state.displayMode() === 'base' && this.state.baselineWindow() !== 30) p.set('bw', String(this.state.baselineWindow()));
       p.set('g', this.state.gapMode());
       if (this.state.gapMode() === 'A') p.set('w', String(this.state.windowDays()));
       p.set('c', this.state.style());
@@ -67,6 +68,7 @@ export class UrlStateService {
     if (species) this.state.species.set(species);
     if (gaps) this.state.gapMode.set(gaps);
     if (p.get('m') === 'base') this.state.displayMode.set('base');
+    if (p.get('bw') === '10') this.state.baselineWindow.set(10);
     if (style) this.state.style.set(style);
     if (base) this.state.basemap.set(base);
     const wnd = pick<WindLevel>('wnd', WIND_LEVELS);

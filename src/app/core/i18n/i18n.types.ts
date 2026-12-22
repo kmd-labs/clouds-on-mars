@@ -72,6 +72,8 @@ export interface Dict {
     instruments: Record<string, string>;
     /** "Seasonal baseline · Ls {from}–{to}° · average of {days} of {source}"; {days} is built from `dayCount`. */
     baselineLine: string;
+    /** 30-day window: "Seasonal baseline · 30 days around {date} (Ls {from}–{to}°) · average of {days} of {source}, lightly smoothed". */
+    baselineLine30: string;
     /** Plural forms of "N days" ({n} = the count), picked with Intl.PluralRules. */
     dayCount: { one: string; few: string; other: string };
     /** Coverage footnote in baseline mode; {n} = mean days observed per observed cell. */
@@ -89,6 +91,9 @@ export interface Dict {
     layer: string;
     /** Pill summary: analysis, then the layer ("Day by day · H₂O ice"). */
     short: { day: string; base: string };
+    /** Window switcher of the seasonal baseline (the group label and the two options). */
+    baselineWindow: string;
+    baselineWindows: { w10: string; w30: string };
     layerShort: { h2o: string; co2: string; dust: string };
     imagery: string;
   };

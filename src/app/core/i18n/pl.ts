@@ -84,6 +84,7 @@ export const PL: Dict = {
     instruments: { marci: 'MRO/MARCI', exi: 'Hope/EXI', mcs: 'MRO/MCS', iuvs: 'MAVEN/IUVS' },
     baselineLine: 'Sezonowy poziom odniesienia · Ls {from}–{to}° · średnia z {days} · {source}',
     dayCount: { one: '{n} dnia', few: '{n} dni', other: '{n} dni' },
+    baselineLine30: 'Poziom sezonowy · 30 dni wokół {date} (Ls {from}–{to}°) · średnia z {days} · {source}, lekko wygładzona',
     covBaselineNote: 'Komórki z co najmniej jedną obserwacją w oknie Ls; średnio {n} dni na komórkę',
     imgTitle: 'Obraz w barwach UV',
     imgBody: 'Fałszywe barwy z trzech pasm średniego UV, rozciągane osobno dla każdej orbity; wagi barw, beżowy odcień i biały brzeg tarczy dobrano dla wyglądu. Jasne, białoniebieskie plamy to zwykle chmury lodowe lub mgła; beżowe tło to powierzchnia. Ku terminatorowi i biegunom barwa przechodzi w szarość. Luki między skanami do ok. 3,5° są interpolowane.',
@@ -95,6 +96,8 @@ export const PL: Dict = {
     gaps: 'Uzupełnianie luk',
     layer: 'Warstwa atmosfery',
     short: { day: 'Dzień po dniu', base: 'Poziom sezonowy' },
+    baselineWindow: 'Okno uśredniania',
+    baselineWindows: { w10: '10 dni', w30: '30 dni' },
     layerShort: { h2o: 'lód H₂O', co2: 'lód CO₂', dust: 'pył' },
     imagery: 'kolor UV'
   },
@@ -367,7 +370,7 @@ export const PL: Dict = {
     day: 'Obserwacje wybranego dnia',
     base: 'Średnia z własnych obserwacji tego zbioru w tym samym 5° oknie Ls'
   },
-  baselineHint: 'Sezonowy poziom odniesienia: średnia z własnych obserwacji tego zbioru w tym samym 5° oknie długości areocentrycznej Słońca (Ls). Dla zbiorów z jednego roku to średnia do ok. 10 soli (mniej na początku i końcu zbioru; liczbę dni podaje wiersz powyżej), a nie wieloletnia klimatologia; MARCI MY36 to tylko jego własny rok. Przesuwanie osi czasu przesuwa się po kolejnych oknach.',
+  baselineHint: 'Poziom sezonowy: średnia z własnych obserwacji tego zbioru, pokazana taka, jaka jest. Dwa okna: 10 dni to to samo 5° okno długości areocentrycznej Słońca (Ls), ok. 10 soli; 30 dni (domyślnie) uśrednia wszystkie obserwacje z ±15 dni wokół daty środka tego okna i lekko wygładza je w przestrzeni (rozmycie gaussowskie o ok. 1 komórce, 0,5°; dziury do 2 komórek są wypełniane, nic poza obserwowanym obszarem). Mniej dni na początku i końcu zbioru (liczbę podaje wiersz powyżej). To nie jest wieloletnia klimatologia; MARCI MY36 to tylko jego własny rok. Przesuwanie osi czasu przesuwa się po kolejnych oknach.',
   baselineUnavailable: 'Niedostępne dla obrazów w barwach UV',
   gapOffBaseline: 'Wypełnianie luk nie dotyczy: poziom sezonowy jest już średnią i pokazujemy go taki, jaki jest',
   gapOffImagery: 'Tryby luk nie dotyczą tych obrazów; wąskie luki między skanami są już interpolowane',
