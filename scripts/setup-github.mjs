@@ -138,7 +138,7 @@ try {
   if (isPrivate) {
     console.log('🔒 Visibility: private (switch to public and enable Pages in Settings to publish to github.io)\n');
   } else {
-    console.log(`🌐 Live site URL: https://kmd-labs.github.io/mars-clouds/\n`);
+    console.log(`🌐 Live site URL: https://kmd-labs.github.io/clouds-on-mars/\n`);
   }
 } catch (err) {
   console.error('⚠️ Could not complete GitHub repo setup automatically:', err.message);

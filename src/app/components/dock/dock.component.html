@@ -287,7 +287,7 @@
                   <span [class]="'dock__ramp ' + rampClass()" aria-hidden="true"></span>
                   <span class="dock__ramp-labels"><span>0 · {{ t.legendThin }}</span><span class="mono dock__range">{{ lg.range }}</span><span>{{ t.legendThick }} · {{ lg.max }}+</span></span>
                   <span class="dock__legend-interp">{{ lg.interp }}</span>
-                  <span class="dock__legend-foot">{{ t.panel.unit }}: {{ lg.unitLine }} · {{ t.panel.source }}: {{ lg.source }}</span>
+                  <span class="dock__legend-foot">{{ t.panel.unit }}: {{ lg.unitLine }} · {{ t.panel.source }}: {{ lg.source }} <app-cited [text]="lg.refs" mode="author" /></span>
                 </div>
               }
 
@@ -305,7 +305,7 @@
                 <div class="dock__legend dock__legend--imagery" role="group" [attr.aria-label]="t.panel.legendTitle">
                   <span class="dock__legend-head"><span class="dock__legend-name">{{ ig.title }}</span></span>
                   <span class="dock__legend-interp">{{ ig.body }}</span>
-                  <span class="dock__legend-foot">{{ ig.note }}</span>
+                  <span class="dock__legend-foot">{{ ig.note }} <app-cited [text]="ig.refs" mode="author" /></span>
                 </div>
               }
             </div>

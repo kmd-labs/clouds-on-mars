@@ -5,13 +5,14 @@ import { ButtonComponent, TooltipDirective } from '@kmd/design-system';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { MarsStateService } from '../../core/services/mars-state.service';
 import { REGIONS, regionName } from '../../core/constants/regions';
+import { CitedComponent } from '../cited/cited.component';
 import { CloudsDataService } from '../../core/services/clouds-data.service';
 
 /** Floating card for a regional map view: what the area is known for, when to look, quick navigation. */
 @Component({
   selector: 'app-region-card',
   standalone: true,
-  imports: [DecimalPipe, LucideAngularModule, ButtonComponent, TooltipDirective],
+  imports: [DecimalPipe, LucideAngularModule, ButtonComponent, TooltipDirective, CitedComponent],
   templateUrl: './region-card.component.html',
   styleUrl: './region-card.component.scss'
 })
@@ -61,7 +62,13 @@ export class RegionCardComponent {
     return `${lat} · ${lon}`;
   });
 
-  readonly seasons = computed(() => (this.region()?.bestLs ?? []).map(([a, b]) => `Ls ${a}–${b}°`).join(' · '));
+  readonly seasons = computed(() => {
+    // A window that runs over the new year is stored as [x, 360] + [0, y]: show it as one
+    let ranges = this.region()?.bestLs ?? [];
+    const [first, last] = [ranges[0], ranges[ranges.length - 1]];
+    if (ranges.length > 1 && first[1] === 360 && last[0] === 0) ranges = [[first[0], last[1]], ...ranges.slice(1, -1)];
+    return ranges.map(([a, b]) => `Ls ${a}–${b}°`).join(' · ');
+  });
 
   /** Is the day on the timeline inside one of the region's best seasons? */
   readonly inSeason = computed(() => {

@@ -3,6 +3,7 @@ import { LucideAngularModule, Info } from 'lucide-angular';
 import { ButtonComponent, BreakpointService, SwitcherComponent, SwitcherOption, ThemeService, TooltipDirective } from '@kmd/design-system';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { HEIGHTS_DATASETS, MarsStateService } from '../../core/services/mars-state.service';
+import { CitedComponent } from '../cited/cited.component';
 import { McsProfilesService, ProfileSection, decodeLog } from '../../core/services/mcs-profiles.service';
 
 type Qty = 'ice' | 'dust' | 'temp';
@@ -17,9 +18,9 @@ const MAX_KM = 90;
 const OLYMPUS_KM = 22;
 /** Earth reference heights above sea level (km); ranges from the standard cloud-height classes. */
 const EARTH_BARS = [
-  { id: 'cumulus', from: 0.5, to: 2 },
-  { id: 'cirrus', from: 6, to: 13 },
-  { id: 'noctilucent', from: 76, to: 85 }
+  { id: 'cumulus', from: 0, to: 2 },
+  { id: 'cirrus', from: 5, to: 13 },
+  { id: 'noctilucent', from: 83, to: 83 }
 ] as const;
 const EVEREST_KM = 8.8;
 
@@ -52,7 +53,7 @@ function ramp(qty: Qty, x: number, dark: boolean): Rgb {
 @Component({
   selector: 'app-heights',
   standalone: true,
-  imports: [LucideAngularModule, ButtonComponent, SwitcherComponent, TooltipDirective],
+  imports: [LucideAngularModule, ButtonComponent, SwitcherComponent, TooltipDirective, CitedComponent],
   templateUrl: './heights.component.html',
   styleUrl: './heights.component.scss'
 })
@@ -418,7 +419,7 @@ export class HeightsComponent implements AfterViewInit, OnDestroy {
     }
     ctx.stroke();
     const labels: { y: number; text: string }[] = [];
-    const rangeText = (a: number, b: number) => (mobile ? '' : ` ${String(a).replace('.', t.htmlLang === 'pl' ? ',' : '.')}–${b}`);
+    const rangeText = (a: number, b: number) => (mobile ? '' : ` ${String(a).replace('.', t.htmlLang === 'pl' ? ',' : '.')}${a === b ? '' : `–${b}`}`);
     const bx = rx + 7;
     ctx.fillStyle = text;
     ctx.globalAlpha = 0.5;

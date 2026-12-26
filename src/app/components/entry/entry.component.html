@@ -1,7 +1,6 @@
 @let t = i18n.t();
 @let g = t.landing;
 @let l = lang();
-@let tot = totals();
 
 <div
   #scroller
@@ -11,21 +10,18 @@
   role="dialog"
   aria-modal="true"
   tabindex="-1"
-  [attr.aria-label]="hero.title[l]"
+  [attr.aria-label]="g.appName"
   (scroll)="onScroll()">
-  <!-- Top bar: name, sections, language, map -->
   <header class="bar">
-    <button type="button" class="bar__name" (click)="scrollTo('top')">
-      <i class="bar__dot" aria-hidden="true"></i>{{ hero.title[l] }}
-    </button>
+    <button type="button" class="bar__name" (click)="scrollTo('top')">{{ g.appName }}</button>
     <nav class="bar__nav" [attr.aria-label]="g.navLabel">
       @for (s of sections(); track s.id) {
         <button
           type="button"
           class="bar__link"
-          [class.bar__link--on]="activeSection() === s.id"
+          [class.bar__link--on]="(activeSection() ?? 'top') === s.id"
           [attr.data-id]="s.id"
-          [attr.aria-current]="activeSection() === s.id ? 'true' : null"
+          [attr.aria-current]="(activeSection() ?? 'top') === s.id ? 'true' : null"
           (click)="scrollTo(s.id)">
           {{ s.label }}
         </button>
@@ -34,42 +30,32 @@
     <div class="bar__tools">
       <div class="seg" role="group" [attr.aria-label]="g.langLabel">
         @for (lg of i18n.langs; track lg) {
-          <button type="button" class="seg__btn seg__btn--text" [attr.aria-pressed]="i18n.lang() === lg" (click)="setLang(lg)">{{ lg.toUpperCase() }}</button>
+          <button type="button" class="seg__btn" [attr.aria-pressed]="i18n.lang() === lg" (click)="setLang(lg)">{{ lg.toUpperCase() }}</button>
         }
       </div>
-      <button type="button" class="bar__map" (click)="close()" [attr.aria-label]="g.toMap">
+      <button type="button" class="bar__map" (click)="explore()" [attr.aria-label]="g.toMap">
         <span class="bar__map-text">{{ g.toMap }}</span>
         <lucide-icon [img]="icons.X" [size]="15" aria-hidden="true"></lucide-icon>
       </button>
     </div>
   </header>
 
-  <!-- Hero: the live globe shows through on the right -->
+  <!-- Hero: the live globe shows through beside (or above) the text -->
   <section id="top" class="hero">
     <div class="hero__text">
-      <p class="kicker rise" style="--i: 0">{{ g.heroKicker }}</p>
-      <h1 class="hero__title rise" style="--i: 1">{{ hero.title[l] }}</h1>
-      <p class="hero__subtitle rise" style="--i: 2">{{ hero.subtitle[l] }}</p>
-      <p class="hero__lead rise" style="--i: 3">{{ hero.lead[l] }}</p>
-      <p class="hero__support rise" style="--i: 3">{{ hero.support[l] }}</p>
-      <div class="hero__actions rise" style="--i: 4">
+      <h1 class="hero__title">{{ g.appName }}</h1>
+      <p class="hero__lead"><app-cited [text]="lead()"></app-cited></p>
+      <div class="hero__actions">
         <button type="button" class="cta" (click)="explore()">
-          <span>{{ g.explore }}</span>
-          <lucide-icon [img]="icons.ArrowRight" [size]="18" aria-hidden="true"></lucide-icon>
+          <span>{{ g.toMap }}</span>
+          <lucide-icon [img]="icons.ArrowRight" [size]="16" aria-hidden="true"></lucide-icon>
         </button>
-        <button type="button" class="ghost" (click)="scrollTo('story')">
-          <span>{{ g.learn }}</span>
-          <lucide-icon [img]="icons.ChevronDown" [size]="16" aria-hidden="true"></lucide-icon>
-        </button>
+        <button type="button" class="textlink" (click)="scrollTo('clouds')">{{ g.read }}</button>
       </div>
+      <p class="hero__byline">{{ byline() }}</p>
 
-      <!-- Mars right now: its orbit, the northern seasons by Ls, and today's position -->
-      <div class="orbit glass rise" style="--i: 5">
-        <svg class="orbit__svg" viewBox="-6 -24 290 268" role="img" [attr.aria-label]="g.orbit.label">
-          <defs>
-            <radialGradient id="orb-sun"><stop offset="0" stop-color="#fff3c4" /><stop offset="0.45" stop-color="#ffb938" /><stop offset="1" stop-color="#ffb938" stop-opacity="0" /></radialGradient>
-            <radialGradient id="orb-mars"><stop offset="0" stop-color="#ffd9bd" /><stop offset="0.4" stop-color="#e5733f" /><stop offset="1" stop-color="#e5733f" stop-opacity="0" /></radialGradient>
-          </defs>
+      <figure class="today">
+        <svg class="orbit" viewBox="-6 -24 290 268" role="img" [attr.aria-label]="g.today.orbit">
           <ellipse class="orbit__path" [attr.cx]="orbit.cx" [attr.cy]="orbit.cy" [attr.rx]="orbit.rx" [attr.ry]="orbit.ry" />
           @for (s of orbit.spokes; track s.ls) {
             <line class="orbit__spoke" [attr.x1]="orbit.sun.x" [attr.y1]="orbit.sun.y" [attr.x2]="s.x2" [attr.y2]="s.y2" />
@@ -78,557 +64,427 @@
           @for (name of orbitSeasons; track name; let i = $index) {
             <text class="orbit__season" [attr.x]="orbit.seasons[i].x" [attr.y]="orbit.seasons[i].y + 4" text-anchor="middle">{{ t.seasons[name] }} {{ t.northernShort }}</text>
           }
-          <!-- perihelion / aphelion -->
+          <!-- perihelion / aphelion, labelled below the orbit on dotted leaders -->
           <circle class="orbit__mark" [attr.cx]="orbit.peri.x" [attr.cy]="orbit.peri.y" r="2.6" />
           <circle class="orbit__mark" [attr.cx]="orbit.aph.x" [attr.cy]="orbit.aph.y" r="2.6" />
-          <!-- Their labels sit below the orbit, on dotted leaders running down from the marks (outside the ellipse) -->
           <line class="orbit__leader" [attr.x1]="orbit.peri.x" [attr.y1]="orbit.peri.y + 5" [attr.x2]="orbit.peri.x" y2="224" />
           <line class="orbit__leader" [attr.x1]="orbit.aph.x" [attr.y1]="orbit.aph.y + 5" [attr.x2]="orbit.aph.x" y2="224" />
-          <text class="orbit__apsis" x="-4" y="238" text-anchor="start">{{ g.orbit.perihelion }}</text>
-          <text class="orbit__apsis" x="280" y="238" text-anchor="end">{{ g.orbit.aphelion }}</text>
-          <!-- Sun and Mars -->
-          <circle [attr.cx]="orbit.sun.x" [attr.cy]="orbit.sun.y" r="13" fill="url(#orb-sun)" />
-          <circle class="orbit__sun" [attr.cx]="orbit.sun.x" [attr.cy]="orbit.sun.y" r="4.5" />
-          <circle class="orbit__glow" [attr.cx]="orbit.mars.x" [attr.cy]="orbit.mars.y" r="15" fill="url(#orb-mars)" />
-          <circle class="orbit__mars" [attr.cx]="orbit.mars.x" [attr.cy]="orbit.mars.y" r="5.4" />
+          <text class="orbit__apsis" x="-4" y="238" text-anchor="start">{{ g.today.perihelion }}</text>
+          <text class="orbit__apsis" x="280" y="238" text-anchor="end">{{ g.today.aphelion }}</text>
+          <circle class="orbit__sun" [attr.cx]="orbit.sun.x" [attr.cy]="orbit.sun.y" r="6" />
+          <circle class="orbit__mars" [attr.cx]="orbit.mars.x" [attr.cy]="orbit.mars.y" r="6" />
         </svg>
-        <div class="orbit__read">
-          <p class="orbit__title">{{ g.marsClock.nowTitle }}</p>
-          <p class="orbit__ls" [attr.aria-label]="now().aria"><span class="orbit__ls-name">{{ g.orbit.lsName }}</span> {{ now().ls }}</p>
-          <p class="orbit__rest" aria-hidden="true">{{ now().rest }}</p>
-          <p class="orbit__facts"><span class="orbit__fact">{{ g.orbit.sol }}</span><span class="orbit__fact">{{ g.orbit.year }}</span></p>
-          <p class="orbit__note">{{ g.orbit.lsNote }} {{ g.orbit.stretched }}</p>
-        </div>
-      </div>
-
-      <!-- Key numbers -->
-      <ul class="ribbon rise" style="--i: 6" [attr.aria-label]="g.ribbon.label">
-        @for (r of ribbon(); track $index) {
-          <li class="ribbon__item"><span class="ribbon__value">{{ r.value }}</span><span class="ribbon__label">{{ r.label }}</span></li>
-        }
-      </ul>
-      <p class="hero__note rise" style="--i: 7"><i class="hero__live" aria-hidden="true"></i><span>{{ g.heroNote }}</span></p>
+        <figcaption class="today__cap">
+          <b>{{ g.figure }} 2.</b> {{ g.today.title }}:
+          <span class="mono">{{ g.today.lsName }} {{ now().ls }}</span>. {{ now().line }}.
+          <app-cited [text]="g.today.note"></app-cited>
+        </figcaption>
+      </figure>
     </div>
+    @if (globeCaption()) {
+      <p class="hero__globe-cap"><b>{{ g.figure }} 1.</b> <app-cited [text]="globeCaption()"></app-cited></p>
+    }
   </section>
 
-  <!-- The rest of the story, in short cards; then the missions behind the data -->
-  <section id="story" class="story" aria-labelledby="h-story">
-    <p class="kicker">{{ g.story.kicker }}</p>
-    <h2 id="h-story" class="block__title">{{ g.story.title }}</h2>
-    <div class="story__cards">
-      @for (c of cards; track c.icon) {
-        <article class="story__card">
-          <span class="story__icon" aria-hidden="true"><lucide-icon [img]="storyIcons[c.icon]" [size]="20"></lucide-icon></span>
-          <h3 class="story__title">{{ c.title[l] }}</h3>
-          <p class="story__text">{{ c.text[l] }}</p>
-        </article>
-      }
-    </div>
-    <p class="story__watch">{{ hero.watch[l] }}</p>
-    <ul class="chips" [attr.aria-label]="g.heroMissions">
-      @for (m of missions; track m.id) {
-        <li class="chip">
-          <span class="chip__name">{{ m.name }}</span>
-          <span class="chip__meta">{{ m.agency }}</span>
-          <span class="chip__ins">
-            @for (iid of m.instruments; track iid) {
-              <b>{{ iid.toUpperCase() }}</b>
-            }
-          </span>
-          <span class="chip__meta">{{ m.status[l] }}</span>
-        </li>
-      }
-    </ul>
-    <div class="hero__actions">
-      <button type="button" class="ghost" (click)="scrollTo('spacecraft')">
-        <span>{{ g.nav.spacecraft }}</span>
-        <lucide-icon [img]="icons.ChevronDown" [size]="16" aria-hidden="true"></lucide-icon>
-      </button>
-    </div>
-  </section>
-
-  @defer (on idle; on timer(1500ms)) {
   <div class="sheet">
-    <!-- Spacecraft & instruments -->
-    <section id="spacecraft" class="block" aria-labelledby="h-spacecraft">
-      <p class="kicker kicker--section"><span class="kicker__no">{{ sectionNo('spacecraft') }}</span>@if (g.nav.spacecraft !== g.spacecraft.title) {<span>{{ g.nav.spacecraft }}</span>}</p>
-      <h2 id="h-spacecraft" class="block__title">{{ g.spacecraft.title }}</h2>
-      <p class="block__lead">{{ g.spacecraft.lead }}</p>
+    <!-- Clouds on Mars -->
+    <section id="clouds" class="section" aria-labelledby="h-clouds">
+      <h2 id="h-clouds">{{ g.clouds.title }}</h2>
+      @for (topic of [topics.composition, topics.season]; track topic.title.en) {
+        <h3>{{ topic.title[l] }}</h3>
+        @for (p of topic.paragraphs; track p.en) {
+          <p class="prose"><app-cited [text]="p[l]"></app-cited></p>
+        }
+      }
+      <figure class="fig cycle">
+        <div class="cycle__grid">
+          <div class="cycle__lat" aria-hidden="true">
+            @for (lat of latTicks; track lat) {
+              <span [style.top.%]="((90 - lat) / 180) * 100">{{ latLabel(lat) }}</span>
+            }
+          </div>
+          <div class="cycle__plot">
+            <img src="assets/figures/seasonal-cycle.webp" width="360" height="180" loading="lazy" decoding="async" [alt]="g.cycle.alt" />
+            <i class="cycle__aph" [style.left.%]="aphelionPct" aria-hidden="true"></i>
+            <span class="cycle__aph-label" [style.left.%]="aphelionPct" aria-hidden="true">{{ g.today.aphelion }}</span>
+          </div>
+          <div class="cycle__ls" aria-hidden="true">
+            @for (t of cycle.lsTicks; track t.ls) {
+              <span [style.left.%]="(t.ls / 360) * 100"><b>{{ t.ls }}°</b><small>{{ monthYear(t.date) }}</small></span>
+            }
+          </div>
+        </div>
+        <p class="fig__axis">{{ g.cycle.axes }}</p>
+        <div class="scale">
+          <span class="scale__name">{{ g.cycle.scale }}</span>
+          <span class="scale__bar">
+            <i [style.background]="scale" aria-hidden="true"></i>
+            <span class="scale__ticks"><span>0</span><span>{{ num(cycle.max / 2, 1) }}</span><span>≥ {{ num(cycle.max, 1) }}</span></span>
+          </span>
+          <span class="scale__blank"><i class="hatch" aria-hidden="true"></i>{{ g.cycle.blank }}</span>
+        </div>
+        <figcaption><b>{{ g.figure }} 3.</b> <app-cited [text]="g.cycle.caption"></app-cited></figcaption>
+      </figure>
+      @for (topic of [topics.high]; track topic.title.en) {
+        <h3>{{ topic.title[l] }}</h3>
+        @for (p of topic.paragraphs; track p.en) {
+          <p class="prose"><app-cited [text]="p[l]"></app-cited></p>
+        }
+      }
 
-      <div class="missions">
-        @for (m of missions; track m.id) {
-          <article class="mission">
-            <header class="mission__head">
-              <h3 class="mission__name">{{ m.name }}</h3>
-              <p class="mission__meta">{{ m.agency }} · {{ m.status[l] }}</p>
-            </header>
-            <div class="mission__instruments">
-              @for (iid of m.instruments; track iid) {
-                @for (ins of instruments; track ins.id) {
-                  @if (ins.id === iid) {
-                    <div class="instrument">
-                      <div class="instrument__head">
-                        <span class="instrument__badge">{{ ins.name }}</span>
-                        <div>
-                          <h4 class="instrument__full">{{ ins.full }}</h4>
-                          <p class="instrument__band">{{ ins.band[l] }}</p>
-                        </div>
-                      </div>
-                      <dl class="facts">
-                        <dt>{{ g.spacecraft.measures }}</dt>
-                        <dd>{{ ins.what[l] }}</dd>
-                        <dt>{{ g.spacecraft.purpose }}</dt>
-                        <dd>{{ ins.purpose[l] }}</dd>
-                        <dt>{{ g.spacecraft.period }}</dt>
-                        <dd>
-                          @for (id of ins.datasets; track id) {
-                            @let s = statsFor(id);
-                            <span class="period">
-                              <b>{{ datasetName(id) }}</b>
-                              @if (id === 'marci-my36') {
-                                <span class="hist">{{ g.sources.historical }}</span>
-                              }
-                              @if (s) {
-                                {{ date(s.from) }} – {{ date(s.to) }} · {{ s.days }} {{ g.numbers.daysUnit }}
-                              } @else if (statsStatus() === 'loading') {
-                                {{ g.numbers.loading }}
-                              } @else {
-                                —
-                              }
-                            </span>
-                          }
-                        </dd>
-                        <dt>{{ g.spacecraft.limits }}</dt>
-                        <dd>{{ ins.limits[l] }}</dd>
-                      </dl>
-                      <p class="links">
-                        <a [href]="ins.archive" target="_blank" rel="noopener">
-                          {{ g.spacecraft.archive }}
-                          <lucide-icon [img]="icons.ExternalLink" [size]="12" aria-hidden="true"></lucide-icon>
-                        </a>
-                        <a [href]="ins.mission" target="_blank" rel="noopener">
-                          {{ g.spacecraft.missionSite }}
-                          <lucide-icon [img]="icons.ExternalLink" [size]="12" aria-hidden="true"></lucide-icon>
-                        </a>
-                      </p>
-                    </div>
+      <h3>{{ topics.shapes.title[l] }}</h3>
+      @for (p of topics.shapes.paragraphs; track p.en) {
+        <p class="prose"><app-cited [text]="p[l]"></app-cited></p>
+      }
+      <dl class="defs defs--pairs">
+        @for (s of shapes; track s.name.en) {
+          <div>
+            <dt>{{ s.name[l] }}</dt>
+            <dd><app-cited [text]="s.text[l]"></app-cited></dd>
+          </div>
+        }
+      </dl>
+      <h3>{{ topics.dust.title[l] }}</h3>
+      @for (p of topics.dust.paragraphs; track p.en) {
+        <p class="prose"><app-cited [text]="p[l]"></app-cited></p>
+      }
+    </section>
+
+    <!-- Compared with Earth -->
+    <section id="earth" class="section" aria-labelledby="h-earth">
+      <h2 id="h-earth">{{ g.earth.title }}</h2>
+      <table class="table table--stack">
+        <caption>{{ g.earth.tableCaption }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ g.earth.quantity }}</th>
+            <th scope="col">{{ g.earth.mars }}</th>
+            <th scope="col">{{ g.earth.earth }}</th>
+            <th scope="col">{{ g.earth.sources }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of glance; track r.label.en) {
+            <tr>
+              <th scope="row">{{ r.label[l] }}</th>
+              <td [attr.data-label]="g.earth.mars">{{ r.mars[l] }}</td>
+              <td [attr.data-label]="g.earth.earth">{{ r.earth[l] }}</td>
+              <td class="src" [attr.data-label]="g.earth.sources"><app-cited [text]="r.cite[l]"></app-cited></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <h3>{{ g.earth.heightsTitle }}</h3>
+      <figure class="heights">
+        <div class="heights__plot">
+          <span class="heights__unit">{{ g.earth.heightsAxis }}</span>
+          <span class="heights__col heights__col--earth">{{ g.earth.earth }}</span>
+          <span class="heights__col heights__col--mars">{{ g.earth.mars }}</span>
+          <div class="heights__area">
+            @for (k of heightTicks; track k) {
+              <div class="heights__tick" [style.bottom.%]="k"><span>{{ k }}</span></div>
+            }
+            @for (col of ['earth', 'mars']; track col) {
+              <div class="heights__track heights__track--{{ col }}">
+                @for (it of heights; track it.label.en) {
+                  @if (it.col === col) {
+                    <i class="heights__bar" [class.heights__bar--point]="it.from === it.to" [class.heights__bar--open]="it.to === 100" [style.bottom.%]="it.from" [style.height.%]="it.to - it.from" aria-hidden="true"></i>
+                    <p class="heights__label" [style.bottom.%]="it.at"><app-cited [text]="it.label[l]"></app-cited></p>
                   }
                 }
-              }
+              </div>
+            }
+          </div>
+        </div>
+        <figcaption><b>{{ g.figure }} 4.</b> {{ g.earth.heightsCaption }}</figcaption>
+        <button type="button" class="textlink" (click)="openCloudHeights()">{{ g.earth.heightsCta }}</button>
+      </figure>
+
+      <h3>{{ g.earth.analoguesTitle }}</h3>
+      <p class="prose">{{ g.earth.analoguesLead }}</p>
+      <table class="table table--stack">
+        <thead>
+          <tr>
+            <th scope="col">{{ g.earth.analogueMars }}</th>
+            <th scope="col">{{ g.earth.analogueEarth }}</th>
+            <th scope="col">{{ g.earth.difference }}</th>
+            <th scope="col">{{ g.earth.sources }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (a of analogues; track a.mars.en) {
+            <tr>
+              <th scope="row">{{ a.mars[l] }}</th>
+              <td [attr.data-label]="g.earth.analogueEarth">{{ a.earth[l] }}</td>
+              <td [attr.data-label]="g.earth.difference">{{ a.difference[l] }}</td>
+              <td class="src" [attr.data-label]="g.earth.sources"><app-cited [text]="a.cite[l]"></app-cited></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <h3>{{ g.earth.airTitle }}</h3>
+      <figure class="air">
+        <div class="air__pair">
+          @for (planet of ['earth', 'mars']; track planet) {
+            <div>
+              <p class="air__name">{{ planet === 'earth' ? g.earth.airEarth : g.earth.airMars }}</p>
+              <svg viewBox="36 -2 232 204" role="img" [attr.aria-label]="planet === 'earth' ? g.earth.airAriaEarth : g.earth.airAriaMars">
+                <defs>
+                  <marker [attr.id]="'eg-head-' + planet" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path class="eg-head eg-head--{{ planet }}" d="M0 0 L8 4 L0 8Z" /></marker>
+                </defs>
+                <path class="eg-planet" [attr.d]="geo.planet" />
+                <path class="eg-shell" [attr.d]="geo.shell" />
+                @for (c of planet === 'earth' ? geo.earth : geo.mars; track $index) {
+                  <path class="eg-link-line" [attr.d]="c.links" />
+                  <path class="eg-flow eg-flow--{{ planet }}" [attr.d]="c.aloft" [attr.marker-end]="'url(#eg-head-' + planet + ')'" />
+                  <path class="eg-flow eg-flow--{{ planet }}" [attr.d]="c.surface" [attr.marker-end]="'url(#eg-head-' + planet + ')'" />
+                }
+                @if (planet === 'earth') {
+                  @for (lat of [15, -15]; track lat) {
+                    <text class="eg-small" [attr.x]="geo.label(lat).x" [attr.y]="geo.label(lat).y">{{ g.earth.hadley }}</text>
+                  }
+                  @for (lat of [45, -45]; track lat) {
+                    <text class="eg-small" [attr.x]="geo.label(lat).x" [attr.y]="geo.label(lat).y">{{ g.earth.ferrel }}</text>
+                  }
+                  @for (lat of [75, -75]; track lat) {
+                    <text class="eg-small" [attr.x]="geo.label(lat).x" [attr.y]="geo.label(lat).y">{{ g.earth.polar }}</text>
+                  }
+                } @else {
+                  <text class="eg-small" [attr.x]="geo.label(20).x" [attr.y]="geo.label(20).y">{{ g.earth.marsCell }}</text>
+                  <text class="eg-small eg-small--dim" [attr.x]="geo.label(55).x" [attr.y]="geo.label(55).y - 2">{{ g.earth.sinks }}</text>
+                  <text class="eg-small eg-small--dim" [attr.x]="geo.label(-35).x" [attr.y]="geo.label(-35).y + 2">{{ g.earth.rises }}</text>
+                }
+              </svg>
             </div>
-          </article>
-        }
-      </div>
-    </section>
-
-    <!-- By the numbers -->
-    <section id="numbers" class="block" aria-labelledby="h-numbers">
-      <p class="kicker kicker--section"><span class="kicker__no">{{ sectionNo('numbers') }}</span>@if (g.nav.numbers !== g.numbers.title) {<span>{{ g.nav.numbers }}</span>}</p>
-      <h2 id="h-numbers" class="block__title">{{ g.numbers.title }}</h2>
-      <p class="block__lead">{{ g.numbers.lead }}</p>
-
-      <h3 class="block__sub">{{ g.numbers.staticTitle }} <span class="tag">{{ g.numbers.staticTag }}</span></h3>
-      <div class="stats">
-        <div class="stat"><span class="stat__value">{{ missions.length }}</span><span class="stat__label">{{ g.numbers.missions }}</span></div>
-        <div class="stat"><span class="stat__value">{{ instruments.length }}</span><span class="stat__label">{{ g.numbers.instruments }}</span></div>
-        <div class="stat"><span class="stat__value">{{ grid.width }} × {{ grid.height }}</span><span class="stat__label">{{ g.numbers.grid }}</span></div>
-        <div class="stat"><span class="stat__value">{{ num(grid.step, 1) }}°</span><span class="stat__label">{{ g.numbers.resolution }}</span></div>
-        <div class="stat"><span class="stat__value">{{ num(grid.cells, 0) }}</span><span class="stat__label">{{ g.numbers.cells }}</span></div>
-      </div>
-      <p class="note note--cool">
-        <lucide-icon [img]="icons.Info" [size]="14" aria-hidden="true"></lucide-icon>
-        <span>{{ g.numbers.noCount }}</span>
-      </p>
-
-      <h3 class="block__sub">{{ g.numbers.dynamicTitle }} <span class="tag tag--live">{{ g.numbers.dynamicTag }}</span></h3>
-      <p class="block__note">{{ g.numbers.dynamicNote }}</p>
-      @if (statsStatus() === 'loading') {
-        <p class="state" role="status">{{ g.numbers.loading }}</p>
-      } @else if (statsStatus() === 'error') {
-        <p class="state state--error" role="alert">{{ g.numbers.error }}</p>
-      } @else {
-        <div class="stats">
-          <div class="stat"><span class="stat__value">{{ tot.datasets }}</span><span class="stat__label">{{ g.numbers.datasets }}</span></div>
-          <div class="stat"><span class="stat__value">{{ num(tot.observationDays, 0) }}</span><span class="stat__label">{{ g.numbers.observationDays }}</span></div>
-          <div class="stat"><span class="stat__value">{{ num(tot.validCells, 0) }}</span><span class="stat__label">{{ g.numbers.validCells }}</span></div>
-          <div class="stat"><span class="stat__value">{{ num(tot.missingCells, 0) }}</span><span class="stat__label">{{ g.numbers.missingCells }}</span></div>
-          <div class="stat"><span class="stat__value">{{ num(tot.coverage * 100, 1) }}%</span><span class="stat__label">{{ g.numbers.coverage }}</span></div>
-          <div class="stat"><span class="stat__value stat__value--sm">{{ date(tot.first) }} –<br />{{ date(tot.last) }}</span><span class="stat__label">{{ g.numbers.range }}</span></div>
-          <div class="stat stat--wide stat--hl">
-            <span class="stat__value">{{ num(tot.validObservations, 0) }}</span>
-            <span class="stat__label">{{ g.numbers.validObs }}</span>
-            <span class="stat__label stat__label--small">{{ g.numbers.validObsBreakdown }}</span>
-          </div>
-          <div class="stat stat--wide">
-            <span class="stat__title">{{ g.numbers.estCells }}</span>
-            <span class="stat__label">{{ g.numbers.estText }}</span>
-          </div>
-          <div class="stat"><span class="stat__value">{{ num(tot.exiImages, 0) }}</span><span class="stat__label">{{ g.numbers.exiImages }}</span></div>
-          <div class="stat"><span class="stat__value">{{ num(tot.mcsProfiles, 0) }}</span><span class="stat__label">{{ g.numbers.mcsProfiles }}</span></div>
-          <div class="stat"><span class="stat__value">{{ num(tot.iuvsOrbits, 0) }}</span><span class="stat__label">{{ g.numbers.iuvsOrbits }}</span></div>
-          <div class="stat"><span class="stat__value">{{ num(tot.marciMaps, 0) }}</span><span class="stat__label">{{ g.numbers.marciMaps }}</span></div>
+          }
         </div>
-
-        <div class="table-wrap">
-          <table class="table">
-            <caption class="sr-only">{{ g.numbers.perDataset }}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{{ g.cols.dataset }}</th>
-                <th scope="col">{{ g.cols.period }}</th>
-                <th scope="col" class="num">{{ g.cols.days }}</th>
-                <th scope="col" class="num">{{ g.cols.missing }}</th>
-                <th scope="col">{{ g.cols.coverage }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (s of datasetStats(); track s.id) {
-                <tr>
-                  <th scope="row">{{ datasetName(s.id) }}</th>
-                  <td>{{ date(s.from) }} – {{ date(s.to) }}</td>
-                  <td class="num">{{ s.days }}</td>
-                  <td class="num">{{ s.missingDays }}</td>
-                  <td>
-                    <span class="meter" role="img" [attr.aria-label]="num(s.meanCoverage * 100, 0) + '%'">
-                      <i [style.width.%]="s.meanCoverage * 100"></i>
-                    </span>
-                    {{ num(s.meanCoverage * 100, 0) }}%
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+        <figcaption><b>{{ g.figure }} 5.</b> <app-cited [text]="g.earth.airCaption"></app-cited></figcaption>
+      </figure>
+      @for (p of circulation; track p.en) {
+        <p class="prose"><app-cited [text]="p[l]"></app-cited></p>
       }
     </section>
 
-    <!-- What are we observing? -->
-    <section id="layers" class="block" aria-labelledby="h-layers">
-      <p class="kicker kicker--section"><span class="kicker__no">{{ sectionNo('layers') }}</span>@if (g.nav.layers !== g.layers.title) {<span>{{ g.nav.layers }}</span>}</p>
-      <h2 id="h-layers" class="block__title">{{ g.layers.title }}</h2>
-      <p class="block__lead">{{ g.layers.lead }}</p>
-      <div class="cards">
-        @for (ly of layers; track ly.id) {
-          <article class="card card--{{ ly.id }}">
-            <span class="card__icon" aria-hidden="true">
-              <lucide-icon [img]="layerIcons[ly.id]" [size]="20"></lucide-icon>
-            </span>
-            <h3 class="card__title">{{ ly.name[l] }}</h3>
-            <ul class="badges" [attr.aria-label]="g.layers.badgesLabel">
-              @for (q of badgeKeys; track q) {
-                @let on = ly.badges.includes(q);
-                <li
-                  class="qbadge qbadge--{{ q }}"
-                  [class.qbadge--off]="!on"
-                  tabindex="0"
-                  [attr.title]="quality[q].text[l]"
-                  [attr.aria-label]="g.layers.badges[q] + ': ' + (on ? g.layers.applies : g.layers.notApplies) + '. ' + quality[q].text[l]">
-                  {{ g.layers.badges[q] }}
-                </li>
-              }
-            </ul>
-            @if (ly.notCloud) {
-              <p class="warn" role="note">
-                <lucide-icon [img]="icons.Info" [size]="14" aria-hidden="true"></lucide-icon>
-                <span>{{ g.layers.notCloud }}</span>
-              </p>
-            }
-            <p class="card__text">{{ ly.what[l] }}</p>
-            <dl class="facts facts--compact">
-              <dt>{{ g.layers.indicator }}</dt>
-              <dd>{{ ly.indicator[l] }}</dd>
-              <dt>{{ g.layers.sources }}</dt>
-              <dd>{{ ly.sources[l] }}</dd>
-              <dt>{{ g.layers.status }}</dt>
-              <dd>{{ ly.status[l] }}</dd>
-            </dl>
-            <details class="more">
-              <summary>{{ g.layers.more }}</summary>
-              <p>{{ ly.more[l] }}</p>
-            </details>
-          </article>
-        }
-      </div>
-    </section>
-
-    <!-- Mars and Earth: one sky physics, two worlds -->
-    <section id="earth" class="block earth" aria-labelledby="h-earth">
-      <p class="kicker kicker--section"><span class="kicker__no">{{ sectionNo('earth') }}</span>@if (em.nav[l] !== em.title[l]) {<span>{{ em.nav[l] }}</span>}</p>
-      <h2 id="h-earth" class="block__title">{{ em.title[l] }}</h2>
-      <p class="block__lead">{{ em.lead[l] }}</p>
-
-      <h3 class="block__sub">{{ em.glance.title[l] }}</h3>
-      <div class="glance">
-        @for (c of em.glance.cards; track c.label.en) {
-          <article class="glance__card">
-            <h4 class="glance__label">{{ c.label[l] }}</h4>
-            <p class="glance__row glance__row--mars"><b>{{ em.glance.mars[l] }}</b><span>{{ c.mars[l] }}</span></p>
-            <p class="glance__row glance__row--earth"><b>{{ em.glance.earth[l] }}</b><span>{{ c.earth[l] }}</span></p>
-          </article>
-        }
-      </div>
-
-      <h3 class="block__sub">{{ em.heights.title[l] }}</h3>
-      <p class="block__note block__note--lead">{{ em.heights.lead[l] }}</p>
-      <figure class="eg-fig">
-        <svg class="eg-heights" viewBox="0 0 420 424" role="img" [attr.aria-label]="em.heights.aria[l]">
-          @for (k of [0, 20, 40, 60, 80, 100]; track k) {
-            <line class="eg-grid" x1="34" x2="414" [attr.y1]="hy(k)" [attr.y2]="hy(k)" />
-            <text class="eg-tick" x="28" [attr.y]="hy(k) + 3.5" text-anchor="end">{{ k }}</text>
-          }
-          <text class="eg-axis" transform="translate(9 220) rotate(-90)" text-anchor="middle">{{ em.heights.axis[l] }}</text>
-          <text class="eg-col eg-col--earth" x="84" y="18" text-anchor="middle">{{ em.heights.earth[l] }}</text>
-          <text class="eg-col eg-col--mars" x="240" y="18" text-anchor="middle">{{ em.heights.mars[l] }}</text>
-          @for (it of em.heights.items; track it.id) {
-            @let bx = it.col === 'earth' ? 70 : 226;
-            @if (it.kind === 'bar') {
-              <rect class="eg-bar eg-bar--{{ it.col }}" [attr.x]="bx" [attr.y]="hy(it.to)" width="28" [attr.height]="max(hy(it.from) - hy(it.to), 4)" rx="4" />
-            } @else if (it.kind === 'line') {
-              <line class="eg-ref" [attr.x1]="bx - 8" [attr.x2]="bx + 36" [attr.y1]="hy(it.at)" [attr.y2]="hy(it.at)" />
-            } @else {
-              <circle class="eg-pt eg-pt--{{ it.col }}" [attr.cx]="bx + 14" [attr.cy]="hy(it.at)" r="5" />
-            }
-            <text class="eg-label" [class.eg-label--ref]="it.kind === 'line'" [attr.x]="bx + 38" [attr.y]="hy(it.labelAt) + 3.5">{{ it.label[l] }}</text>
-          }
-        </svg>
-        <figcaption class="block__note">{{ em.heights.note[l] }}</figcaption>
-        <button type="button" class="eg-link" (click)="openCloudHeights()">
-          <span>{{ em.heights.cta[l] }}</span>
-          <lucide-icon [img]="icons.ArrowRight" [size]="15" aria-hidden="true"></lucide-icon>
-        </button>
-      </figure>
-
-      <h3 class="block__sub">{{ em.types.title[l] }}</h3>
-      <p class="block__note block__note--lead">{{ em.types.lead[l] }}</p>
-      <div class="cards">
-        @for (c of em.types.cards; track c.mars.en) {
-          <article class="card eg-type">
-            <p class="eg-type__tag">{{ em.types.marsLabel[l] }}</p>
-            <h4 class="eg-type__mars">{{ c.mars[l] }}</h4>
-            <p class="eg-type__tag eg-type__tag--earth">{{ em.types.earthLabel[l] }}</p>
-            <h4 class="eg-type__earth">{{ c.earth[l] }}</h4>
-            <p class="card__text">{{ c.text[l] }}</p>
-            @if (c.cite) {
-              <p class="eg-type__cite">{{ c.cite }}</p>
-            }
-          </article>
-        }
-      </div>
-      <p class="eg-zoo">
-        <span>{{ em.types.zoo[l] }}</span>
-        <a class="eg-link" [href]="em.types.zooUrl" target="_blank" rel="noopener">
-          <span>{{ em.types.zooCta[l] }}</span>
-          <lucide-icon [img]="icons.ExternalLink" [size]="14" aria-hidden="true"></lucide-icon>
-        </a>
-      </p>
-
-      <h3 class="block__sub">{{ em.air.title[l] }}</h3>
-      <p class="block__note block__note--lead">{{ em.air.lead[l] }}</p>
-      <div class="eg-air">
-        <figure class="eg-fig eg-fig--air">
-          <svg viewBox="0 0 280 200" role="img" [attr.aria-label]="em.air.ariaEarth[l]">
-            <defs>
-              <marker id="eg-head-earth" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path class="eg-head eg-head--earth" d="M0 0 L8 4 L0 8Z" /></marker>
-            </defs>
-            <path class="eg-planet" [attr.d]="geo.planet" />
-            <path class="eg-shell" [attr.d]="geo.shell" />
-            @for (c of geo.earth; track $index) {
-              <path class="eg-link-line" [attr.d]="c.links" />
-              <path class="eg-flow eg-flow--earth" [attr.d]="c.aloft" marker-end="url(#eg-head-earth)" />
-              <path class="eg-flow eg-flow--earth" [attr.d]="c.surface" marker-end="url(#eg-head-earth)" />
-            }
-            <text class="eg-small" [attr.x]="geo.label(15).x" [attr.y]="geo.label(15).y">{{ em.air.hadley[l] }}</text>
-            <text class="eg-small" [attr.x]="geo.label(45).x" [attr.y]="geo.label(45).y">{{ em.air.ferrel[l] }}</text>
-            <text class="eg-small" [attr.x]="geo.label(75).x" [attr.y]="geo.label(75).y">{{ em.air.polar[l] }}</text>
-            <text class="eg-small" [attr.x]="geo.label(-15).x" [attr.y]="geo.label(-15).y">{{ em.air.hadley[l] }}</text>
-            <text class="eg-small" [attr.x]="geo.label(-45).x" [attr.y]="geo.label(-45).y">{{ em.air.ferrel[l] }}</text>
-            <text class="eg-small" [attr.x]="geo.label(-75).x" [attr.y]="geo.label(-75).y">{{ em.air.polar[l] }}</text>
-          </svg>
-          <figcaption class="eg-fig__cap">{{ em.air.earthTitle[l] }}</figcaption>
-        </figure>
-        <figure class="eg-fig eg-fig--air">
-          <svg viewBox="0 0 280 200" role="img" [attr.aria-label]="em.air.ariaMars[l]">
-            <defs>
-              <marker id="eg-head-mars" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path class="eg-head eg-head--mars" d="M0 0 L8 4 L0 8Z" /></marker>
-            </defs>
-            <path class="eg-planet" [attr.d]="geo.planet" />
-            <path class="eg-shell" [attr.d]="geo.shell" />
-            @for (c of geo.mars; track $index) {
-              <path class="eg-link-line" [attr.d]="c.links" />
-              <path class="eg-flow eg-flow--mars" [attr.d]="c.aloft" marker-end="url(#eg-head-mars)" />
-              <path class="eg-flow eg-flow--mars" [attr.d]="c.surface" marker-end="url(#eg-head-mars)" />
-            }
-            <text class="eg-small" [attr.x]="geo.label(20).x" [attr.y]="geo.label(20).y">{{ em.air.marsCell[l] }}</text>
-            <text class="eg-small eg-small--dim" [attr.x]="geo.label(55).x" [attr.y]="geo.label(55).y - 2">{{ em.air.sinks[l] }}</text>
-            <text class="eg-small eg-small--dim" [attr.x]="geo.label(-35).x" [attr.y]="geo.label(-35).y + 2">{{ em.air.rises[l] }}</text>
-          </svg>
-          <figcaption class="eg-fig__cap">{{ em.air.marsTitle[l] }}</figcaption>
-        </figure>
-      </div>
-      <p class="block__note eg-schematic">{{ em.air.schematic[l] }}</p>
-      <div class="eg-facts">
-        @for (f of em.air.facts; track f.title.en) {
-          <article class="eg-fact">
-            <h4 class="eg-fact__title">{{ f.title[l] }}</h4>
-            <p class="card__text">{{ f.text[l] }}</p>
-          </article>
-        }
-      </div>
-
-      <details class="more eg-refs">
-        <summary>{{ em.refsTitle[l] }}</summary>
-        <ul class="refs">
-          @for (r of em.refs; track r.text) {
-            <li>@if (r.url) {<a [href]="r.url" target="_blank" rel="noopener">{{ r.text }}</a>} @else {{{ r.text }}}</li>
-          }
-        </ul>
-      </details>
-    </section>
-
-    <!-- How it works -->
-    <section id="method" class="block" aria-labelledby="h-method">
-      <p class="kicker kicker--section"><span class="kicker__no">{{ sectionNo('method') }}</span>@if (g.nav.method !== g.method.title) {<span>{{ g.nav.method }}</span>}</p>
-      <h2 id="h-method" class="block__title">{{ g.method.title }}</h2>
-      <p class="block__lead">{{ g.method.lead }}</p>
-      <ol class="steps">
-        @for (s of steps; track s.no) {
-          <li class="step">
-            <span class="step__no" aria-hidden="true">{{ s.no }}</span>
-            <div>
-              <h3 class="step__title">{{ s.title[l] }}</h3>
-              <p class="step__text">{{ s.text[l] }}</p>
-            </div>
-          </li>
-        }
-      </ol>
-
-      <h3 class="block__sub">{{ g.method.perInstrument }}</h3>
-      <div class="methods">
-        @for (ins of instruments; track ins.id) {
-          <div class="method">
-            <span class="instrument__badge">{{ ins.name }}</span>
-            <p>{{ ins.inApp[l] }}</p>
-          </div>
-        }
-      </div>
-
-      <h3 class="block__sub">{{ g.method.qualityTitle }}</h3>
-      <div class="quality">
-        @for (q of qualityKeys; track q) {
-          <div class="quality__item quality__item--{{ q }}">
-            <span class="dot" aria-hidden="true"></span>
-            <div>
-              <h4>{{ quality[q].name[l] }}</h4>
-              <p>{{ quality[q].text[l] }}</p>
-            </div>
-          </div>
-        }
-      </div>
-    </section>
-
-    <!-- Data gaps -->
-    <section id="gaps" class="block" aria-labelledby="h-gaps">
-      <p class="kicker kicker--section"><span class="kicker__no">{{ sectionNo('gaps') }}</span>@if (g.nav.gaps !== g.gaps.title) {<span>{{ g.nav.gaps }}</span>}</p>
-      <h2 id="h-gaps" class="block__title">{{ g.gaps.title }}</h2>
-      <p class="block__lead">{{ g.gaps.lead }}</p>
-      <div class="gaps">
-        @for (m of gapModes; track m.id) {
-          <article class="gap">
-            <header class="gap__head">
-              <h3 class="gap__name">{{ m.name[l] }}</h3>
-              <span class="badge badge--{{ m.result }}">{{ g.gaps.results[m.result] }}</span>
-            </header>
-            <p class="gap__does">{{ m.does[l] }}</p>
-            <dl class="facts facts--compact">
-              <dt>{{ g.gaps.pros }}</dt>
-              <dd>{{ m.pros[l] }}</dd>
-              <dt>{{ g.gaps.cons }}</dt>
-              <dd>{{ m.cons[l] }}</dd>
-              <dt>{{ g.gaps.layers }}</dt>
-              <dd>{{ m.layers[l] }}</dd>
-              <dt>{{ g.gaps.marked }}</dt>
-              <dd>{{ m.marked[l] }}</dd>
-            </dl>
-          </article>
-        }
-      </div>
-    </section>
-
-    <!-- Data & sources -->
-    <section id="sources" class="block" aria-labelledby="h-sources">
-      <p class="kicker kicker--section"><span class="kicker__no">{{ sectionNo('sources') }}</span>@if (g.nav.sources !== g.sources.title) {<span>{{ g.nav.sources }}</span>}</p>
-      <h2 id="h-sources" class="block__title">{{ g.sources.title }}</h2>
-      <p class="block__lead">{{ g.sources.lead }}</p>
-      <div class="table-wrap">
-        <table class="table table--sources">
-          <caption class="sr-only">{{ g.sources.title }}</caption>
+    <!-- Data and method -->
+    <section id="data" class="section" aria-labelledby="h-data">
+      <h2 id="h-data">{{ g.data.title }}</h2>
+      <p class="prose">{{ g.data.lead }}</p>
+      @if (statsStatus() === 'loading') {
+        <p class="prose" role="status">{{ g.data.loading }}</p>
+      } @else if (statsStatus() === 'error') {
+        <p class="prose error" role="alert">{{ g.data.error }}</p>
+      } @else {
+        <table class="table table--stack">
+          <caption>{{ g.data.datasetsCaption }}</caption>
           <thead>
             <tr>
-              <th scope="col">{{ g.cols.dataset }}</th>
-              <th scope="col">{{ g.cols.mission }}</th>
-              <th scope="col">{{ g.cols.period }}</th>
-              <th scope="col">{{ g.cols.processing }}</th>
-              <th scope="col">{{ g.cols.limits }}</th>
-              <th scope="col">{{ g.cols.archive }}</th>
+              <th scope="col">{{ g.data.dataset }}</th>
+              <th scope="col">{{ g.data.quantity }}</th>
+              <th scope="col">{{ g.data.period }}</th>
+              <th scope="col" class="num">{{ g.data.days }}</th>
+              <th scope="col" class="num">{{ g.data.coverage }}</th>
             </tr>
           </thead>
           <tbody>
-            @for (s of datasetStats(); track s.id) {
-              @let info = datasetInfo[s.id];
+            @for (d of datasetRows(); track d.id) {
               <tr>
-                <th scope="row">{{ datasetName(s.id) }}</th>
-                <td>{{ info?.mission }} / {{ info?.instrument }}</td>
-                <td class="nowrap">
-                  @if (s.id === 'marci-my36') {
-                    <span class="hist">{{ g.sources.historical }}</span><br />
-                  }
-                  {{ date(s.from) }} – {{ date(s.to) }}
-                </td>
-                <td>{{ info?.processing?.[l] }}</td>
-                <td>{{ info?.limits?.[l] }}</td>
-                <td>
-                  @if (info?.archive) {
-                    <a [href]="info.archive" target="_blank" rel="noopener" [attr.aria-label]="g.cols.archive + ': ' + datasetName(s.id)">
-                      <lucide-icon [img]="icons.ExternalLink" [size]="13" aria-hidden="true"></lucide-icon>
-                    </a>
-                  }
-                </td>
+                <th scope="row">{{ datasetName(d.id) }}</th>
+                <td [attr.data-label]="g.data.quantity">{{ d.quantity[l] }}</td>
+                <td [attr.data-label]="g.data.period">{{ date(d.from) }} – {{ date(d.to) }}</td>
+                <td class="num" [attr.data-label]="g.data.days">{{ d.days }}</td>
+                <td class="num" [attr.data-label]="g.data.coverage">{{ d.coverage === null ? '–' : num(d.coverage * 100) + '%' }}</td>
               </tr>
             }
           </tbody>
         </table>
+        <p class="footnote">{{ g.data.coverageNote }}</p>
+      }
+
+      <h3>{{ g.day.title }}</h3>
+      <figure class="fig day">
+        <div class="day__grid">
+          @for (p of dayPanels; track p.id) {
+            <div>
+              <p class="day__name">{{ g.day[p.name] }}</p>
+              <img [src]="'assets/figures/' + p.id + '.webp'" width="720" height="360" loading="lazy" decoding="async" [alt]="g.day.alt[p.name]" />
+              <p class="day__lon" aria-hidden="true"><span>180°W</span><span>0°</span><span>180°E</span></p>
+            </div>
+          }
+        </div>
+        <p class="fig__axis">{{ g.day.axes }}</p>
+        <div class="scale">
+          <span class="scale__name">{{ g.day.indexScale }}</span>
+          <span class="scale__bar">
+            <i [style.background]="scale" aria-hidden="true"></i>
+            <span class="scale__ticks"><span>0</span><span>≥ {{ num(day.indexMax, 1) }}</span></span>
+          </span>
+          <span class="scale__name">{{ g.day.mcsScale }}</span>
+          <span class="scale__bar">
+            <i [style.background]="scale" aria-hidden="true"></i>
+            <span class="scale__ticks"><span>0</span><span>≥ {{ num(day.mcsMax, 2) }}</span></span>
+          </span>
+          <span class="scale__blank"><i class="blank" aria-hidden="true"></i>{{ g.day.blank }}</span>
+        </div>
+        <figcaption><b>{{ g.figure }} 6.</b> <app-cited [text]="g.day.caption"></app-cited></figcaption>
+      </figure>
+
+      <h3>{{ g.data.instrumentsTitle }}</h3>
+      <div class="notes">
+      @for (ins of instruments; track ins.id) {
+        <article class="entry">
+          <h4>{{ ins.name[l] }}</h4>
+          <dl class="defs">
+            <dt>{{ g.data.measures }}</dt>
+            <dd><app-cited [text]="ins.measures[l]"></app-cited></dd>
+            <dt>{{ g.data.limitation }}</dt>
+            <dd><app-cited [text]="ins.limitation[l]"></app-cited></dd>
+            <dt>{{ g.data.source }}</dt>
+            <dd>
+              <app-cited [text]="ins.sources[l]"></app-cited>
+              <a class="ext" [href]="ins.archive" target="_blank" rel="noopener">{{ g.data.archive }} <lucide-icon [img]="icons.ExternalLink" [size]="12" aria-hidden="true"></lucide-icon></a>
+            </dd>
+          </dl>
+          <details class="steps">
+            <summary>{{ g.data.processing }}</summary>
+            <ol>
+              @for (s of ins.steps; track s.en) {
+                <li><app-cited [text]="s[l]"></app-cited></li>
+              }
+            </ol>
+            @if (countLine(ins); as line) {
+              <p>{{ line }}</p>
+            }
+          </details>
+        </article>
+      }
       </div>
-      <p class="block__note">{{ g.sources.licence }}</p>
 
-      <h3 class="block__sub">{{ g.sources.creditsTitle }}</h3>
-      <ul class="credits">
-        <li>{{ g.sources.creditPds }}</li>
-        <li>{{ g.sources.creditMarci }}</li>
-        <li>{{ g.sources.creditExi }}</li>
-      </ul>
-      <p class="note note--pending" role="note">
-        <lucide-icon [img]="icons.Info" [size]="14" aria-hidden="true"></lucide-icon>
-        <span>{{ g.sources.pending }} {{ g.sources.cite }}</span>
-      </p>
+      <h3>{{ g.data.productsTitle }}</h3>
+      <div class="notes notes--three">
+      @for (pr of products; track pr.name.en) {
+        <article class="entry">
+          <h4>{{ pr.name[l] }}</h4>
+          <dl class="defs">
+            <dt>{{ g.data.limitation }}</dt>
+            <dd>{{ pr.limitation[l] }}</dd>
+          </dl>
+          <details class="steps">
+            <summary>{{ g.data.processing }}</summary>
+            <ol>
+              @for (s of pr.steps; track s.en) {
+                <li><app-cited [text]="s[l]"></app-cited></li>
+              }
+            </ol>
+          </details>
+        </article>
+      }
+      </div>
 
-      <h3 class="block__sub">{{ g.sources.refs }}</h3>
-      <ul class="refs">
-        @for (r of refs; track r.url) {
-          <li><a [href]="r.url" target="_blank" rel="noopener">{{ r.text }}</a></li>
+      <h3>{{ g.data.pipelineTitle }}</h3>
+      <ul class="list list--cols">
+        @for (p of pipeline; track p.en) {
+          <li><app-cited [text]="p[l]"></app-cited></li>
         }
       </ul>
+
+      <h3>{{ g.data.layersTitle }}</h3>
+      <table class="table table--stack">
+        <thead>
+          <tr>
+            <th scope="col">{{ g.data.layer }}</th>
+            <th scope="col">{{ g.data.shownAs }}</th>
+            <th scope="col">{{ g.data.from }}</th>
+            <th scope="col">{{ g.data.reading }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (ly of layers; track ly.id) {
+            <tr>
+              <th scope="row">{{ ly.name[l] }}</th>
+              <td [attr.data-label]="g.data.shownAs"><app-cited [text]="ly.shown[l]"></app-cited></td>
+              <td [attr.data-label]="g.data.from">{{ ly.sources[l] }}</td>
+              <td [attr.data-label]="g.data.reading"><app-cited [text]="ly.reading[l]"></app-cited></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <h3>{{ g.data.qualityTitle }}</h3>
+      <dl class="defs">
+        @for (q of quality; track q.name.en) {
+          <dt>{{ q.name[l] }}</dt>
+          <dd>{{ q.text[l] }}</dd>
+        }
+      </dl>
+
+      <h3>{{ g.data.gapsTitle }}</h3>
+      <p class="prose">{{ g.data.gapsLead }}</p>
+      <table class="table table--stack">
+        <thead>
+          <tr>
+            <th scope="col">{{ g.data.mode }}</th>
+            <th scope="col">{{ g.data.fills }}</th>
+            <th scope="col">{{ g.data.effect }}</th>
+            <th scope="col">{{ g.data.layers }}</th>
+            <th scope="col">{{ g.data.marked }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (m of gapModes; track m.id) {
+            <tr>
+              <th scope="row">{{ m.name[l] }}</th>
+              <td [attr.data-label]="g.data.fills"><app-cited [text]="m.fills[l]"></app-cited></td>
+              <td [attr.data-label]="g.data.effect">{{ m.note[l] }}</td>
+              <td [attr.data-label]="g.data.layers">{{ m.layers[l] }}</td>
+              <td [attr.data-label]="g.data.marked">{{ m.marked[l] }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
     </section>
 
-    <footer class="outro">
-      <h2 class="outro__title">{{ g.outro.title }}</h2>
-      <p class="outro__text">{{ g.outro.text }}</p>
-      <button type="button" class="cta" (click)="explore()">
-        <span>{{ g.explore }}</span>
-        <lucide-icon [img]="icons.ArrowRight" [size]="16" aria-hidden="true"></lucide-icon>
-      </button>
-    </footer>
+    <!-- Limitations and references -->
+    <section id="references" class="section" aria-labelledby="h-references">
+      <h2 id="h-references">{{ g.refs.title }}</h2>
+      <h3>{{ g.refs.limitationsTitle }}</h3>
+      <ul class="list list--cols">
+        @for (x of limitations; track x.en) {
+          <li>{{ x[l] }}</li>
+        }
+      </ul>
+
+      <h3>{{ g.refs.creditsTitle }}</h3>
+      <ul class="list list--cols">
+        @for (x of credits; track x.en) {
+          <li><app-cited [text]="x[l]"></app-cited></li>
+        }
+      </ul>
+      <p class="prose">{{ g.refs.licence }} {{ g.refs.pending }}</p>
+
+      <h3>{{ g.refs.citeTitle }}</h3>
+      <p class="prose">{{ g.refs.cite }}</p>
+
+      <h3>{{ g.refs.listTitle }}</h3>
+      <p class="footnote">{{ g.refs.listNote }}</p>
+      <ol class="biblio">
+        @for (r of refs; track r.id) {
+          <li [id]="'ref-' + r.id" tabindex="-1">
+            {{ r.authors }}@if (r.year) { ({{ r.year }}).} @else if (!r.authors.endsWith('.')) {.} {{ r.title }}{{ r.title.endsWith('?') ? '' : '.' }} <i>{{ r.source }}</i>.
+            <a [href]="r.url" target="_blank" rel="noopener">{{ r.url.includes('doi.org/') ? g.refs.doi : g.refs.link }}</a>
+            @if (followed()?.id === r.id) {
+              <button type="button" class="textlink" (click)="backToText()">{{ g.refs.back }}</button>
+            }
+          </li>
+        }
+      </ol>
+
+      <footer class="colophon">
+        <p>{{ g.refs.corrections }} <a href="mailto:hello@kmd-labs.org">hello@kmd-labs.org</a>. <a href="https://github.com/kmd-labs/clouds-on-mars" target="_blank" rel="noopener">{{ g.refs.source }}</a>.</p>
+        <p>{{ g.refs.affiliation }}</p>
+        <button type="button" class="textlink textlink--action" (click)="explore()">{{ g.toMap }}</button>
+      </footer>
+    </section>
   </div>
-  } @placeholder {
-    <div class="sheet sheet--placeholder" aria-hidden="true"></div>
-  }
 </div>

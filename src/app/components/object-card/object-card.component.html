@@ -33,7 +33,7 @@
       }
     </dl>
 
-    <p class="oc__about">{{ it.info.about[lang()] }}</p>
+    <p class="oc__about"><app-cited [text]="it.info.about[lang()]" mode="author" /></p>
 
     @if (it.rover?.photos?.length) {
       <div class="oc__photos-head">

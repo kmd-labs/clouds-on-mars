@@ -1,9 +1,15 @@
-# Mars Clouds
+# Clouds on Mars
 
-An interactive 3D globe of Martian clouds, dust and polar ice. It merges several spacecraft, shows each day
-on a dual Mars / Earth timeline, fills orbit gaps in a choice of honest ways, and marks the active rovers.
-Built for the [Cloudspotting on Mars](https://www.zooniverse.org/projects/matteocrismani/cloudspotting-on-mars-shapes)
-team with the KMD design system (Angular 21 + Three.js, static on GitHub Pages).
+An interactive 3D globe of Martian water-ice clouds, dust and polar ice from MRO (MARCI, MCS), Hope (EXI) and
+MAVEN (IUVS). It shows each day on a dual Mars / Earth timeline, can fill orbit gaps with four documented
+methods (filled cells are marked), and shows the active rovers.
+
+An independent project by KMD Labs, inspired by
+[Cloudspotting on Mars](https://www.zooniverse.org/projects/matteocrismani/cloudspotting-on-mars-shapes).
+Not an official product of NASA, the Emirates Mars Mission or the Cloudspotting on Mars team.
+
+Live: https://kmd-labs.github.io/clouds-on-mars/ · Built with the KMD design system (Angular 21 + Three.js,
+static on GitHub Pages).
 
 ## Run
 
@@ -18,13 +24,13 @@ npm run build:gh-pages                    # production build with --base-href /c
 
 | Control | Options |
 |---|---|
-| **View** (top right) | Globe · flat regional maps of Arsia Mons, Alba Patera, Olympus Mons, Thaumasia Highlands (card with highlight, details, best season + jump, graticule in °E, landmarks, km scale, pan/zoom, double-click to reframe) |
+| **View** (top right) | Globe · Cloud heights · flat regional maps of Arsia Mons, Alba Mons, Olympus Mons, Thaumasia Highlands, Tharsis and the two polar regions (card with what the area is known for, cited details, season + jump, graticule in °E, landmarks, km scale, pan/zoom, double-click to reframe) |
 | **Dataset** (top right) | Mix UV (Hope EXI + MAVEN IUVS) · Merged Hope EXI + MRO MCS · Hope EXI (from 6 Nov 2025) · MRO MCS (1 Nov – 19 Dec 2025) · MAVEN IUVS (last two months of the mission, 1 Oct – 5 Dec 2025, no data 5–6 Nov) · MAVEN UV colour (false-colour pictures of the same IUVS scans, no numeric scale) · MRO MARCI MY36 archive |
-| **View** extras | Cloud heights (MCS): latitude × height sections of ice, dust and temperature from MCS profiles (`fetch:mcs-profiles`) · Wind layer toggle: animated model wind streaks (`fetch:wind`) |
+| **View** extras | Cloud heights (MCS): latitude × height sections of ice, dust and temperature from MCS profiles (`fetch:mcs-profiles`) · Wind layer toggle: model wind streaks, **not enabled yet** (`WIND_LAYER_READY = false` until the model data are fetched) |
 | **Show** | H₂O ice clouds · CO₂ ice (cloud-forming conditions) · Dust (CO₂ and dust need MCS) |
 | **Gaps** | Raw (default) · **A** last N days (3/5/7, older = fainter) · **C** interpolation (push-pull) · **D** typical season (MY34–36 average, stippled) · **E** statistical model (seasonal average scaled per latitude by today's observations, stippled). D and E are for water ice only. |
 | **Mode > Analysis** | Day by day, or **Seasonal baseline**: the dataset's own average per 5° Ls bin, over a **10-day** window (the bin, about 10 sols) or a **30-day** window (default; every observation within ±15 days of the bin's centre date, smoothed lightly in space with a Gaussian of about 1 cell = 0.5°, holes of up to 2 cells filled, nothing grown into unobserved areas). Built by `scripts/lib/grid.mjs` (`baseline-NN` and `baseline30-NN` files per dataset, listed in `meta.json`); hash `m=base`, `bw=10` (30 is the default and is omitted) |
-| **Colours** | Natural · Ice (one hue) · Viridis · Cividis (colour-vision safe) · Bands (5 classes + contours); near-zero values stay see-through |
+| **Colours** | Natural · Ice (one hue) · Viridis · Cividis (colour-vision safe) · Bands (9 classes + contours); near-zero values stay see-through |
 | **Planet** | Red · Grey · Contrast · Topography (MOLA elevation re-tinted: slate lowlands, sand highlands, pale summits) |
 | **Polar caps** | Always option **B**: a steady seasonal cap (MY34–36, interpolated by Ls, ±5-day smoothing, polar night = CO₂ frost) whose **edges** follow recent observations; the edge is outlined and tinted blue where it advanced, amber where it retreated over 10 days |
 | **Timeline** | Mars calendar above the line (northern seasons, Ls, Mars Year), Earth calendar below (months, days), daily coverage strip |
@@ -42,10 +48,10 @@ them into the shipped datasets (`src/assets/data/datasets/<id>/meta.json` + `chu
 | `npm run fetch:clouds -- --my 34,35,36 --planes 36 --climatology` | MRO MARCI ice clouds, MSSS/SSI ([Wolff et al. 2019](https://doi.org/10.1016/j.icarus.2019.05.041)) | Daily τ ice (320 nm) + cap mask. Also builds the 72-bin (5° Ls) climatology in `src/assets/data/climatology/` used by gap modes D/E and the estimated caps. Archive ends Dec 2022. |
 | `npm run fetch:exi -- --from 2025-11-01 --to 2025-12-31` | Hope EXI L2a, F320 (EMM SDC, account in `.env`) | Each full-disk image is projected with its per-pixel LAT/LONG; cloud index = brightness ÷ the image's median brightness for the same incidence × emission geometry (|lat| < 50°). A relative index, not optical depth. |
 | `npm run fetch:mcs -- --from 2025-11-01 --to 2025-12-31` | MRO MCS DDR v6 (PDS Atmospheres) | Daytime H₂O ice and dust columns splatted with a 1.6° Gaussian. CO₂: MCS publishes no CO₂-ice retrievals for this period, so the field is the coldest margin to the CO₂ frost point over each temperature profile (James et al. 1992), as an index. ~20 MB per 4-hour file; the server gives ~2 MB/s. |
-| `npm run fetch:iuvs -- --from 2025-10-01 --to 2025-12-05 --orbits 2` | MAVEN IUVS L1B apoapse MUV (PDS Atmospheres) | Scan swaths projected from per-pixel corner lat/lon; index = 280–315 nm radiance ÷ fitted Minnaert surface model (with quadratic terms); swath-edge integrations, the limb/terminator rim and slivers are dropped, so scan seams no longer show as bright lines. ~0.16 GB per day at 2 orbits/day. Last data 5 Dec 2025. A per-orbit flat field across the 50 slit pixels (median ratio to the surface model, about 10% peak-to-peak) is divided out to remove stripes along the scans; it can also remove a little of any smooth haze gradient across a scan. |
-| `npm run fetch:iuvs-color` | MAVEN IUVS L1B apoapse MUV (the swaths cached by `fetch:iuvs`) | MAVEN UV colour: daily false-colour pictures from three mid-UV bands, stretched per orbit; colour weights, tan tint and white limb are aesthetic, chroma fades to neutral for SZA 55–75°, gaps up to ~3.5° between scans are interpolated. Display imagery, not a measurement. |
+| `npm run fetch:iuvs -- --from 2025-10-01 --to 2025-12-05 --orbits 2` | MAVEN IUVS L1B apoapse MUV (PDS Atmospheres) | Scan swaths projected from per-pixel corner lat/lon; index = 280–315 nm radiance ÷ fitted Minnaert surface model (with quadratic terms); swath-edge integrations, the limb/terminator rim and slivers are dropped, so scan seams no longer show as bright lines. ~0.16 GB per day at 2 orbits/day. Last data 5 Dec 2025. A per-orbit flat field across the 50 slit pixels (median ratio to the surface model, about 10% peak-to-peak) is divided out to remove stripes along the scans; it can also remove a little of any smooth haze gradient across a scan. Neighbouring swaths are then gain-matched from their overlaps (±10% cap), narrow per-swath slit stripes seen in both halves of a swath are corrected (±8% cap), and swath edges are down-weighted in the overlaps; this can also remove real differences between swaths and thin features along a scan. |
+| `npm run fetch:iuvs-color` | MAVEN IUVS L1B apoapse MUV (the swaths cached by `fetch:iuvs`) | MAVEN UV colour: daily false-colour pictures from three mid-UV bands, stretched per orbit; colour weights, tan tint and white limb are aesthetic, chroma fades to neutral for SZA 55–75°, gaps up to ~3.5° between scans are interpolated; per orbit and channel the per-slit-pixel median is removed, swaths are gain-matched from their overlaps (±10% cap) and interior pixels are preferred where swaths overlap (this can also remove real gradients along the slit and differences between swaths). Display imagery, not a measurement. |
 | `npm run fetch:mcs-profiles` | MRO MCS DDR v6 (PDS Atmospheres) | Cloud heights (MCS): daily zonal means of ice and dust opacity and temperature in 3° latitude × 2 km height bins (day and night), heights above the local surface; 1 Nov – 19 Dec 2025. |
-| `npm run fetch:wind` | NASA Ames Mars Climate Modeling Center FV3 model, Beta Output Release 1 ([DOI](https://doi.org/10.25966/rjgg-r639)); `atmos_average.nc` only | Model wind, not a measurement: 5-day mean zonal/meridional wind binned by Ls on a 3° grid, for the lowest model layer and about 25 km above the local ground, in a year without large dust storms. Physics heritage: [Haberle et al. 2019](https://doi.org/10.1016/j.icarus.2019.03.026). |
+| `npm run fetch:wind` (layer not enabled yet) | NASA Ames Mars Climate Modeling Center FV3 model, Beta Output Release 1 ([DOI](https://doi.org/10.25966/rjgg-r639)); `atmos_average.nc` only | Model wind, not a measurement: 5-day mean zonal/meridional wind binned by Ls on a 3° grid, for the lowest model layer and about 25 km above the local ground, in a year without large dust storms. Physics heritage: [Haberle et al. 2019](https://doi.org/10.1016/j.icarus.2019.03.026). |
 | `npm run build:datasets` | — | Builds all datasets; the merged one uses EXI where it observed and MCS elsewhere, mapped onto the EXI scale by quantile matching over the period. |
 | `npm run fetch:rovers` | NASA MMGIS | Daily in CI (`update-rovers.yml`). |
 | `npm run fetch:basemap` | USGS HRSC/MOLA hillshade | Once. |

@@ -40,6 +40,17 @@ import { baselineLineText, sourceNames } from '../../core/utils/layer-text';
 import { DualTimelineComponent, DualTimelineLabels } from '../dual-timeline/dual-timeline.component';
 import { SourcesBrowserComponent } from '../sources-browser/sources-browser.component';
 import { ModePanelComponent } from '../mode-menu/mode-panel.component';
+import { GlossaryComponent } from '../glossary/glossary.component';
+import { CitedComponent } from '../cited/cited.component';
+import { citeToken } from '../../core/utils/cite';
+
+/** Data set and key publication behind each instrument, linked next to the legend's "Source" line. */
+const DATA_REFS: Record<string, string[]> = {
+  marci: ['wolff2019', 'marci-maps'],
+  mcs: ['mcs-ddr', 'kleinbohl2009'],
+  exi: ['emm-sdc', 'jones2021'],
+  iuvs: ['iuvs-l1b', 'mcclintock2015']
+};
 
 /** Advanced settings tabs (analysis, gap filling and the layer choice live in the Mode menu). */
 type DockTab = 'datasets' | 'layers' | 'visual';
@@ -47,7 +58,7 @@ type DockTab = 'datasets' | 'layers' | 'visual';
 @Component({
   selector: 'app-dock',
   standalone: true,
-  imports: [LucideAngularModule, ButtonComponent, DropdownComponent, SwitcherComponent, ToggleComponent, TooltipDirective, DualTimelineComponent, ModePanelComponent],
+  imports: [LucideAngularModule, ButtonComponent, DropdownComponent, SwitcherComponent, ToggleComponent, TooltipDirective, DualTimelineComponent, ModePanelComponent, CitedComponent],
   templateUrl: './dock.component.html',
   styleUrl: './dock.component.scss'
 })
@@ -312,6 +323,12 @@ export class DockComponent {
     return sourceNames(this.i18n.t(), this.data.meta()?.sources, this.state.species());
   }
 
+  /** Citation token for the current layer's data (same instruments as sourceNames; merged sets list both). */
+  private dataRefs(): string {
+    const ids = this.state.species() === 'h2o' ? (this.data.meta()?.sources ?? []) : ['mcs'];
+    return citeToken(ids.flatMap(id => DATA_REFS[id] ?? []));
+  }
+
   /** "Water-ice · MARCI MY36 · MRO/MARCI" */
   readonly activeLayerText = computed(() => {
     const t = this.i18n.t();
@@ -365,6 +382,7 @@ export class DockComponent {
       max: maxText,
       range: maxText ? `0–${maxText}` : '',
       source: this.sourceNames(),
+      refs: this.dataRefs(),
       raw: this.state.baselineOn() || this.state.gapMode() === 'raw',
       derived: sp === 'co2'
     };
@@ -376,7 +394,7 @@ export class DockComponent {
     const t = this.i18n.t();
     if (!ch) return null;
     const nm = (k: 'r' | 'g' | 'b') => `${ch[k][0]}–${ch[k][1]}`;
-    return { title: t.panel.imgTitle, body: t.panel.imgBody.replace('{r}', nm('r')).replace('{g}', nm('g')).replace('{b}', nm('b')), note: t.panel.imgNote };
+    return { refs: this.dataRefs(), title: t.panel.imgTitle, body: t.panel.imgBody.replace('{r}', nm('r')).replace('{g}', nm('g')).replace('{b}', nm('b')), note: t.panel.imgNote };
   });
 
   /** One-line baseline description: "Seasonal baseline · Ls 150–155° · average of 9 days of MAVEN/IUVS". */
@@ -399,7 +417,7 @@ export class DockComponent {
     this.popup.open({
       id: 'glossary',
       title: computed(() => this.i18n.t().glossary),
-      description: computed(() => `${this.i18n.t().glossaryBody}\n\n${this.i18n.t().shortcuts}: ${this.i18n.t().shortcutsBody}`),
+      component: GlossaryComponent,
       size: 'md',
       actions: [{ label: computed(() => this.i18n.t().close), variant: 'default' }]
     });
@@ -423,7 +441,9 @@ export class DockComponent {
           show: t.sourceShow,
           showing: t.sourceShowing,
           website: t.sourceWebsite,
-          notInApp: t.sourceNotInApp
+          notInApp: t.sourceNotInApp,
+          refs: t.sourceRefs,
+          datasetNames: t.datasetShort
         },
         datasets: this.data.index()?.datasets ?? [],
         activeDataset: this.state.datasetId(),

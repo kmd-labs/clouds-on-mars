@@ -38,7 +38,8 @@ export class ModeMenuComponent {
     if (this.state.isImagery()) return `${m.short.day} · ${m.imagery}`;
     const base = this.state.baselineOn();
     const gap = this.state.gapMode();
-    return [base ? m.short.base : m.short.day, ...(!base && gap !== 'raw' ? [gap] : []), m.layerShort[this.state.species()]].join(' · ');
+    const window = this.state.baselineWindow() === 10 ? m.baselineWindows.w10 : m.baselineWindows.w30;
+    return [base ? `${m.short.base} (${window})` : m.short.day, ...(!base && gap !== 'raw' ? [gap] : []), m.layerShort[this.state.species()]].join(' · ');
   });
 
   /** Full wording for the pill's tooltip. */

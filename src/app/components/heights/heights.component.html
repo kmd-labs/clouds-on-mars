@@ -40,8 +40,8 @@
 @if (aboutOpen()) {
   <aside class="heights__about glass-panel" role="note">
     <b>{{ h.aboutTitle }}</b>
-    <p>{{ h.about }}</p>
-    <p>{{ h.earthCaption }}</p>
+    <p><app-cited [text]="h.about" mode="author" /></p>
+    <p><app-cited [text]="h.earthCaption" mode="author" /></p>
   </aside>
 }
 </div>
@@ -71,9 +71,9 @@
 <footer #foot class="heights__foot">
   <span class="heights__key"><i class="heights__hatch" aria-hidden="true"></i>{{ h.frost }}</span>
   @if (sourceLine()) {
-    <span class="heights__src">{{ sourceLine() }}</span>
+    <span class="heights__src"><app-cited [text]="sourceLine()" mode="author" /></span>
   }
   @if (!bp.mobile()) {
-    <span class="heights__caption">{{ h.earthCaption }}</span>
+    <span class="heights__caption"><app-cited [text]="h.earthCaption" mode="author" /></span>
   }
 </footer>

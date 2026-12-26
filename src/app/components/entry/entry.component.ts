@@ -1,25 +1,23 @@
-import { Component, DestroyRef, ElementRef, HostListener, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
-import { LucideAngularModule, ArrowRight, ChevronDown, X, ExternalLink, Droplets, Snowflake, Wind, Info, Mountain, Clock } from 'lucide-angular';
+import { Component, ElementRef, HostListener, afterNextRender, effect, untracked, computed, inject, signal, viewChild } from '@angular/core';
+import { LucideAngularModule, ArrowRight, X, ExternalLink } from 'lucide-angular';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { Lang } from '../../core/i18n/i18n.types';
 import { marsClock } from '../../core/utils/mars-clock';
 import { northernSeason } from '../../core/utils/mars-season';
 import { DEFAULT_START, MarsStateService } from '../../core/services/mars-state.service';
 import { CloudsDataService } from '../../core/services/clouds-data.service';
-import { DatasetStats as DatasetStatsBase } from '../../core/models/clouds.model';
-import { EARTH_MARS } from '../../core/constants/earth-mars';
-import { DATASET_INFO, GAP_MODES, HERO, INSTRUMENTS, LAYERS, METHOD_STEPS, MISSIONS, QUALITY, REFERENCES } from '../../core/constants/science';
+import { ANALOGUES, CIRCULATION, GLANCE, HEIGHTS } from '../../core/constants/earth-mars';
+import { CREDITS, DATASET_ROWS, GAP_MODES, INSTRUMENT_NOTES, InstrumentNote, LAYERS, LIMITATIONS, PIPELINE, PRODUCT_NOTES, QUALITY, SHAPES, TOPICS } from '../../core/constants/science';
+import { REFERENCES } from '../../core/constants/references';
+import { WIND_LAYER_READY } from '../../core/services/wind.service';
+import { COLOUR_SCALE, CYCLE, DAY_PANELS } from '../../core/constants/figures-data';
+import { CitedComponent, followedCite } from '../cited/cited.component';
 
-/** Static project facts (not computed from data). */
-const GRID = { width: 720, height: 360, step: 0.5, cells: 720 * 360 };
 /** The landing slides up to reveal the map (ms; the SCSS uses the same). */
 const EXPLORE_MS = 700;
 /** Width (px) of the hero text column, so the live globe sits beside it. */
 const HERO_W = 600;
 
-/** Geometry of the cloud-height diagram (viewBox units): linear 0-100 km axis, 3.6 units per km. */
-const H_TOP = 40;
-const H_PER_KM = 3.6;
 /** Geometry of the circulation schematic: a meridian half-disc (planet) with an exaggerated atmosphere shell. */
 const C = { x: 40, y: 100, ground: 56, low: 64, high: 82, shell: 90 };
 
@@ -41,6 +39,14 @@ const GEO = {
   planet: `M${C.x} ${C.y - C.ground} A${C.ground} ${C.ground} 0 0 1 ${C.x} ${C.y + C.ground}Z`,
   shell: `M${C.x} ${C.y - C.shell} A${C.shell} ${C.shell} 0 0 1 ${C.x} ${C.y + C.shell}`
 };
+
+/** The day the hero globe shows: MARCI MY36 near Ls 80°, the latest 30-day window of the aphelion season whose maps cover every longitude (the belt is weaker before, the source maps have gaps after). */
+const HERO_DAY = { dataset: DEFAULT_START.dataset, date: '2021-08-08' };
+
+/** Aphelion, in solar longitude. */
+const LS_APHELION = 71;
+
+const fill = (text: string, values: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (m, k) => String(values[k] ?? m));
 
 /** Ls of perihelion (closest to the Sun); aphelion is 180° later (Ls ≈ 71°). */
 const LS_PERIHELION = 251;
@@ -83,21 +89,25 @@ function buildOrbit(todayLs: number) {
   };
 }
 
-interface DatasetStatsRow extends DatasetStatsBase {
+interface DatasetRow {
   id: string;
+  quantity: { en: string; pl: string };
   from: string;
   to: string;
+  days: number;
+  /** Mean share of grid cells observed per day; null for the picture dataset. */
+  coverage: number | null;
 }
 
 /**
- * The landing page over the live globe: a hero (title, introduction, "Explore Mars"), then the science —
- * spacecraft and instruments, figures computed from the shipped data, the atmospheric layers, the method, the
- * gap-handling modes and the data sources. "Explore Mars" slides it up to reveal the interactive map.
+ * The landing page over the live globe: title and "Open the map", then the clouds, the comparison with Earth,
+ * the data and method, and the limitations with the bibliography. While it is open the globe shows the MARCI
+ * 30-day seasonal mean near aphelion; closing it puts the map back exactly as it was.
  */
 @Component({
   selector: 'app-entry',
   standalone: true,
-  imports: [LucideAngularModule],
+  imports: [LucideAngularModule, CitedComponent],
   templateUrl: './entry.component.html',
   styleUrl: './entry.component.scss'
 })
@@ -105,63 +115,63 @@ export class EntryComponent {
   readonly i18n = inject(I18nService);
   readonly state = inject(MarsStateService);
   private readonly data = inject(CloudsDataService);
-  readonly icons = { ArrowRight, ChevronDown, X, ExternalLink, Droplets, Snowflake, Wind, Info };
+  readonly icons = { ArrowRight, X, ExternalLink };
 
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
 
-  readonly hero = HERO;
-  readonly missions = MISSIONS;
-  readonly instruments = INSTRUMENTS;
+  readonly topics = TOPICS;
+  readonly shapes = SHAPES;
+  readonly glance = GLANCE;
+  readonly heights = HEIGHTS;
+  readonly heightTicks = [0, 20, 40, 60, 80, 100];
+  readonly analogues = ANALOGUES;
+  readonly circulation = CIRCULATION;
+  readonly instruments = INSTRUMENT_NOTES;
+  readonly products = PRODUCT_NOTES;
+  readonly pipeline = PIPELINE.filter(p => WIND_LAYER_READY || !p.wind);
   readonly layers = LAYERS;
-  readonly steps = METHOD_STEPS;
   readonly quality = QUALITY;
-  readonly qualityKeys = ['measured', 'derived', 'estimated'] as const;
   readonly gapModes = GAP_MODES;
-  readonly datasetInfo = DATASET_INFO;
+  readonly limitations = LIMITATIONS;
+  readonly credits = CREDITS;
   readonly refs = REFERENCES;
-  readonly em = EARTH_MARS;
   readonly geo = GEO;
-  readonly max = Math.max;
-  readonly grid = GRID;
-  readonly badgeKeys = ['measured', 'derived', 'estimated'] as const;
-  readonly layerIcons = { h2o: Droplets, co2: Snowflake, dust: Wind };
+
+  // ---- figures made from the shipped data (scripts/build-figures.mjs); axes and labels are drawn here
+  readonly scale = COLOUR_SCALE;
+  readonly cycle = CYCLE;
+  readonly day = DAY_PANELS;
+  readonly aphelionPct = (LS_APHELION / 360) * 100;
+  readonly latTicks = [60, 30, 0, -30, -60];
+  readonly dayPanels = [
+    { id: 'day-exi', name: 'exi' },
+    { id: 'day-iuvs', name: 'iuvs' },
+    { id: 'day-iuvs-colour', name: 'colour' },
+    { id: 'day-mcs', name: 'mcs' }
+  ] as const;
+
+  latLabel(lat: number): string {
+    return `${Math.abs(lat)}°${lat > 0 ? 'N' : lat < 0 ? 'S' : ''}`;
+  }
+
+  monthYear(iso: string): string {
+    return new Intl.DateTimeFormat(this.i18n.t().htmlLang, { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso));
+  }
 
   /** Mars's date today (read once when the landing opens). */
   private readonly clock = marsClock(Date.now());
-  /** "Mars right now" readout: Ls, Martian Year, northern season and sol of the year. */
+  /** "Mars today": Ls, Martian Year, northern season and sol of the year. */
   readonly now = computed(() => {
     const t = this.i18n.t();
     const c = this.clock;
     return {
       ls: `${Math.floor(c.ls)}°`,
-      rest: `${t.marsYearShort} ${c.my} · ${t.seasonsNorthern[northernSeason(c.ls)]} · ${t.solShort} ${c.solOfYear}`,
-      aria: `${t.marsYearShort} ${c.my}, Ls ${Math.floor(c.ls)}°, ${t.seasonsNorthern[northernSeason(c.ls)]}, ${t.solShort} ${c.solOfYear}`
+      line: fill(t.landing.today.line, { my: c.my, season: t.seasonsNorthern[northernSeason(c.ls)], sol: c.solOfYear })
     };
   });
   /** Orbit diagram geometry (the same for every language). */
   readonly orbit = buildOrbit(this.clock.ls);
   readonly orbitSeasons = ['spring', 'summer', 'autumn', 'winter'] as const;
-  readonly storyIcons = { mountain: Mountain, wind: Wind, snowflake: Snowflake, clock: Clock };
-  readonly cards = HERO.cards;
-
-  /** Key-numbers ribbon: 0 to 1 count-up progress (1 at once under reduced motion). */
-  readonly countUp = signal(0);
-  private destroyed = false;
-
-  /** The ribbon figures, scaled by the count-up progress; "—" until the data is in. */
-  readonly ribbon = computed(() => {
-    const t = this.i18n.t();
-    const p = this.countUp();
-    const tot = this.totals();
-    const ready = this.statsStatus() === 'ready';
-    const fmt = (v: number) => (ready ? this.compact(v * p) : '—');
-    return [
-      { value: fmt(this.missions.length), label: t.landing.ribbon.spacecraft },
-      { value: fmt(this.instruments.length), label: t.landing.numbers.instruments },
-      { value: fmt(tot.observationDays), label: t.landing.numbers.observationDays },
-      { value: fmt(tot.validCells), label: t.landing.numbers.validCells }
-    ];
-  });
 
   readonly lang = computed(() => (this.i18n.lang() === 'pl' ? 'pl' : 'en'));
   readonly leaving = signal(false);
@@ -170,100 +180,152 @@ export class EntryComponent {
   readonly activeSection = signal<string | null>(null);
 
   readonly sections = computed(() => {
-    const t = this.i18n.t().landing;
+    const n = this.i18n.t().landing.nav;
     return [
-      { id: 'spacecraft', label: t.nav.spacecraft },
-      { id: 'numbers', label: t.nav.numbers },
-      { id: 'layers', label: t.nav.layers },
-      { id: 'earth', label: EARTH_MARS.nav[this.lang()] },
-      { id: 'method', label: t.nav.method },
-      { id: 'gaps', label: t.nav.gaps },
-      { id: 'sources', label: t.nav.sources }
+      { id: 'top', label: n.overview },
+      { id: 'clouds', label: n.clouds },
+      { id: 'earth', label: n.earth },
+      { id: 'data', label: n.data },
+      { id: 'references', label: n.refs }
     ];
   });
 
-  // ---- statistics: precomputed from the shipped data by scripts/build-datasets.mjs into datasets/index.json
+  // ---- periods and counts: read from the shipped data (datasets/index.json)
   readonly statsStatus = signal<'loading' | 'ready' | 'error'>('loading');
 
-  readonly datasetStats = computed<DatasetStatsRow[]>(() =>
-    (this.data.index()?.datasets ?? [])
-      .filter(d => d.stats)
-      .map(d => ({ id: d.id, from: d.from.slice(0, 10), to: d.to.slice(0, 10), ...d.stats! }))
-  );
+  readonly datasetRows = computed<DatasetRow[]>(() => {
+    const all = this.data.index()?.datasets ?? [];
+    return DATASET_ROWS.flatMap(row => {
+      const d = all.find(x => x.id === row.id);
+      if (!d) return [];
+      return [{ ...row, from: d.from.slice(0, 10), to: d.to.slice(0, 10), days: d.stats?.days ?? d.frames, coverage: d.stats?.meanCoverage ?? null }];
+    });
+  });
 
-  /** Totals over the single-instrument datasets (merged ones would count the same observations twice). */
-  readonly totals = computed(() => {
-    const single = this.datasetStats().filter(s => !s.id.startsWith('mix'));
-    const by = (id: string) => this.datasetStats().find(s => s.id === id);
-    const dates = this.datasetStats().flatMap(s => [s.from, s.to]).sort();
+  /** The two periods of the data: the MARCI archive ("2021–22") and the recent datasets ("October – December 2025"). */
+  private readonly periods = computed(() => {
+    const all = this.data.index()?.datasets ?? [];
+    const archive = all.filter(d => d.group === 'archive').flatMap(d => [d.from, d.to]).sort();
+    const recent = all.filter(d => d.group === 'recent').flatMap(d => [d.from, d.to]).sort();
+    if (!archive.length || !recent.length) return null;
+    const y = (iso: string) => new Date(iso).getUTCFullYear();
+    const month = new Intl.DateTimeFormat(this.i18n.t().htmlLang, { month: 'long', year: 'numeric', timeZone: 'UTC' });
     return {
-      datasets: this.datasetStats().length,
-      singleDatasets: single.length,
-      observationDays: single.reduce((a, s) => a + s.days, 0),
-      validCells: single.reduce((a, s) => a + s.validCells, 0),
-      missingCells: single.reduce((a, s) => a + s.missingCells, 0),
-      coverage: single.reduce((a, s) => a + s.validCells, 0) / Math.max(1, single.reduce((a, s) => a + s.validCells + s.missingCells, 0)),
-      exiImages: by('exi-2025')?.images ?? 0,
-      mcsProfiles: by('mcs-2025')?.profiles ?? 0,
-      iuvsOrbits: by('iuvs-2025')?.images ?? 0,
-      marciMaps: by('marci-my36')?.days ?? 0,
-      validObservations: (by('exi-2025')?.images ?? 0) + (by('mcs-2025')?.profiles ?? 0) + (by('iuvs-2025')?.images ?? 0) + (by('marci-my36')?.days ?? 0),
-      first: dates[0] ?? '',
-      last: dates[dates.length - 1] ?? ''
+      archive: `${y(archive[0])}–${String(y(archive[archive.length - 1])).slice(2)}`,
+      recent: month.formatRange(new Date(recent[0]), new Date(recent[recent.length - 1])),
+      last: [archive[archive.length - 1], recent[recent.length - 1]].sort()[1].slice(0, 10)
     };
   });
 
-  statsFor(id: string): DatasetStatsRow | undefined {
-    return this.datasetStats().find(s => s.id === id);
-  }
+  readonly lead = computed(() => fill(this.i18n.t().landing.lead, this.periods() ?? { archive: '…', recent: '…' }));
+  readonly byline = computed(() => {
+    const p = this.periods();
+    return p ? fill(this.i18n.t().landing.byline, { date: this.date(p.last) }) : 'KMD Labs';
+  });
+
+  /** Caption of the globe behind the hero: what it shows right now, from the state. */
+  readonly globeCaption = computed(() => {
+    const g = this.i18n.t().landing;
+    if (this.state.datasetId() !== HERO_DAY.dataset) return '';
+    const info = this.state.baselineOn() ? this.state.baselineInfo() : null;
+    const day = info?.date ?? (this.state.baselineOn() ? undefined : this.state.frame()?.date);
+    if (!day) return '';
+    const c = marsClock(Date.parse(day));
+    return fill(info ? g.globeMean : g.globeDay, { date: this.date(day), my: c.my, ls: Math.round(c.ls) });
+  });
+
+  /** The map state the landing found, put back when it closes. */
+  private readonly saved = this.snapshot();
+  private readonly heroReady: Promise<void>;
 
   constructor() {
+    this.heroReady = this.showHeroGlobe();
+    // The hero's own day is set once the dataset is on the globe (on a first visit the app is still opening it)
+    const heroDay = effect(() => {
+      const meta = this.data.meta();
+      if (meta?.id !== HERO_DAY.dataset || this.state.shownIndex() < 0) return;
+      heroDay.destroy();
+      if (this.state.entry() === null || this.leaving()) return;
+      untracked(() => this.state.setFrame(this.data.indexForDate(meta, HERO_DAY.date)));
+    });
     // The hero text covers the left of the stage: the live globe sits beside it
-    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
     queueMicrotask(() => this.updateInset());
     void this.loadStats();
     afterNextRender(() => this.scroller()?.nativeElement.focus({ preventScroll: true }));
   }
 
+  private snapshot() {
+    const s = this.state;
+    return {
+      datasetId: s.datasetId(),
+      frameIndex: s.frameIndex(),
+      displayMode: s.displayMode(),
+      baselineWindow: s.baselineWindow(),
+      style: s.style(),
+      gapMode: s.gapMode(),
+      species: s.species(),
+      layers: s.layers(),
+      windOn: s.windOn(),
+      view: s.view(),
+      compareId: s.compareId(),
+      comparePin: s.comparePin()
+    };
+  }
+
+  /** A full, smooth picture for the hero: the MARCI 30-day seasonal mean near aphelion, natural colours. */
+  private async showHeroGlobe(): Promise<void> {
+    const s = this.state;
+    s.playing.set(false);
+    s.selected.set(null);
+    s.view.set('globe');
+    s.displayMode.set('base');
+    s.baselineWindow.set(30);
+    s.style.set('natural');
+    s.gapMode.set('raw');
+    s.species.set('h2o');
+    s.windOn.set(false);
+    s.layers.update(l => ({ ...l, clouds: true, caps: true, rovers: false, landers: false }));
+    s.comparePin.set(null);
+    // The default framing has Tharsis in view
+    s.resetView();
+    if (this.saved.compareId) void s.selectCompare(null);
+    // On a fresh visit no dataset is selected yet: the app opens this very day itself
+    if (this.saved.datasetId === null) return;
+    await s.selectDataset(HERO_DAY.dataset, HERO_DAY.date);
+  }
+
+  /** Put the map back as it was before the landing opened (dataset and day included). */
+  private async restore(): Promise<void> {
+    await this.heroReady;
+    const s = this.state;
+    const v = this.saved;
+    s.displayMode.set(v.displayMode);
+    s.baselineWindow.set(v.baselineWindow);
+    s.style.set(v.style);
+    s.gapMode.set(v.gapMode);
+    s.layers.set(v.layers);
+    s.windOn.set(v.windOn);
+    s.view.set(v.view);
+    if (v.datasetId === null) return;
+    await s.selectDataset(v.datasetId);
+    s.species.set(v.species);
+    s.frameIndex.set(v.frameIndex);
+    s.comparePin.set(v.comparePin);
+    if (v.compareId) void s.selectCompare(v.compareId);
+  }
+
   @HostListener('document:keydown.escape')
   onEscape(): void {
-    this.explore();
+    void this.explore();
   }
 
   private async loadStats(): Promise<void> {
     try {
-      let idx = this.data.index();
-      if (!idx) {
-        await this.data.init();
-        idx = this.data.index();
-      }
-      this.statsStatus.set('ready');
-      this.startCountUp();
+      if (!this.data.index()) await this.data.init();
+      this.statsStatus.set(this.data.index() ? 'ready' : 'error');
     } catch {
       this.statsStatus.set('error');
     }
-  }
-
-  /** Count-up of the ribbon numbers, once (ease-out, 1.1 s); no animation under reduced motion. */
-  private startCountUp(): void {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      this.countUp.set(1);
-      return;
-    }
-    const t0 = performance.now();
-    const step = (now: number) => {
-      if (this.destroyed) return;
-      const k = Math.min(1, (now - t0) / 1100);
-      this.countUp.set(1 - Math.pow(1 - k, 3));
-      if (k < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  }
-
-  /** Big figures: 1,234,567 → "1.2M" (whole numbers below 1000). */
-  compact(v: number): string {
-    const n = Math.floor(v);
-    return new Intl.NumberFormat(this.i18n.t().htmlLang, { notation: 'compact', maximumFractionDigits: n >= 1000 ? 1 : 0 }).format(n);
   }
 
   datasetName(id: string): string {
@@ -275,8 +337,14 @@ export class EntryComponent {
   }
 
   date(iso: string): string {
-    if (!iso) return '—';
     return new Intl.DateTimeFormat(this.i18n.t().htmlLang, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso));
+  }
+
+  /** "Images used in this period: 620." (from the dataset's statistics; empty until they are loaded). */
+  countLine(note: InstrumentNote): string {
+    const c = note.count;
+    const n = c && this.data.index()?.datasets.find(d => d.id === c.dataset)?.stats?.[c.key];
+    return c && n ? fill(c.text[this.lang()], { n: this.num(n) }) : '';
   }
 
   @HostListener('window:resize')
@@ -294,20 +362,20 @@ export class EntryComponent {
     this.updateInset();
   }
 
-  /** Two-digit number of a section in the navigation ("01"), for the section kickers. */
-  sectionNo(id: string): string {
-    const i = this.sections().findIndex(s => s.id === id);
-    return i < 0 ? '' : String(i + 1).padStart(2, '0');
+  private barHeight(el: HTMLElement): number {
+    return el.querySelector<HTMLElement>('.bar')?.offsetHeight ?? 56;
   }
 
   /** Scroll-spy: the last section whose top has passed just under the top bar; keeps its link in view in the bar. */
   private trackSection(el: HTMLElement): void {
-    const top = el.getBoundingClientRect().top + 96;
+    const top = el.getBoundingClientRect().top + this.barHeight(el) + 40;
     let current: string | null = null;
     for (const s of this.sections()) {
       const node = el.querySelector<HTMLElement>(`#${s.id}`);
       if (node && node.getBoundingClientRect().top <= top) current = s.id;
     }
+    // The last section may be too short to reach the top
+    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2) current = 'references';
     if (current === this.activeSection()) return;
     this.activeSection.set(current);
     // Narrow bars scroll their links sideways: bring the active one into view (without touching the page scroll)
@@ -320,55 +388,65 @@ export class EntryComponent {
     else if (right > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = right - nav.clientWidth + 16;
   }
 
-  /** Scrolls to a section. The sections below the hero are deferred, so wait (a few frames) until the target exists. */
-  scrollTo(id: string, tries = 0): void {
+  scrollTo(id: string): void {
     const el = this.scroller()?.nativeElement;
-    if (!el) return;
-    const target = el.querySelector<HTMLElement>(`#${id}`);
-    if (!target) {
-      if (tries < 90) requestAnimationFrame(() => this.scrollTo(id, tries + 1));
-      return;
-    }
+    const target = el?.querySelector<HTMLElement>(`#${id}`);
+    if (!el || !target) return;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const top = target.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop - 64;
+    const top = id === 'top' ? 0 : target.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop - this.barHeight(el);
     el.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
+  }
+
+  readonly followed = followedCite;
+
+  /** From an entry of the reference list back to the citation that led to it. */
+  backToText(): void {
+    const from = followedCite()?.from;
+    followedCite.set(null);
+    from?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    from?.focus({ preventScroll: true });
   }
 
   setLang(l: Lang): void {
     this.i18n.setLang(l);
   }
 
-  /** "Explore Mars": the landing slides up and the map below takes over, on the default start view. */
-  explore(): void {
-    if (this.leaving()) return;
+  /**
+   * "Open the map": the landing slides up and the map takes over. On the first visit it opens on the default
+   * start view and plays; reopened from the map, it returns to exactly what was there.
+   */
+  explore(): Promise<void> {
+    if (this.leaving()) return Promise.resolve();
     this.leaving.set(true);
-    setTimeout(() => {
-      this.state.stageInsetLeft.set(0);
-      this.state.entryDone.set(true);
-      this.state.entry.set(null);
-      this.leaving.set(false);
-      this.state.view.set('globe');
-      this.state.resetView();
-      this.state.style.set('bands');
-      const meta = this.data.meta();
-      if (meta?.id === DEFAULT_START.dataset && this.state.frameIndex() === 0) this.state.setFrame(this.data.indexForDate(meta, DEFAULT_START.date));
-      if (DEFAULT_START.autoplay && !this.state.playing()) this.state.togglePlay();
-    }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 150 : EXPLORE_MS);
+    const ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 150 : EXPLORE_MS;
+    return new Promise(done => {
+      setTimeout(async () => {
+        const first = this.saved.datasetId === null;
+        const restored = this.restore();
+        if (!first) await restored;
+        this.state.stageInsetLeft.set(0);
+        this.state.entryDone.set(true);
+        this.state.entry.set(null);
+        this.leaving.set(false);
+        if (first) {
+          await restored;
+          this.state.view.set('globe');
+          this.state.resetView();
+          this.state.style.set('bands');
+          const meta = this.data.meta();
+          if (meta?.id === DEFAULT_START.dataset) this.state.setFrame(this.data.indexForDate(meta, DEFAULT_START.date));
+          if (DEFAULT_START.autoplay && !this.state.playing()) this.state.togglePlay();
+        } else {
+          this.state.resetView();
+        }
+        done();
+      }, ms);
+    });
   }
 
-  /** Cloud-height diagram: vertical position (viewBox units) of a height in km. */
-  hy(km: number): number {
-    return +(H_TOP + (100 - km) * H_PER_KM).toFixed(1);
-  }
-
-  /** "See real cloud heights measured by MCS": closes the landing and opens the "Cloud heights (MCS)" view. */
-  openCloudHeights(): void {
-    this.explore();
-    // explore() resets the start view after its slide-out; switch dataset once that has finished
-    setTimeout(() => void this.state.openHeights(), (matchMedia('(prefers-reduced-motion: reduce)').matches ? 150 : EXPLORE_MS) + 60);
-  }
-
-  close(): void {
-    this.explore();
+  /** "See cloud heights measured by MCS": closes the landing and opens the "Cloud heights (MCS)" view. */
+  async openCloudHeights(): Promise<void> {
+    await this.explore();
+    await this.state.openHeights();
   }
 }

@@ -22,7 +22,7 @@
       <span class="rc__label">{{ t.regionHighlight }}</span>
       {{ r.highlight[lang()] }}
     </p>
-    <p class="rc__detail">{{ r.detail[lang()] }}</p>
+    <p class="rc__detail"><app-cited [text]="r.detail[lang()]" mode="author" /></p>
 
     <div class="rc__cov" aria-live="polite">
       <span class="rc__label">{{ t.regionDataset }}: {{ datasetName() }}</span>

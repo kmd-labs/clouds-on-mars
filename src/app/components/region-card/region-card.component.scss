@@ -5,8 +5,12 @@
   top: 76px;
   left: 16px;
   z-index: 22;
-  width: min(330px, calc(100vw - 32px));
+  width: min(390px, calc(100vw - 32px));
   pointer-events: none;
+
+  @include respond-to("tablet") {
+    width: min(330px, calc(100vw - 32px));
+  }
 
   @include respond-to("mobile") {
     top: 64px;
@@ -78,8 +82,9 @@
   line-height: 1.45;
   color: color("text-desc");
 
+  // Phones: the card is short, so coverage and season come first and the text is read by scrolling
   @include respond-to("mobile") {
-    display: none;
+    order: 1;
   }
 }
 

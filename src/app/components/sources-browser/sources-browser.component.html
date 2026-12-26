@@ -21,6 +21,10 @@
         <dd>{{ text(s, 'method') }}</dd>
         <dt>{{ l.access }}</dt>
         <dd>{{ text(s, 'access') }} · <a [href]="s.url" target="_blank" rel="noopener">{{ l.website }}</a></dd>
+        @if (s.refs.length) {
+          <dt>{{ l.refs }}</dt>
+          <dd><app-cited [text]="token(s.refs)" mode="author" /></dd>
+        }
       </dl>
       <div class="sb__actions">
         @for (id of s.datasets; track id) {
@@ -31,7 +35,7 @@
               [class.sb__show--on]="id === activeDataset()"
               [attr.aria-pressed]="id === activeDataset()"
               (click)="onSelect()(id)">
-              {{ id === activeDataset() ? l.showing : l.show }}: {{ d.title }}
+              {{ id === activeDataset() ? l.showing : l.show }}: {{ l.datasetNames[id] ?? d.title }}
             </button>
           }
         } @empty {

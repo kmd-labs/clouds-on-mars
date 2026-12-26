@@ -19,12 +19,16 @@
     "build:datasets": "node scripts/build-datasets.mjs",
     "fetch:iuvs": "node scripts/fetch-iuvs.mjs",
     "fetch:iuvs-color": "node scripts/fetch-iuvs-color.mjs",
-    "fetch:wind": "node scripts/fetch-wind.mjs"
+    "fetch:wind": "node scripts/fetch-wind.mjs",
+    "check:refs": "node scripts/check-refs.mjs",
+    "build:figures": "node scripts/build-figures.mjs"
   },
   "kmd": {
     "og": {
-      "title": "Mars Clouds",
-      "description": "Daily global water-ice cloud maps of Mars on an interactive globe"
+      "title": "Clouds on Mars",
+      "custom": true,
+      "description": "Daily maps of water-ice clouds, dust and CO2 frost conditions on an interactive Mars globe, from MRO MARCI and MCS, Hope EXI and MAVEN IUVS observations.",
+      "footer": "kmd-labs.github.io/clouds-on-mars"
     }
   },
   "private": true,

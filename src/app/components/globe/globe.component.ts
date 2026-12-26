@@ -41,6 +41,11 @@ interface Marker {
   el: HTMLElement;
   pos: THREE.Vector3;
   kind: MarkerKind;
+  /** Object id (rovers, landers) for label priority. */
+  id: string;
+  /** Label size in CSS px, measured once it is in the layout. */
+  w: number;
+  h: number;
 }
 
 type MarkerKind = 'rover' | 'lander' | 'region';
@@ -258,6 +263,13 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     effect(() => this.applyLook());
 
     effect(() => {
+      this.state.entry();
+      this.state.layers();
+      this.state.selected();
+      if (this.renderer) this.applyOverlays();
+    });
+
+    effect(() => {
       const view = this.state.view();
       const status = this.windSvc.status();
       this.windWant = { on: this.state.windOn() && view !== 'heights', level: this.state.windLevel(), ls: this.state.frame()?.ls ?? 90 };
@@ -329,6 +341,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       this.syncWind();
       // Settings and a regional view restored from the URL were set before the scene existed
       this.applyLook();
+      this.applyOverlays();
       if (this.state.view() !== 'globe') this.setView(this.state.view());
       this.animate(0);
     });
@@ -373,8 +386,6 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       }
       if (basemap === 'topo') this.loadTopo();
     }
-    this.trackGroup.visible = layers.rovers;
-    this.regionGroup.visible = layers.regions;
     for (const m of this.markers) m.el.hidden = !layers[m.kind === 'rover' ? 'rovers' : m.kind === 'lander' ? 'landers' : 'regions'];
     this.requestRender();
   }
@@ -543,6 +554,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   private initRegionPicking(canvas: HTMLCanvasElement): void {
     let down: { x: number; y: number } | null = null;
     const regionAt = (e: PointerEvent | MouseEvent) => {
+      if (this.state.entry() !== null) return null;
       if (this.region || !this.state.layers().regions) return null;
       const r = canvas.getBoundingClientRect();
       const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
@@ -1337,7 +1349,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
 
   /** A dashed rectangle per region box, following the lat/lon lines on the sphere. */
   private buildRegionOutlines(): void {
-    const mat = new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.12, gapSize: 0.08, transparent: true, opacity: 0.85 });
+    const mat = new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.1, gapSize: 0.1, transparent: true, opacity: 0.35 });
     this.disposables.push(mat);
     for (const r of REGIONS) {
       if (r.noGlobeBox) continue;
@@ -1392,29 +1404,75 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     el.append(dot, label);
     el.addEventListener('click', onClick ?? (() => this.flyTo(lat, lon, kind === 'rover' ? 0.35 : 3.2)));
     this.markersRef.nativeElement.appendChild(el);
-    this.markers.push({ el, kind, pos: this.latLonToVec(lat, lon, this.R * 1.002) });
+    this.markers.push({ el, kind, id: this.markerId(kind, name), w: 0, h: 0, pos: this.latLonToVec(lat, lon, this.R * 1.002) });
   }
 
+  /**
+   * Places the markers and keeps their labels apart. Labels are laid out by priority (selected object, rovers,
+   * regions, landers): one that would cover an earlier label or another marker's dot moves to the left of its dot,
+   * and is hidden if that is taken too (the dot stays, with its tooltip). Markers at or behind the limb are hidden.
+   */
   private updateMarkers(): void {
-    if (!this.markers.length) return;
+    if (!this.markers.length || this.markersRef.nativeElement.hidden) return;
     const canvas = this.canvasRef.nativeElement;
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
     this.camDir.copy(this.camera.position);
     const camDist = this.camDir.length();
+    const shown: { m: Marker; x: number; y: number; rank: number }[] = [];
+    const selected = this.state.selected();
     for (const m of this.markers) {
       if (m.el.hidden) continue;
-      // Visible only on the near hemisphere (horizon test from the camera position)
+      // Visible only on the near hemisphere, a little inside the horizon so nothing hangs over the limb
       this.tmpN.copy(m.pos).normalize();
       const facing = this.tmpN.dot(this.camDir) / camDist;
       const horizon = this.R / camDist;
-      const vis = facing > horizon + 0.02;
-      this.tmpV.copy(m.pos).project(this.camera);
-      const x = (this.tmpV.x * 0.5 + 0.5) * w;
-      const y = (-this.tmpV.y * 0.5 + 0.5) * h;
-      m.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      const vis = facing > horizon + 0.08;
       m.el.classList.toggle('marker--behind', !vis);
+      if (!vis) continue;
+      this.tmpV.copy(m.pos).project(this.camera);
+      const rank = m.id && m.id === selected ? 0 : m.kind === 'rover' ? 1 : m.kind === 'region' ? 2 : 3;
+      shown.push({ m, x: (this.tmpV.x * 0.5 + 0.5) * w, y: (-this.tmpV.y * 0.5 + 0.5) * h, rank });
+      if (!m.w) {
+        const label = m.el.lastElementChild as HTMLElement;
+        m.w = label.offsetWidth;
+        m.h = label.offsetHeight;
+      }
     }
+
+    type Box = [number, number, number, number]; // left, top, right, bottom
+    const hits = (a: Box, b: Box) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+    const taken: Box[] = shown.filter(s => s.m.kind !== 'region').map(s => [s.x - 6, s.y - 6, s.x + 6, s.y + 6]);
+    // Labels also stay clear of the header pills
+    const origin = canvas.getBoundingClientRect();
+    document.querySelectorAll('.header__left, .header__right').forEach(pill => {
+      const r = pill.getBoundingClientRect();
+      taken.push([r.left - origin.left, r.top - origin.top, r.right - origin.left, r.bottom - origin.top]);
+    });
+    for (const { m, x, y } of shown.sort((a, b) => a.rank - b.rank)) {
+      const region = m.kind === 'region';
+      const right: Box = region ? [x - m.w / 2, y - 5 - m.h, x + m.w / 2, y - 5] : [x + 10, y - m.h / 2, x + 10 + m.w, y + m.h / 2];
+      const left: Box = [x - 10 - m.w, right[1], x - 10, right[3]];
+      const free = (box: Box) => (region || (box[0] >= 2 && box[2] <= w - 2)) && !taken.some(t => hits(box, t));
+      const flip = !region && !free(right) && free(left);
+      const box = flip ? left : right;
+      const clear = flip || free(right);
+      if (clear) taken.push(box);
+      m.el.classList.toggle('marker--flip', flip);
+      m.el.classList.toggle('marker--nolabel', !clear);
+      const shift = region ? '' : flip ? ' translate(calc(-100% + 5px), -50%)' : ' translateY(-50%)';
+      m.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)${shift}`;
+    }
+  }
+
+  /** While the landing page is open the globe is a plain hero figure: no markers, rover tracks or region outlines. */
+  private applyOverlays(): void {
+    const bare = this.state.entry() !== null;
+    const layers = this.state.layers();
+    this.trackGroup.visible = layers.rovers && !bare;
+    this.regionGroup.visible = layers.regions && !bare;
+    this.markersRef.nativeElement.hidden = bare || !!this.region;
+    this.requestRender();
   }
 
   // ------------------------------------------------------------------ loop
@@ -1575,7 +1633,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.mapGroup.visible = map;
     this.controls.enabled = !map;
     this.mapControls.enabled = map;
-    this.markersRef.nativeElement.hidden = map;
+    this.markersRef.nativeElement.hidden = map || this.state.entry() !== null;
     this.overlayRef.nativeElement.style.display = map ? '' : 'none';
     this.canvasRef.nativeElement.classList.toggle('is-map', map);
     if (region) {

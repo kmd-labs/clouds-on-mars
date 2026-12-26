@@ -223,3 +223,8 @@
 .heights__caption {
   max-width: 720px;
 }
+
+// The footer lets the chart take the pointer; its citation links must still be clickable
+.heights__foot app-cited ::ng-deep a {
+  pointer-events: auto;
+}

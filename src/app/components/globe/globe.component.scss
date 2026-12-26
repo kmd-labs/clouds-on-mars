@@ -45,6 +45,7 @@
     }
 
     &--behind {
+      visibility: hidden;
       opacity: 0;
       pointer-events: none;
     }
@@ -68,6 +69,26 @@
     background: color("accent");
   }
 
+  // Labels kept apart by GlobeComponent: moved to the left of the dot, or hidden when neither side is free
+  ::ng-deep .marker--flip {
+    flex-direction: row-reverse;
+
+    .marker__dot {
+      margin-left: 0;
+      margin-right: -4.5px;
+    }
+  }
+
+  ::ng-deep .marker--rover.marker--flip .marker__dot {
+    margin-left: 0;
+    margin-right: -5.5px;
+  }
+
+  ::ng-deep .marker--nolabel .marker__label {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
   // Regions: a centred heading sitting on the top edge of the dashed box, no marker dot
   ::ng-deep .marker--region {
     z-index: 2;
@@ -83,8 +104,8 @@
     bottom: 5px;
     transform: translateX(-50%);
     padding: 2px 8px;
-    font-size: 14px;
-    font-weight: 700;
+    font-size: 12px;
+    font-weight: 600;
     letter-spacing: 0.02em;
     color: #fff;
     background: none;

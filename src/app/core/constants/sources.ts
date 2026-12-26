@@ -3,6 +3,8 @@
  * `datasets` lists the app datasets built from the source (empty = not in the app yet).
  * Texts are bilingual here (not in the i18n dictionaries) because they are catalogue content.
  */
+import { WIND_LAYER_READY } from '../services/wind.service';
+
 export type SourceStatus = 'in-app' | 'available' | 'archive' | 'limited';
 
 export interface DataSource {
@@ -20,10 +22,12 @@ export interface DataSource {
   method: { en: string; pl: string };
   access: { en: string; pl: string };
   url: string;
+  /** Key publications and data sets (ids in references.ts). */
+  refs: string[];
   datasets: string[];
 }
 
-export const SOURCES: DataSource[] = [
+const ALL_SOURCES: DataSource[] = [
   {
     id: 'exi',
     name: 'EXI',
@@ -40,6 +44,7 @@ export const SOURCES: DataSource[] = [
     },
     access: { en: 'Free EMM SDC account', pl: 'Darmowe konto EMM SDC' },
     url: 'https://sdc.emiratesmarsmission.ae/',
+    refs: ['jones2021', 'wolff2022', 'emm-sdc'],
     datasets: ['mix-2025', 'mix-uv-2025', 'exi-2025']
   },
   {
@@ -47,7 +52,7 @@ export const SOURCES: DataSource[] = [
     name: 'MCS',
     spacecraft: 'Mars Reconnaissance Orbiter',
     agency: 'NASA · JPL',
-    band: { en: 'Infrared (limb sounder)', pl: 'Podczerwień (sondowanie krawędzi)' },
+    band: { en: 'Infrared (limb sounder)', pl: 'Podczerwień (sondowanie horyzontu, limb)' },
     status: 'in-app',
     operating: true,
     coverage: { en: 'Profiles along 13 orbits a day; public to Jul 2026 (app: Nov–Dec 2025)', pl: 'Profile wzdłuż 13 orbit dziennie; publiczne do lipca 2026 (w aplikacji: lis–gru 2025)' },
@@ -58,6 +63,7 @@ export const SOURCES: DataSource[] = [
     },
     access: { en: 'Open (PDS Atmospheres)', pl: 'Otwarte (PDS Atmospheres)' },
     url: 'https://atmos.nmsu.edu/data_and_services/atmospheres_data/MARS/mcs.html',
+    refs: ['mccleese2007', 'kleinbohl2009', 'mcs-ddr'],
     datasets: ['mix-2025', 'mcs-2025']
   },
   {
@@ -76,6 +82,7 @@ export const SOURCES: DataSource[] = [
     },
     access: { en: 'Open (cite the paper)', pl: 'Otwarte (cytuj publikację)' },
     url: 'https://asimov.msss.com/mro_marci_iceclouds/',
+    refs: ['bell2009', 'wolff2019', 'marci-maps'],
     datasets: ['marci-my36']
   },
   {
@@ -88,9 +95,10 @@ export const SOURCES: DataSource[] = [
     operating: true,
     coverage: { en: 'Gridded ice, dust and vapour maps every ~4 days, Sep 2023 – Mar 2025', pl: 'Siatkowe mapy lodu, pyłu i pary co ~4 dni, wrz 2023 – mar 2025' },
     latency: { en: '~10 months, then paused', pl: '~10 miesięcy, potem przerwa' },
-    method: { en: 'Spectral retrieval at several local times of day; same 0.5° grid as this app (next layer to add).', pl: 'Wyznaczenie ze spektrum o kilku porach dnia; ta sama siatka 0,5° co w aplikacji (następna warstwa do dodania).' },
+    method: { en: 'Spectral retrieval at several local times of day, on the same 0.5° grid as this app.', pl: 'Wyznaczenie ze spektrum o kilku porach dnia; na tej samej siatce 0,5° co w aplikacji.' },
     access: { en: 'Free EMM SDC account', pl: 'Darmowe konto EMM SDC' },
     url: 'https://sdc.emiratesmarsmission.ae/',
+    refs: ['amiri2022', 'emm-sdc'],
     datasets: []
   },
   {
@@ -98,14 +106,15 @@ export const SOURCES: DataSource[] = [
     name: 'VMC',
     spacecraft: 'Mars Express',
     agency: 'ESA',
-    band: { en: 'Visible (webcam)', pl: 'Widzialne (kamerka)' },
+    band: { en: 'Visible (Visual Monitoring Camera)', pl: 'Widzialne (Visual Monitoring Camera)' },
     status: 'available',
     operating: true,
     coverage: { en: 'Full-disk colour images; calibrated archive to mid-2023, new images on Flickr', pl: 'Kolorowe zdjęcia tarczy; skalibrowane archiwum do połowy 2023, nowe zdjęcia na Flickr' },
     latency: { en: 'Days (Flickr) / years (archive)', pl: 'Dni (Flickr) / lata (archiwum)' },
-    method: { en: 'Visible imaging; clouds, dust storms and the Arsia Mons cloud are easy to see, but no geometry backplanes for map projection.', pl: 'Obrazowanie w świetle widzialnym; dobrze widać chmury, burze pyłowe i chmurę nad Arsia Mons, ale brak geometrii pikseli do rzutowania na mapę.' },
+    method: { en: 'Visible-light imaging of clouds and dust storms, including the Arsia Mons elongated cloud. The images come without per-pixel geometry, so this app cannot project them onto its map.', pl: 'Obrazy w świetle widzialnym pokazują chmury i burze pyłowe, w tym wydłużoną chmurę Arsia Mons. Nie zawierają geometrii dla każdego piksela, więc aplikacja nie może ich rzutować na swoją mapę.' },
     access: { en: 'ESA PSA (free registration)', pl: 'ESA PSA (darmowa rejestracja)' },
     url: 'https://blogs.esa.int/vmc/',
+    refs: [],
     datasets: []
   },
   {
@@ -118,9 +127,10 @@ export const SOURCES: DataSource[] = [
     operating: true,
     coverage: { en: 'Solar-occultation profiles of ice, dust and water vapour (a few points a day)', pl: 'Profile z zakryć Słońca: lód, pył, para wodna (kilka punktów dziennie)' },
     latency: { en: 'Months to years', pl: 'Miesiące do lat' },
-    method: { en: 'Very precise vertical profiles, but too sparse for daily maps.', pl: 'Bardzo dokładne profile pionowe, ale zbyt rzadkie na dzienne mapy.' },
+    method: { en: 'Detailed vertical profiles, but too few points a day for daily maps.', pl: 'Szczegółowe profile pionowe, ale zbyt mało punktów dziennie na mapy dzienne.' },
     access: { en: 'ESA PSA (free registration)', pl: 'ESA PSA (darmowa rejestracja)' },
     url: 'https://archives.esac.esa.int/psa/',
+    refs: [],
     datasets: []
   },
   {
@@ -137,11 +147,12 @@ export const SOURCES: DataSource[] = [
     },
     latency: { en: 'Archive (mission ended)', pl: 'Archiwum (misja zakończona)' },
     method: {
-      en: 'Mid-UV scan swaths projected pixel by pixel from their corner coordinates; cloud index = 280–315 nm radiance ÷ a fitted surface-brightness model (Minnaert), then divided by the day’s median. A per-orbit flat field across the slit pixels is divided out to remove stripes. Relative, not optical depth.',
-      pl: 'Pasy skanów w średnim UV rzutowane piksel po pikselu według współrzędnych narożników; wskaźnik = radiancja 280–315 nm ÷ dopasowany model jasności powierzchni (Minnaert), potem dzielona przez medianę dnia. Płaskie pole wzdłuż pikseli szczeliny, wyznaczane dla każdej orbity, jest dzielone, by usunąć pasy. Względny, nie grubość optyczna.'
+      en: 'Mid-UV scan swaths projected pixel by pixel from their corner coordinates; cloud index = 280–315 nm radiance ÷ a fitted surface-brightness model (Minnaert), then divided by the day’s median. A per-orbit flat field across the slit pixels is divided out to remove stripes, one gain per swath is matched from the overlaps (at most ±10%), a per-swath slit correction (at most ±8%) removes narrow stripes, and swath edges are down-weighted; these can also remove some real differences along or between swaths. Relative, not optical depth.',
+      pl: 'Pasy skanów w średnim UV rzutowane piksel po pikselu według współrzędnych narożników; wskaźnik = radiancja 280–315 nm ÷ dopasowany model jasności powierzchni (Minnaert), potem dzielona przez medianę dnia. Płaskie pole wzdłuż pikseli szczeliny, wyznaczane dla każdej orbity, jest dzielone, by usunąć pasy; z nakładek wyrównuje się wzmocnienie każdego pasa (najwyżej ±10%), poprawka szczeliny dla pojedynczego pasa (najwyżej ±8%) usuwa wąskie smugi, a brzegi pasów mają mniejszą wagę. Może to usunąć też część rzeczywistych różnic wzdłuż pasów i między nimi. Względny, nie grubość optyczna.'
     },
     access: { en: 'Open (PDS Atmospheres)', pl: 'Otwarte (PDS Atmospheres)' },
     url: 'https://atmos.nmsu.edu/data_and_services/atmospheres_data/MAVEN/maven_iuvs.html',
+    refs: ['mcclintock2015', 'iuvs-l1b', 'cloudspotting-shapes'],
     datasets: ['mix-uv-2025', 'iuvs-2025', 'iuvs-color-2025']
   },
   {
@@ -163,6 +174,7 @@ export const SOURCES: DataSource[] = [
     },
     access: { en: 'Open (NASA, NAS Data Portal; DOI 10.25966/rjgg-r639)', pl: 'Otwarte (NASA, NAS Data Portal; DOI 10.25966/rjgg-r639)' },
     url: 'https://doi.org/10.25966/rjgg-r639',
+    refs: ['haberle2019'],
     datasets: []
   },
   {
@@ -178,6 +190,10 @@ export const SOURCES: DataSource[] = [
     method: { en: 'Surface mapping mission.', pl: 'Misja mapowania powierzchni.' },
     access: { en: 'CNSA data portal (registration)', pl: 'Portal danych CNSA (rejestracja)' },
     url: 'https://moon.bao.ac.cn/',
+    refs: [],
     datasets: []
   }
 ];
+
+/** The wind model is listed only once the app can actually show it. */
+export const SOURCES: DataSource[] = ALL_SOURCES.filter(s => s.id !== 'mcmc-gcm' || WIND_LAYER_READY);

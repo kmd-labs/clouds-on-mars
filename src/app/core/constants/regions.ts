@@ -1,7 +1,7 @@
 /**
  * Regional map views: flat maps of cloud-rich areas, framed so the cloud features fill the screen.
  * Coordinates are planetocentric latitude and east longitude in -180..180 (USGS / IAU).
- * `highlight` is the strength named for each area; `detail` adds what to look for and when.
+ * `highlight` says what the area is known for (plain text); `detail` may carry citation tokens (see references.ts).
  */
 export type RegionId = 'arsia' | 'alba' | 'olympus' | 'thaumasia' | 'tharsis' | 'north-polar' | 'south-polar';
 
@@ -44,10 +44,10 @@ export const REGIONS: Region[] = [
     lat: -8.26,
     lon: -120.09,
     box: [-136, -104, -22, 6],
-    highlight: { en: 'Regularity and spectacular clouds', pl: 'Regularność i spektakularne chmury' },
+    highlight: { en: 'The elongated cloud of southern summer', pl: 'Wydłużona chmura południowego lata' },
     detail: {
-      en: 'The southernmost Tharsis volcano (~17 km high). Every year around southern spring and summer a morning cloud streams west from its summit, the Arsia Mons Elongated Cloud, up to 1,800 km long. In the aphelion season it wears a cap of orographic cloud almost daily.',
-      pl: 'Najbardziej wysunięty na południe wulkan Tharsis (ok. 17 km). Co roku wiosną i latem na południu rano z jego szczytu wyrasta na zachód Wydłużona Chmura Arsia Mons, długa do 1800 km. W sezonie afelium prawie codziennie nosi czapę chmury orograficznej.'
+      en: 'The southernmost of the three Tharsis Montes. In Ls 220–320°, around the southern summer solstice, an elongated water-ice cloud forms here every day: it starts before sunrise on the western slope, grows westward for about 2.5 hours, up to 1,800 km long, then detaches and evaporates before the afternoon [@hernandez2021]. Afternoon maps such as MARCI’s mostly miss it. In northern spring and summer, this app’s MARCI average (MY34–36) shows more cloud over the volcano than elsewhere at its latitude [@wolff2019].',
+      pl: 'Najbardziej południowy z trzech wulkanów Tharsis Montes. Przy Ls 220–320°, w okolicy przesilenia letniego na południu, codziennie powstaje tu wydłużona chmura lodu wodnego: zaczyna się przed wschodem Słońca na zachodnim stoku, przez około 2,5 godziny rośnie na zachód, do 1800 km długości, po czym odrywa się i wyparowuje przed popołudniem [@hernandez2021]. Mapy popołudniowe, takie jak z MARCI, na ogół jej nie widzą. Wiosną i latem na północy uśrednione dane MARCI w tej aplikacji (MY34–36) pokazują nad wulkanem więcej chmur niż gdzie indziej na tej szerokości [@wolff2019].'
     },
     bestLs: [
       [40, 140],
@@ -56,18 +56,18 @@ export const REGIONS: Region[] = [
   },
   {
     id: 'alba',
-    name: 'Alba Patera',
+    name: 'Alba Mons',
     lat: 40.47,
     lon: -109.6,
     box: [-134, -86, 24, 56],
-    highlight: { en: 'Long, seasonal formations', pl: 'Długie, sezonowe formacje' },
+    highlight: { en: 'Summer clouds over a very broad, low volcano', pl: 'Letnie chmury nad bardzo rozległym, niskim wulkanem' },
     detail: {
-      en: 'A vast, very low shield volcano (Alba Mons) on the northern edge of Tharsis. Its gentle slopes lift air into long wave and streak clouds through northern spring and summer; from late autumn the polar hood spreads over it.',
-      pl: 'Ogromny, bardzo płaski wulkan tarczowy (Alba Mons) na północnym skraju Tharsis. Łagodne stoki unoszą powietrze w długie chmury falowe i smugowe przez wiosnę i lato na północy; od późnej jesieni nasuwa się nad niego kaptur polarny.'
+      en: 'Alba Mons (formerly Alba Patera) is a very broad, low volcano on the northern edge of Tharsis. In this app’s MARCI average (MY34–36, afternoon), the air over its centre is cloudier than the rest of its latitude band through northern spring and summer, with peaks near Ls 60° and 135° [@wolff2019].',
+      pl: 'Alba Mons (dawniej Alba Patera) to bardzo rozległy, niski wulkan na północnym skraju Tharsis. W uśrednionych danych MARCI w tej aplikacji (MY34–36, popołudnie) nad jego środkiem przez północną wiosnę i lato jest więcej chmur niż w pozostałej części tego pasa szerokości, z maksimami w pobliżu Ls 60° i 135° [@wolff2019].'
     },
     bestLs: [
-      [20, 150],
-      [200, 260]
+      [45, 80],
+      [110, 150]
     ]
   },
   {
@@ -76,10 +76,10 @@ export const REGIONS: Region[] = [
     lat: 18.65,
     lon: -133.8,
     box: [-150, -117, 6, 32],
-    highlight: { en: 'Classic orographic clouds', pl: 'Klasyczne chmury orograficzne' },
+    highlight: { en: 'Afternoon clouds around the summit', pl: 'Popołudniowe chmury wokół szczytu' },
     detail: {
-      en: 'The tallest volcano in the Solar System (~22 km). In the afternoons of the aphelion season, air forced up its flanks condenses into rings and plumes of ice cloud around the summit, the textbook orographic cloud.',
-      pl: 'Najwyższy wulkan Układu Słonecznego (ok. 22 km). W popołudnia sezonu afelium powietrze wypychane po jego zboczach kondensuje w pierścienie i pióropusze chmur lodowych wokół szczytu: podręcznikowa chmura orograficzna.'
+      en: 'The tallest volcano known in the Solar System, about 22 km above the Mars reference level. Air forced up its flanks cools and forms orographic water-ice cloud, seen over the great volcanoes in daily orbital maps [@wang2002]. In this app’s MARCI average (MY34–36, afternoon), the summit area has about twice the cloud optical depth of its latitude band between Ls 45° and 135° [@wolff2019].',
+      pl: 'Najwyższy znany wulkan w Układzie Słonecznym, około 22 km ponad marsjański poziom odniesienia. Powietrze wypychane w górę po jego zboczach ochładza się i tworzy orograficzne chmury lodu wodnego, widoczne nad wielkimi wulkanami na dziennych mapach z orbity [@wang2002]. W uśrednionych danych MARCI w tej aplikacji (MY34–36, popołudnie) rejon szczytu ma między Ls 45° a 135° około dwa razy większą grubość optyczną chmur niż jego pas szerokości [@wolff2019].'
     },
     bestLs: [[40, 150]]
   },
@@ -89,12 +89,12 @@ export const REGIONS: Region[] = [
     lat: -30,
     lon: -88,
     box: [-112, -58, -46, -12],
-    highlight: { en: 'Very long clouds over the highlands', pl: 'Bardzo długie chmury nad wyżynami' },
+    highlight: { en: 'A southern highland with comparatively little cloud', pl: 'Południowa wyżyna ze stosunkowo małą ilością chmur' },
     detail: {
-      en: 'The arc of highlands south of Valles Marineris and around the Thaumasia plateau. Winds crossing the ridges raise lee-wave and streak clouds hundreds of kilometres long, best seen in southern winter and early spring.',
-      pl: 'Łuk wyżyn na południe od Valles Marineris, wokół płaskowyżu Thaumasia. Wiatr przechodzący nad grzbietami tworzy chmury fal zawietrznych i smugi długie na setki kilometrów, najlepiej widoczne zimą i wczesną wiosną na południu.'
+      en: 'The highlands around Thaumasia Planum, south of Valles Marineris. In this app’s MARCI average (MY34–36), the framed area is about as cloudy as the rest of its latitude band, much less than the summits of the large volcanoes; what cloud there is comes mainly between Ls 45° and 160° [@wolff2019].',
+      pl: 'Wyżyny wokół Thaumasia Planum, na południe od Valles Marineris. W uśrednionych danych MARCI w tej aplikacji (MY34–36) ujęty ramką obszar jest mniej więcej tak samo zachmurzony jak reszta jego pasa szerokości, znacznie mniej niż szczyty wielkich wulkanów; chmury pojawiają się tu głównie między Ls 45° a 160° [@wolff2019].'
     },
-    bestLs: [[60, 180]]
+    bestLs: [[45, 160]]
   },
   {
     id: 'tharsis',
@@ -104,10 +104,10 @@ export const REGIONS: Region[] = [
     lon: -110,
     noGlobeBox: true,
     box: [-150, -70, -30, 50],
-    highlight: { en: 'The aphelion cloud belt over the great volcanoes', pl: 'Pas chmur afelium nad wielkimi wulkanami' },
+    highlight: { en: 'Volcano clouds within the aphelion cloud belt', pl: 'Chmury nad wulkanami w pasie chmur aphelium' },
     detail: {
-      en: 'The Tharsis rise holds Olympus, Ascraeus, Pavonis and Arsia Mons. Around aphelion (roughly Ls 40–140°) water-ice clouds are thought to form over and downwind of these volcanoes as air is lifted up their slopes, the orographic clouds of the equatorial aphelion cloud belt. Their strength and timing vary from year to year.',
-      pl: 'Wyżyna Tharsis to Olympus, Ascraeus, Pavonis i Arsia Mons. W okolicach afelium (z grubsza Ls 40–140°) nad tymi wulkanami i za nimi tworzą się, jak się uważa, chmury lodu wodnego, gdy powietrze jest unoszone po ich zboczach: chmury orograficzne równikowego pasa chmur afelium. Ich siła i czas pojawiania się zmieniają się z roku na rok.'
+      en: 'The Tharsis rise carries Ascraeus, Pavonis and Arsia Mons, with Olympus Mons on its western edge. Around aphelion (roughly Ls 40–140°) a belt of water-ice cloud circles Mars at low latitudes [@clancy1996,@wang2002], and orographic clouds over these volcanoes stand out within it [@wang2002,@wolff2019]. The belt’s optical depth changes with local time and from year to year [@wolff2019].',
+      pl: 'Na wyżynie Tharsis leżą Ascraeus, Pavonis i Arsia Mons, a na jej zachodnim skraju Olympus Mons. W okolicach aphelium (z grubsza Ls 40–140°) Marsa opasuje na małych szerokościach pas chmur lodu wodnego [@clancy1996,@wang2002], a wyróżniają się w nim chmury orograficzne nad tymi wulkanami [@wang2002,@wolff2019]. Grubość optyczna pasa zmienia się z porą dnia i z roku na rok [@wolff2019].'
     },
     bestLs: [[40, 140]]
   },
@@ -120,12 +120,15 @@ export const REGIONS: Region[] = [
     polar: true,
     noGlobeBox: true,
     box: [-180, 180, 62, 90],
-    highlight: { en: 'Polar hood and the seasonal cap', pl: 'Kaptur polarny i sezonowa czapa' },
+    highlight: { en: 'The north polar hood and the seasonal CO₂ cap', pl: 'Północny kaptur polarny i sezonowa czapa CO₂' },
     detail: {
-      en: 'Poleward of about 62°N. From northern autumn into winter (roughly Ls 180–360°) a hood of water-ice cloud generally covers the region while a seasonal carbon-dioxide frost cap grows; in spring the cap retreats and the hood thins. The cloud data are sparse here: the polar night and low sun leave gaps. The flat map is equirectangular, so the pole is stretched into a strip.',
-      pl: 'Obszar na północ od ok. 62°N. Od jesieni do zimy na północy (z grubsza Ls 180–360°) region zwykle przykrywa kaptur chmur lodu wodnego, a rośnie sezonowa czapa szronu z dwutlenku węgla; wiosną czapa się cofa, a kaptur rzednie. Dane o chmurach są tu skąpe: noc polarna i niskie Słońce zostawiają luki. Mapa płaska jest równoodległościowa, więc biegun jest rozciągnięty w pas.'
+      en: 'Poleward of about 62°N. The Mars Climate Sounder sees a hood of water-ice cloud here from Ls 150° to 30° (late northern summer to early spring), reaching the pole, in a layer 10–40 km above the surface [@benson2011]. A seasonal carbon-dioxide frost cap grows and retreats below it. Coverage is sparse in the polar night and under a low Sun. The flat map is equirectangular, so the pole is stretched into a strip.',
+      pl: 'Obszar na północ od ok. 62°N. Mars Climate Sounder widzi tu od Ls 150° do 30° (od końca północnego lata do początku wiosny) kaptur polarny z chmur lodu wodnego, sięgający bieguna, w warstwie 10–40 km nad powierzchnią [@benson2011]. Pod nim rośnie i cofa się sezonowa czapa szronu z dwutlenku węgla. W nocy polarnej i przy niskim Słońcu pokrycie danymi jest skąpe. Mapa płaska jest równoodległościowa, więc biegun jest rozciągnięty w pas.'
     },
-    bestLs: [[180, 360]]
+    bestLs: [
+      [150, 360],
+      [0, 30]
+    ]
   },
   {
     id: 'south-polar',
@@ -136,12 +139,15 @@ export const REGIONS: Region[] = [
     polar: true,
     noGlobeBox: true,
     box: [-180, 180, -90, -62],
-    highlight: { en: 'Polar hood and the seasonal cap', pl: 'Kaptur polarny i sezonowa czapa' },
+    highlight: { en: 'The south polar hood and the seasonal CO₂ cap', pl: 'Południowy kaptur polarny i sezonowa czapa CO₂' },
     detail: {
-      en: 'Poleward of about 62°S. In southern autumn and winter (roughly Ls 0–180°) a water-ice cloud hood is generally seen over the region while the seasonal carbon-dioxide frost cap grows; in southern spring the cap retreats. Observations are limited by the polar night, so many cells are empty. The flat map is equirectangular, so the pole is stretched into a strip.',
-      pl: 'Obszar na południe od ok. 62°S. Jesienią i zimą na południu (z grubsza Ls 0–180°) nad regionem zwykle widać kaptur chmur lodu wodnego, a rośnie sezonowa czapa szronu z dwutlenku węgla; wiosną na południu czapa się cofa. Obserwacje ogranicza noc polarna, więc wiele komórek jest pustych. Mapa płaska jest równoodległościowa, więc biegun jest rozciągnięty w pas.'
+      en: 'Poleward of about 62°S. The Mars Climate Sounder sees the south polar hood in two phases, Ls 10–70° and 100–200°, as a belt of water-ice cloud (in the first phase between about 30°S and 75°S) rather than a cover centred on the pole [@benson2010]. In polar winter it has also found carbon-dioxide clouds over the south polar region [@hayne2012]. Imaging data are limited by the polar night, so many cells are empty. The flat map is equirectangular, so the pole is stretched into a strip.',
+      pl: 'Obszar na południe od ok. 62°S. Mars Climate Sounder obserwuje południowy kaptur polarny w dwóch fazach, Ls 10–70° i 100–200°, jako pas chmur lodu wodnego (w pierwszej fazie między około 30°S a 75°S), a nie pokrywę nad samym biegunem [@benson2010]. Zimą wykrył też nad rejonem południowego bieguna chmury z dwutlenku węgla [@hayne2012]. Obrazowanie ogranicza noc polarna, więc wiele komórek jest pustych. Mapa płaska jest równoodległościowa, więc biegun jest rozciągnięty w pas.'
     },
-    bestLs: [[0, 180]]
+    bestLs: [
+      [10, 70],
+      [100, 200]
+    ]
   }
 ];
 

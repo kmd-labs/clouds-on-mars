@@ -78,7 +78,9 @@ export class AppComponent {
   constructor() {
     this.seo.update({
       title: 'KMD · Clouds on Mars',
-      description: 'Daily global water-ice cloud maps of Mars on an interactive globe'
+      description:
+        'Daily maps of water-ice clouds, dust and CO₂ frost conditions on an interactive Mars globe, from MRO MARCI and MCS, Hope EXI and MAVEN IUVS observations.',
+      canonicalUrl: 'https://kmd-labs.github.io/clouds-on-mars/'
     });
     void this.start();
     // Keep the loading screen up until the first cloud map is on the globe (not an empty planet),

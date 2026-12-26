@@ -22,7 +22,8 @@ export class UrlStateService {
 
   constructor() {
     effect(() => {
-      if (!this.enabled()) return;
+      // The landing page shows its own view of the globe: never write that into the link
+      if (!this.enabled() || this.state.entry() !== null) return;
       const p = new URLSearchParams();
       const id = this.state.datasetId();
       const f = this.state.frame();

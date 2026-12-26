@@ -1,6 +1,8 @@
 import { Component, computed, input } from '@angular/core';
 import { DataSource, SOURCES, SourceStatus } from '../../core/constants/sources';
 import { DatasetSummary } from '../../core/models/clouds.model';
+import { citeToken } from '../../core/utils/cite';
+import { CitedComponent } from '../cited/cited.component';
 
 export interface SourcesBrowserLabels {
   intro: string;
@@ -12,6 +14,8 @@ export interface SourcesBrowserLabels {
   show: string;
   showing: string;
   website: string;
+  refs: string;
+  datasetNames: Partial<Record<string, string>>;
   notInApp: string;
 }
 
@@ -22,6 +26,7 @@ export interface SourcesBrowserLabels {
 @Component({
   selector: 'app-sources-browser',
   standalone: true,
+  imports: [CitedComponent],
   templateUrl: './sources-browser.component.html',
   styleUrl: './sources-browser.component.scss'
 })
@@ -33,6 +38,7 @@ export class SourcesBrowserComponent {
   readonly onSelect = input<(id: string) => void>(() => undefined);
 
   readonly sources = SOURCES;
+  readonly token = citeToken;
 
   readonly datasetTitle = computed(() => {
     const m = new Map(this.datasets().map(d => [d.id, d] as const));

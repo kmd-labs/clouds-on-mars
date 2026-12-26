@@ -60,44 +60,45 @@
 
   // Right pills: view, dataset, mode (same height and glass as the brand pill)
   &__view {
-    flex: 0 1 210px;
+    flex: 0 1 auto;
+    width: 230px;
     min-width: 96px;
 
     &--region {
-      flex-basis: 180px;
+      width: 180px;
       min-width: 92px;
     }
 
     &--mode {
-      flex-basis: 250px;
+      width: 310px;
       min-width: 112px;
     }
   }
 
   @include respond-to("desktop") {
     &__view {
-      flex-basis: 180px;
+      width: 210px;
 
       &--region {
-        flex-basis: 150px;
+        width: 190px;
       }
 
       &--mode {
-        flex-basis: 220px;
+        width: 290px;
       }
     }
   }
 
   @include respond-to("tablet") {
     &__view {
-      flex-basis: 160px;
+      width: 160px;
 
       &--region {
-        flex-basis: 120px;
+        width: 120px;
       }
 
       &--mode {
-        flex-basis: 196px;
+        width: 196px;
       }
     }
   }
@@ -113,10 +114,10 @@
     }
 
     &__view {
-      flex-basis: 150px;
+      width: 150px;
 
       &--region {
-        flex-basis: 150px;
+        width: 150px;
       }
     }
   }
@@ -142,6 +143,15 @@
 
 .header__settings--lang {
   min-width: 0;
+}
+
+// The heights view's name is longer than a region's (PL "Wysokość chmur"); the mode pill is hidden there, so there is room
+.header__view.header__view--region.header__view--heights {
+  width: 220px;
+
+  @include respond-to("mobile") {
+    width: 150px;
+  }
 }
 
 .stage {

@@ -1,504 +1,382 @@
 /**
- * Scientific content of the landing page (hero, instruments, layers, method, gap handling, sources).
- * Bilingual catalogue content, verified against the pipeline in scripts/ and the shipped data files:
- * dataset periods and counts are NOT written here — the landing computes them from the files at runtime.
+ * Scientific content of the landing page: the clouds, the data and method, and the limitations.
+ * Bilingual catalogue content. Factual claims carry citation tokens into `references.ts` (rendered by
+ * `<app-cited>`), placed in both languages. Processing notes follow the pipeline in scripts/; dataset periods
+ * and counts are NOT written here: the landing computes them from the files at runtime.
  */
-type T = { en: string; pl: string };
-type TL = { en: string[]; pl: string[] };
+export type T = { en: string; pl: string };
 
-export const HERO = {
-  title: { en: 'Clouds on Mars', pl: 'Chmury na Marsie' } as T,
-  subtitle: {
-    en: 'Exploring clouds, dust and ice in the Martian atmosphere.',
-    pl: 'Odkrywamy chmury, pył i lód w atmosferze Marsa.'
-  } as T,
-  /** The hook: one punchy line and one short supporting sentence, the only text above the fold. */
-  lead: {
-    en: 'Right now, hundreds of millions of kilometres away, thin clouds of ice are drifting over Mars.',
-    pl: 'W tej chwili, setki milionów kilometrów stąd, nad Marsem płyną cienkie chmury z lodu.'
-  } as T,
-  support: {
-    en: 'Watch the weather of another world change on one globe you can spin, day after day and season after season.',
-    pl: 'Patrz, jak zmienia się pogoda innego świata, na jednym globie, którym możesz obracać: dzień po dniu i pora roku po porze.'
-  } as T,
-  /** The rest of the story, as short cards right after the hero. */
-  cards: [
-    {
-      icon: 'mountain',
-      title: { en: 'A cloud born at dawn over a giant volcano', pl: 'Chmura rodząca się o świcie nad olbrzymim wulkanem' } as T,
-      text: {
-        en: 'Over Arsia Mons, about twice the height of Everest, one cloud forms before dawn in southern spring, stretches up to ~1,800 km and is gone by mid-morning.',
-        pl: 'Nad Arsia Mons, mniej więcej dwa razy wyższą od Everestu, wiosną na południu przed świtem powstaje chmura, która rozciąga się do ok. 1800 km i znika przed południem.'
-      } as T
-    },
-    {
-      icon: 'wind',
-      title: { en: 'Dust storms that can wrap the planet', pl: 'Burze pyłowe, które mogą okryć planetę' } as T,
-      text: {
-        en: 'Dust storms can grow until they wrap the whole of Mars.',
-        pl: 'Burze pyłowe potrafią urosnąć tak, że okrywają cały Mars.'
-      } as T
-    },
-    {
-      icon: 'snowflake',
-      title: { en: 'Air that freezes into polar frost', pl: 'Powietrze, które zamarza w polarny szron' } as T,
-      text: {
-        en: 'In the polar winter it gets so cold that part of the air itself freezes into frost and snow.',
-        pl: 'Zimą nad biegunami robi się tak zimno, że zamarza część samego powietrza, w szron i śnieg.'
-      } as T
-    },
-    {
-      icon: 'clock',
-      title: { en: 'A day is a sol, a year lasts 687 days', pl: 'Doba to sol, a rok trwa 687 dni' } as T,
-      text: {
-        en: 'A sol lasts 24 h 39 min, so a Mars clock slips about 40 minutes behind ours every day. A Martian year is almost two of ours, and its seasons are unequal: northern spring lasts about 194 sols, northern autumn about 142.',
-        pl: 'Sol trwa 24 h 39 min, więc zegar ustawiony na czas Marsa co dzień spóźnia się wobec naszego o około 40 minut. Rok marsjański to prawie dwa nasze, a pory roku są nierówne: północna wiosna trwa ok. 194 soli, jesień ok. 142.'
-      } as T
-    }
-  ] as { icon: 'mountain' | 'wind' | 'snowflake' | 'clock'; title: T; text: T }[],
-  /** Lead-in to the mission chips. */
-  watch: {
-    en: "No one has ever stood beneath that sky. But spacecraft have been watching it for us: NASA's Mars Reconnaissance Orbiter, the Emirates Mars Mission Hope and NASA's MAVEN.",
-    pl: 'Nikt nigdy nie stał pod tym niebem. Ale sondy patrzą na nie za nas: Mars Reconnaissance Orbiter NASA, emiracka sonda Hope i MAVEN NASA.'
-  } as T
-};
-
-
-export interface Instrument {
-  id: 'mcs' | 'marci' | 'exi' | 'iuvs';
-  name: string;
-  full: string;
-  spacecraft: string;
-  agency: string;
-  /** App datasets built from it (their periods are read from the files). */
-  datasets: string[];
-  band: T;
-  what: T;
-  purpose: T;
-  inApp: T;
-  limits: T;
-  archive: string;
-  mission: string;
+export interface Topic {
+  title: T;
+  paragraphs: T[];
 }
 
-export const MISSIONS: { id: string; name: string; agency: string; instruments: Instrument['id'][]; status: T }[] = [
-  { id: 'mro', name: 'Mars Reconnaissance Orbiter (MRO)', agency: 'NASA · JPL', instruments: ['mcs', 'marci'], status: { en: 'In orbit since 2006', pl: 'Na orbicie od 2006 r.' } },
-  { id: 'hope', name: 'Emirates Mars Mission (Hope)', agency: 'UAE Space Agency · MBRSC', instruments: ['exi'], status: { en: 'In orbit since 2021', pl: 'Na orbicie od 2021 r.' } },
-  { id: 'maven', name: 'MAVEN', agency: 'NASA · LASP', instruments: ['iuvs'], status: { en: 'Contact lost 6 Dec 2025', pl: 'Utrata łączności 6 gru 2025' } }
-];
+export const TOPICS: { composition: Topic; season: Topic; high: Topic; shapes: Topic; dust: Topic } = {
+  composition: {
+    title: { en: 'What they are made of', pl: 'Z czego są zbudowane' },
+    paragraphs: [
+      {
+        en: 'Mars has clouds of water ice and clouds of carbon dioxide ice [@clancy2017]. Dust is mapped here as well, but it is mineral aerosol, not cloud.',
+        pl: 'Na Marsie występują chmury z lodu wodnego i chmury z lodu dwutlenku węgla [@clancy2017]. Mapujemy tu także pył, ale to aerozol mineralny, a nie chmury.'
+      },
+      {
+        en: 'Water-ice clouds form where the air reaches saturation, so their height follows the temperature profile [@benson2010,@benson2011]. In equatorial limb observations they lay at 20–45 km, with an effective particle radius of 1.5–2 µm and a visible optical depth of about 0.2 [@clancy2007]. The cloud belt of the south polar hood has visible column opacities of 0.075–0.25 [@benson2010].',
+        pl: 'Chmury z lodu wodnego powstają tam, gdzie powietrze osiąga nasycenie, więc ich wysokość zależy od pionowego rozkładu temperatury [@benson2010,@benson2011]. W równikowych obserwacjach krawędzi tarczy leżały na wysokości 20–45 km, miały efektywny promień cząstek 1,5–2 µm i grubość optyczną w świetle widzialnym około 0,2 [@clancy2007]. Pas chmur południowego kaptura polarnego ma widzialną grubość optyczną kolumny 0,075–0,25 [@benson2010].'
+      },
+      {
+        en: 'Clouds this thin leave the surface visible. The MARCI retrieval uses the contrast between bright ice and dark ground at 320 nm, with an estimated uncertainty of about 0.03 in optical depth, not counting particle size effects [@wolff2019].',
+        pl: 'Przez tak cienkie chmury widać powierzchnię. Metoda wyznaczania z danych MARCI wykorzystuje kontrast między jasnym lodem a ciemnym gruntem przy 320 nm; niepewność grubości optycznej oszacowano na około 0,03, bez uwzględnienia wpływu wielkości cząstek [@wolff2019].'
+      }
+    ]
+  },
+  season: {
+    title: { en: 'The seasonal cycle', pl: 'Cykl sezonowy' },
+    paragraphs: [
+      {
+        en: 'Seasons are given as solar longitude, Ls: 0° is the northern spring equinox and 90° the northern summer solstice [@allison2000]. Mars is farthest from the Sun near Ls 71° [@clancy1996]. The season around aphelion is cool, cloudy and low in dust, and repeats closely from year to year; the perihelion season is warmer, dustier and more variable [@smith2004].',
+        pl: 'Porę roku podaje się jako długość areocentryczną Słońca, Ls: 0° to północna równonoc wiosenna, 90° to północne przesilenie letnie [@allison2000]. Mars jest najdalej od Słońca w okolicy Ls 71° [@clancy1996]. Sezon wokół aphelium jest chłodny, pochmurny i ubogi w pył oraz powtarza się z roku na rok; sezon peryhelium jest cieplejszy, bardziej zapylony i bardziej zmienny [@smith2004].'
+      },
+      {
+        en: 'Because the orbit is eccentric, the seasons differ in length: northern spring lasts about 193 sols and northern autumn about 143 [@allison2000].',
+        pl: 'Orbita jest wydłużona, więc pory roku mają różną długość: północna wiosna trwa około 193 soli, a północna jesień około 143 [@allison2000].'
+      },
+      {
+        en: 'In northern spring and summer a belt of water-ice cloud forms at low latitudes, in the rising branch of the Hadley circulation [@clancy1996]. MARCI places its centroid later in the season, near Ls 120°, than TES data, which are roughly symmetric about Ls 90° [@wolff2019]. MOC images show mostly fibrous clouds in the belt in northern spring and early summer, and convective clouds later in the summer [@wang2002]. EXI retrievals show a strong difference between morning and evening, with a minimum near midday [@wolff2022].',
+        pl: 'Północną wiosną i latem na niskich szerokościach powstaje pas chmur z lodu wodnego, we wznoszącej gałęzi cyrkulacji Hadleya [@clancy1996]. Według MARCI środek tego pasa przypada później, w okolicy Ls 120°, niż w danych TES, w których jest on w przybliżeniu symetryczny względem Ls 90° [@wolff2019]. Na zdjęciach MOC północną wiosną i wczesnym latem dominują w pasie chmury włókniste, a później w lecie konwekcyjne [@wang2002]. Wartości wyznaczone z danych EXI pokazują dużą różnicę między porankiem a wieczorem, z minimum około południa [@wolff2022].'
+      },
+      {
+        en: 'In the cold seasons the polar regions are covered by cloud hoods. MCS finds the north polar hood from Ls 150° to Ls 30°, at heights of 10–40 km [@benson2011]. In the south it sees a belt of cloud around the polar region in two phases, Ls 10–70° and Ls 100–200° [@benson2010].',
+        pl: 'W chłodnych porach roku okolice biegunów zakrywają kaptury polarne. MCS widzi północny kaptur polarny od Ls 150° do Ls 30°, na wysokości 10–40 km [@benson2011]. Na południu obserwuje pas chmur wokół obszaru polarnego w dwóch fazach: Ls 10–70° i Ls 100–200° [@benson2010].'
+      },
+      {
+        en: 'Around the southern summer solstice (about Ls 220–320°) a very elongated cloud forms daily at Arsia Mons and reaches up to 1,800 km westward. It starts before sunrise on the western slope and has evaporated before the afternoon [@hernandez2021].',
+        pl: 'W okolicy południowego przesilenia letniego (mniej więcej Ls 220–320°) przy wulkanie Arsia Mons codziennie powstaje bardzo wydłużona chmura, sięgająca do 1800 km na zachód. Zaczyna tworzyć się przed wschodem Słońca na zachodnim stoku i wyparowuje przed popołudniem [@hernandez2021].'
+      }
+    ]
+  },
+  high: {
+    title: { en: 'High clouds', pl: 'Chmury wysokie' },
+    paragraphs: [
+      {
+        en: 'At 60–80 km thin, detached layers appear near the equator, seen most often near Ls 30° and 150°, at either end of the aphelion season [@clancy2007]. Some are CO₂ ice: the OMEGA spectrometer identified it in clouds above 80 km [@montmessin2007], and these clouds have since been mapped from Mars Express images and MCS limb spectra [@maattanen2010,@seftonnash2013].',
+        pl: 'Na wysokości 60–80 km w pobliżu równika pojawiają się cienkie, oddzielone warstwy, obserwowane najczęściej w pobliżu Ls 30° i 150°, na obu krańcach sezonu aphelium [@clancy2007]. Część z nich to lód CO₂: spektrometr OMEGA zidentyfikował go w chmurach powyżej 80 km [@montmessin2007], a później chmury te mapowano na zdjęciach z Mars Express i w widmach krawędzi tarczy z MCS [@maattanen2010,@seftonnash2013].'
+      },
+      {
+        en: 'IUVS limb observations in the early morning show ice clouds at 60–80 km whose longitudinal distribution follows a wave-3 temperature pattern set by thermal tides [@stevens2017]. MCS cloud identifications and temperatures indicate that tides and gravity waves together govern where and when the aphelion mesospheric CO₂ clouds occur [@slipski2022]. In the first Cloudspotting on Mars project, volunteers identified middle-atmosphere clouds in one Mars year of MCS limb data [@slipski2024].',
+        pl: 'Poranne obserwacje krawędzi tarczy z IUVS pokazują chmury lodowe na wysokości 60–80 km, których rozkład w długości geograficznej odpowiada trójmodowej fali temperatury związanej z pływami termicznymi [@stevens2017]. Identyfikacje chmur i pomiary temperatury z MCS wskazują, że pływy i fale grawitacyjne wspólnie decydują o tym, gdzie i kiedy występują mezosferyczne chmury CO₂ sezonu aphelium [@slipski2022]. W pierwszym projekcie Cloudspotting on Mars wolontariusze zidentyfikowali chmury środkowej atmosfery w danych MCS z jednego roku marsjańskiego [@slipski2024].'
+      },
+      {
+        en: 'Ice needs nuclei to form on. IUVS found a persistent layer of meteoric Mg⁺ ions near 90 km, a sign of a steady supply of material from space [@crismani2017]. In climate model experiments, smoke particles formed from such material act as nuclei and produce high-altitude water-ice clouds [@hartwick2019].',
+        pl: 'Lód potrzebuje jąder kondensacji. IUVS wykrył trwałą warstwę meteorowych jonów Mg⁺ w okolicy 90 km, świadczącą o stałym dopływie materii z kosmosu [@crismani2017]. W eksperymentach z modelem klimatu cząstki dymu meteorowego z takiej materii działają jako jądra i prowadzą do powstawania chmur z lodu wodnego na dużych wysokościach [@hartwick2019].'
+      },
+      {
+        en: 'Low over the winter pole CO₂ also condenses into clouds, and some of it falls as snow [@hayne2012]. Water ice falls too: the Phoenix lidar recorded ice precipitating from night-time clouds [@whiteway2009], and simulations explain such snowfall by convection driven inside the clouds at night [@spiga2017].',
+        pl: 'Nisko nad zimowym biegunem CO₂ również zamarza, tworząc chmury, a część opada jako śnieg [@hayne2012]. Opada też lód wodny: lidar sondy Phoenix zarejestrował opad lodu z nocnych chmur [@whiteway2009], a symulacje wyjaśniają go konwekcją rozwijającą się nocą wewnątrz chmur [@spiga2017].'
+      }
+    ]
+  },
+  shapes: {
+    title: { en: 'Cloud shapes', pl: 'Kształty chmur' },
+    paragraphs: [
+      {
+        en: 'Cloudspotting on Mars: Shapes, a Zooniverse project by M. Crismani, M. Slipski and A. Kleinböhl, asks volunteers to mark distinct cloud forms in ultraviolet images from MAVEN/IUVS [@cloudspotting-shapes]. The short descriptions below are ours. Imaging from Mars Global Surveyor had already catalogued lee waves and spiral clouds [@wang2002].',
+        pl: 'Cloudspotting on Mars: Shapes, projekt na platformie Zooniverse prowadzony przez M. Crismaniego, M. Slipskiego i A. Kleinböhla, prosi wolontariuszy o zaznaczanie wyraźnych form chmur na ultrafioletowych zdjęciach z MAVEN/IUVS [@cloudspotting-shapes]. Poniższe krótkie opisy są nasze. Fale zawietrzne i chmury spiralne skatalogowano już wcześniej na zdjęciach z Mars Global Surveyor [@wang2002].'
+      }
+    ]
+  },
+  dust: {
+    title: { en: 'Dust', pl: 'Pył' },
+    paragraphs: [
+      {
+        en: 'Dust is raised in local and regional storms. Mars Orbiter Camera maps from 1999 show 783 of them, and half of the regional ones grew from the merging of local storms [@cantor2001]. In some years a storm encircles the planet. During the 2018 event, in Mars Year 34, the optical depth measured by Curiosity reached 8.5 [@guzewich2019].',
+        pl: 'Pył unoszą burze lokalne i regionalne. Na mapach z kamery Mars Orbiter Camera z 1999 roku widać ich 783, a połowa regionalnych powstała z połączenia burz lokalnych [@cantor2001]. W niektórych latach burza obejmuje całą planetę. W 2018 roku, w 34. roku marsjańskim, grubość optyczna zmierzona przez łazik Curiosity sięgnęła 8,5 [@guzewich2019].'
+      }
+    ]
+  }
+};
 
-export const INSTRUMENTS: Instrument[] = [
+/** The forms volunteers mark in Cloudspotting on Mars: Shapes (the project's own classes, described by us). */
+export const SHAPES: { name: T; text: T }[] = [
   {
-    id: 'mcs',
-    name: 'MCS',
-    full: 'Mars Climate Sounder',
-    spacecraft: 'MRO',
-    agency: 'NASA · JPL',
-    datasets: ['mcs-2025', 'mix-2025'],
-    band: { en: 'Thermal infrared limb sounder', pl: 'Sonda podczerwieni termicznej patrząca na horyzont' },
-    what: {
-      en: 'Looks at the limb (the horizon) of Mars and measures thermal emission in infrared channels. The science team retrieves vertical profiles of temperature, dust and water ice up to about 80 km, with column totals for each profile.',
-      pl: 'Patrzy na krawędź (horyzont) Marsa i mierzy emisję termiczną w kanałach podczerwieni. Zespół naukowy wyznacza z tego pionowe profile temperatury, pyłu i lodu wodnego do ok. 80 km oraz sumy kolumnowe dla każdego profilu.'
-    },
-    purpose: {
-      en: 'The atmosphere in three dimensions: where dust and ice sit in height, day and night, and how cold the air gets.',
-      pl: 'Atmosfera w trzech wymiarach: na jakiej wysokości są pył i lód, w dzień i w nocy, i jak zimne jest powietrze.'
-    },
-    inApp: {
-      en: 'Daytime profiles (09–19 local time) give the water-ice and dust column opacities, spread onto the grid with a Gaussian kernel of 1.6°. The CO₂ layer comes from all profiles: the coldest margin between temperature and the CO₂ frost point. The “Cloud heights (MCS)” view shows the profiles themselves: daily zonal means in 3° latitude × 2 km height bins (day and night), with a hatched overlay where the air is cold enough for CO₂ to freeze.',
-      pl: 'Profile dzienne (09–19 czasu lokalnego) dają grubość optyczną kolumny lodu wodnego i pyłu, rozkładaną na siatkę jądrem Gaussa o szerokości 1,6°. Warstwa CO₂ pochodzi ze wszystkich profili: najmniejszy zapas temperatury nad punktem szronu CO₂. Widok „Wysokość chmur (MCS)” pokazuje same profile: dzienne średnie strefowe w przedziałach 3° szerokości × 2 km wysokości (dzień i noc), z kreskowaniem tam, gdzie powietrze jest dość zimne, by CO₂ zamarzało.'
-    },
-    limits: {
-      en: 'Measures along narrow orbit tracks: each day covers only a small share of the planet. Column values are infrared opacities, not the same quantity as the UV optical depth from MARCI.',
-      pl: 'Mierzy wzdłuż wąskich śladów orbit: każdego dnia pokrywa tylko niewielką część planety. Wartości kolumnowe to grubość optyczna w podczerwieni, nie ta sama wielkość co grubość optyczna w UV z MARCI.'
-    },
-    archive: 'https://atmos.nmsu.edu/data_and_services/atmospheres_data/MARS/mcs.html',
-    mission: 'https://science.nasa.gov/mission/mars-reconnaissance-orbiter/'
+    name: { en: 'Disk (cap) clouds', pl: 'Chmury dyskowe (czapowe)' },
+    text: { en: 'Compact bright patches, often over a volcano. A surface map helps to tell them from frost or craters.', pl: 'Zwarte jasne plamy, często nad wulkanem. Mapa powierzchni pomaga odróżnić je od szronu i kraterów.' }
   },
   {
+    name: { en: 'Streak clouds', pl: 'Smugi' },
+    text: { en: 'Long, narrow and nearly straight, of about the same width along their length.', pl: 'Długie, wąskie, niemal proste, o podobnej szerokości na całej długości.' }
+  },
+  {
+    name: { en: 'Vortex clouds', pl: 'Chmury wirowe' },
+    text: { en: 'Bands that curl inward into a spiral, unlike a single long bend.', pl: 'Pasma zwijające się do środka w spiralę, a nie tylko łagodnie wygięte.' }
+  },
+  {
+    name: { en: 'Dotted clouds', pl: 'Chmury kropkowe' },
+    text: { en: 'Fields of small patches without a preferred direction.', pl: 'Pola drobnych płatów bez wyróżnionego kierunku.' }
+  },
+  {
+    name: { en: 'Gravity waves', pl: 'Fale grawitacyjne' },
+    text: { en: 'Rows of roughly parallel bands, spaced along one direction.', pl: 'Rzędy w przybliżeniu równoległych pasm, ułożonych wzdłuż jednego kierunku.' }
+  },
+  {
+    name: { en: 'Twilight clouds', pl: 'Chmury zmierzchowe' },
+    text: {
+      en: 'High clouds still lit beyond the day–night boundary. During the MY 34 dust storm IUVS saw such bands, more than 6,000 km long, past the evening terminator [@connour2020].',
+      pl: 'Wysokie chmury wciąż oświetlone za granicą dnia i nocy. Podczas burzy pyłowej w MY 34 IUVS obserwował takie pasy, dłuższe niż 6000 km, za wieczornym terminatorem [@connour2020].'
+    }
+  }
+];
+
+export type InstrumentId = 'marci' | 'exi' | 'mcs' | 'iuvs';
+
+export interface InstrumentNote {
+  id: InstrumentId;
+  name: T;
+  measures: T;
+  /** Processing steps of this app, one short sentence or two each. */
+  steps: T[];
+  limitation: T;
+  /** Count shown after the steps: a dataset and which of its statistics ({n} in `countText`). */
+  count?: { dataset: string; key: 'images' | 'profiles'; text: T };
+  archive: string;
+  sources: T;
+}
+
+export const INSTRUMENT_NOTES: InstrumentNote[] = [
+  {
     id: 'marci',
-    name: 'MARCI',
-    full: 'Mars Color Imager',
-    spacecraft: 'MRO',
-    agency: 'NASA · MSSS',
-    datasets: ['marci-my36'],
-    band: { en: 'Wide-angle camera, visible and ultraviolet', pl: 'Kamera szerokokątna, światło widzialne i ultrafiolet' },
-    what: {
-      en: 'Images the whole planet every day in strips from pole to pole, mostly around 3 pm local time. From its 320 nm ultraviolet band, Wolff et al. (2019) retrieved the optical depth of water-ice clouds and a polar-cap mask, as daily global maps.',
-      pl: 'Codziennie fotografuje całą planetę pasami od bieguna do bieguna, głównie ok. 15:00 czasu lokalnego. Z jej kanału ultrafioletu 320 nm Wolff i in. (2019) wyznaczyli grubość optyczną chmur z lodu wodnego i maskę czap polarnych, jako dzienne mapy globalne.'
+    name: { en: 'MARCI (Mars Color Imager), Mars Reconnaissance Orbiter', pl: 'MARCI (Mars Color Imager), Mars Reconnaissance Orbiter' },
+    measures: {
+      en: 'Wide-angle camera that images the planet daily in pole-to-pole swaths. Its 320 nm band is used to retrieve the column optical depth of water ice [@bell2009,@wolff2019].',
+      pl: 'Szerokokątna kamera fotografująca codziennie planetę pasami od bieguna do bieguna. Z jej kanału 320 nm wyznacza się grubość optyczną kolumny lodu wodnego [@bell2009,@wolff2019].'
     },
-    purpose: {
-      en: 'The daily weather of the whole planet over many Mars years: seasonal cloud belts, polar hoods and storms.',
-      pl: 'Codzienna pogoda całej planety przez wiele lat marsjańskich: sezonowe pasy chmur, kaptury polarne i burze.'
-    },
-    inApp: {
-      en: 'The daily maps (0.125°) are averaged to the 0.5° grid. Mars Year 36 is shown as a dataset; Mars Years 34–36 together form the seasonal climatology used for gap modes D and E and for the polar caps.',
-      pl: 'Mapy dzienne (0,125°) są uśredniane do siatki 0,5°. Rok marsjański 36 jest pokazany jako zbiór danych; lata 34–36 razem tworzą klimatologię sezonową używaną w trybach luk D i E oraz dla czap polarnych.'
-    },
-    limits: {
-      en: 'The published ice-cloud archive ends on 26 December 2022; the camera still works, but newer maps are not public. These are historical observations, not 2025 data.',
-      pl: 'Opublikowane archiwum map chmur kończy się 26 grudnia 2022 r.; kamera nadal działa, ale nowszych map nie udostępniono. To obserwacje historyczne, nie dane z 2025 r.'
+    steps: [
+      { en: 'The published daily maps (0.125°) are averaged 4 × 4 to the 0.5° grid.', pl: 'Opublikowane mapy dzienne (0,125°) są uśredniane 4 × 4 do siatki 0,5°.' },
+      { en: 'Mars Year 36 is shown as a dataset. Mars Years 34–36 together form the seasonal climatology used by gap modes D and E and by the polar caps.', pl: 'Rok marsjański 36 jest pokazany jako zbiór danych. Lata 34–36 razem tworzą klimatologię sezonową używaną w trybach luk D i E oraz dla czap polarnych.' }
+    ],
+    limitation: {
+      en: 'Historical data, not 2025 observations: the public ice-cloud archive ends on 26 December 2022 [@marci-maps]. From about Ls 85° to 135° of Mars Year 36 the published daily maps lack two longitude sectors, one of them over Tharsis.',
+      pl: 'Dane historyczne, nie obserwacje z 2025 r.: publiczne archiwum map chmur kończy się 26 grudnia 2022 r. [@marci-maps]. Od ok. Ls 85° do 135° roku marsjańskiego 36 w publikowanych mapach dziennych brakuje dwóch sektorów długości, w tym jednego nad Tharsis.'
     },
     archive: 'https://asimov.msss.com/mro_marci_iceclouds/',
-    mission: 'https://science.nasa.gov/mission/mars-reconnaissance-orbiter/'
+    sources: { en: 'Instrument, retrieval and data set [@bell2009,@wolff2019,@marci-maps].', pl: 'Instrument, metoda wyznaczania i zbiór danych [@bell2009,@wolff2019,@marci-maps].' }
   },
   {
     id: 'exi',
-    name: 'EXI',
-    full: 'Emirates eXploration Imager',
-    spacecraft: 'Hope',
-    agency: 'UAE · MBRSC',
-    datasets: ['exi-2025', 'mix-uv-2025', 'mix-2025'],
-    band: { en: 'Multispectral imager: ultraviolet and visible filters', pl: 'Kamera wielospektralna: filtry ultrafioletu i światła widzialnego' },
-    what: {
-      en: 'Takes images of the whole disk of Mars through ultraviolet and visible filters, several times a day and at many local times, from Hope’s high, wide orbit.',
-      pl: 'Wykonuje zdjęcia całej tarczy Marsa przez filtry ultrafioletu i światła widzialnego, kilka razy dziennie i o wielu porach lokalnych, z wysokiej, szerokiej orbity Hope.'
+    name: { en: 'EXI (Emirates Exploration Imager), Emirates Mars Mission (Hope)', pl: 'EXI (Emirates Exploration Imager), Emirates Mars Mission (Hope)' },
+    measures: {
+      en: 'Images the whole disk of Mars through ultraviolet and visible filters at a range of local times [@jones2021,@amiri2022].',
+      pl: 'Fotografuje całą tarczę Marsa przez filtry ultrafioletowe i widzialne o różnych porach lokalnych [@jones2021,@amiri2022].'
     },
-    purpose: {
-      en: 'Clouds, ozone and dust across the day-side disk, and how they change through the day.',
-      pl: 'Chmury, ozon i pył na całej dziennej tarczy oraz ich zmiany w ciągu doby.'
+    steps: [
+      { en: 'F320 (320 nm) images are projected pixel by pixel using their latitude and longitude backplanes.', pl: 'Zdjęcia F320 (320 nm) są rzutowane piksel po pikselu na podstawie dołączonych map szerokości i długości.' },
+      { en: 'Each pixel is divided by the image’s median brightness for the same viewing geometry (bins of incidence × emission angle, |lat| < 50°).', pl: 'Każdy piksel jest dzielony przez medianę jasności zdjęcia dla tej samej geometrii obserwacji (przedziały kąta padania × kąta emisji, |szer.| < 50°).' },
+      { en: 'Ice clouds are bright over the UV-dark surface, so the result is a relative cloud index. It is not a calibrated optical depth.', pl: 'Chmury lodowe są jasne na tle ciemnej w UV powierzchni, więc wynikiem jest względny wskaźnik zachmurzenia. Nie jest to skalibrowana grubość optyczna.' }
+    ],
+    limitation: {
+      en: 'A relative, dimensionless brightness index. Frost and the polar caps are also bright in the ultraviolet.',
+      pl: 'Względny, bezwymiarowy wskaźnik jasności. Szron i czapy polarne również są jasne w ultrafiolecie.'
     },
-    inApp: {
-      en: 'The F320 (320 nm) images are projected pixel by pixel using their latitude/longitude backplanes. Each pixel is divided by the image’s median brightness for the same viewing geometry (bins of incidence × emission angle, |lat| < 50°). Ice clouds are bright over the UV-dark surface, so the result is a relative cloud index.',
-      pl: 'Zdjęcia F320 (320 nm) są rzutowane piksel po pikselu według dołączonych map szerokości i długości. Każdy piksel jest dzielony przez medianę jasności zdjęcia dla tej samej geometrii obserwacji (przedziały kąta padania × kąta emisji, |szer.| < 50°). Chmury lodowe są jasne na ciemnej w UV powierzchni, więc wynik to względny wskaźnik zachmurzenia.'
-    },
-    limits: {
-      en: 'A relative, dimensionless brightness index — not a calibrated optical depth. Frost and the polar caps are also bright in the ultraviolet.',
-      pl: 'Względny, bezwymiarowy wskaźnik jasności — nie skalibrowana grubość optyczna. Szron i czapy polarne też są jasne w ultrafiolecie.'
-    },
+    count: { dataset: 'exi-2025', key: 'images', text: { en: 'Images used in this period: {n}.', pl: 'Liczba zdjęć użytych w tym okresie: {n}.' } },
     archive: 'https://sdc.emiratesmarsmission.ae/',
-    mission: 'https://www.emiratesmarsmission.ae/'
+    sources: { en: 'Instrument, mission and data archive [@jones2021,@amiri2022,@emm-sdc].', pl: 'Instrument, misja i archiwum danych [@jones2021,@amiri2022,@emm-sdc].' }
+  },
+  {
+    id: 'mcs',
+    name: { en: 'MCS (Mars Climate Sounder), Mars Reconnaissance Orbiter', pl: 'MCS (Mars Climate Sounder), Mars Reconnaissance Orbiter' },
+    measures: {
+      en: 'Infrared radiometer that views the limb. The instrument team retrieves vertical profiles of temperature, dust and water-ice opacity, to about 80–90 km for temperature [@mccleese2007,@kleinbohl2009].',
+      pl: 'Radiometr podczerwieni patrzący na krawędź tarczy. Zespół instrumentu wyznacza pionowe profile temperatury oraz nieprzezroczystości pyłu i lodu wodnego, dla temperatury do ok. 80–90 km [@mccleese2007,@kleinbohl2009].'
+    },
+    steps: [
+      { en: 'Daytime profiles (09–19 local time) give the water-ice and dust column opacities.', pl: 'Profile dzienne (09–19 czasu lokalnego) dają kolumnowe grubości optyczne lodu wodnego i pyłu.' },
+      { en: 'The values are spread onto the grid with a Gaussian kernel of 1.6°.', pl: 'Wartości są rozkładane na siatkę jądrem Gaussa o szerokości 1,6°.' },
+      { en: 'The CO₂ layer uses all profiles: the smallest margin between temperature and the CO₂ frost point [@james1992].', pl: 'Warstwa CO₂ korzysta ze wszystkich profili: liczy się najmniejszy zapas temperatury nad punktem szronu CO₂ [@james1992].' },
+      { en: 'The Cloud heights view shows the profiles themselves: daily zonal means in bins of 3° latitude × 2 km height (day and night), hatched where the air is cold enough for CO₂ to freeze.', pl: 'Widok „Wysokość chmur” pokazuje same profile: dzienne średnie strefowe w przedziałach 3° szerokości × 2 km wysokości (dzień i noc), z kreskowaniem tam, gdzie powietrze jest dość zimne, by CO₂ zamarzał.' }
+    ],
+    limitation: {
+      en: 'Measurements follow narrow orbit tracks, so each day covers a small part of the planet. Column values are infrared opacities, not the UV optical depth from MARCI.',
+      pl: 'Pomiary biegną wąskimi śladami orbit, więc każdego dnia obejmują niewielką część planety. Wartości kolumnowe to grubości optyczne w podczerwieni, a nie grubość optyczna w UV z MARCI.'
+    },
+    count: { dataset: 'mcs-2025', key: 'profiles', text: { en: 'Daytime profiles used in this period: {n}.', pl: 'Liczba profili dziennych użytych w tym okresie: {n}.' } },
+    archive: 'https://atmos.nmsu.edu/data_and_services/atmospheres_data/MARS/mcs.html',
+    sources: { en: 'Instrument, retrieval and data set [@mccleese2007,@kleinbohl2009,@mcs-ddr].', pl: 'Instrument, metoda wyznaczania i zbiór danych [@mccleese2007,@kleinbohl2009,@mcs-ddr].' }
   },
   {
     id: 'iuvs',
-    name: 'IUVS',
-    full: 'Imaging Ultraviolet Spectrograph',
-    spacecraft: 'MAVEN',
-    agency: 'NASA · LASP',
-    datasets: ['iuvs-2025', 'iuvs-color-2025', 'mix-uv-2025'],
-    band: { en: 'Ultraviolet imaging spectrograph (110–340 nm)', pl: 'Spektrograf obrazujący w ultrafiolecie (110–340 nm)' },
-    what: {
-      en: 'A scanning spectrograph: near the top of each orbit it sweeps its slit across the disk and records a spectrum for every pixel, building images of the planet in many ultraviolet wavelengths at once.',
-      pl: 'Spektrograf skanujący: w najwyższym punkcie każdej orbity przesuwa szczelinę po tarczy i zapisuje widmo dla każdego piksela, tworząc obrazy planety w wielu długościach fal ultrafioletu naraz.'
+    name: { en: 'IUVS (Imaging Ultraviolet Spectrograph), MAVEN', pl: 'IUVS (Imaging Ultraviolet Spectrograph), MAVEN' },
+    measures: {
+      en: 'Ultraviolet spectrograph that scans its slit across the disk near the top of each orbit and records a spectrum for every pixel [@jakosky2015,@mcclintock2015]. Optical depths of ice and dust can be retrieved from such data [@connour2024]; the index used here is simpler.',
+      pl: 'Spektrograf ultrafioletowy, który w pobliżu apocentrum każdej orbity przesuwa szczelinę po tarczy i zapisuje widmo dla każdego piksela [@jakosky2015,@mcclintock2015]. Z takich danych można wyznaczać grubości optyczne lodu i pyłu [@connour2024]; użyty tu wskaźnik jest prostszy.'
     },
-    purpose: {
-      en: 'The upper atmosphere, ozone, dust and ice clouds seen in the ultraviolet; the source of the Cloudspotting on Mars: Shapes images.',
-      pl: 'Wyższa atmosfera, ozon, pył i chmury lodowe widziane w ultrafiolecie; źródło zdjęć Cloudspotting on Mars: Shapes.'
+    steps: [
+      { en: 'Apoapse mid-UV scans. Radiance is averaged over 280–315 nm, where ice is bright and ozone absorbs only weakly at low latitudes.', pl: 'Skany w średnim UV z apocentrum. Radiancja jest uśredniana w zakresie 280–315 nm, gdzie lód jest jasny, a ozon na niskich szerokościach pochłania słabo.' },
+      { en: 'Each orbit is normalised by a fitted surface model of Minnaert type [@minnaert1941], log I = a + k·log cos(SZA) + m·log cos(EMA) plus quadratic terms, refitted without the bright (cloudy) pixels.', pl: 'Każda orbita jest normalizowana dopasowanym modelem powierzchni typu Minnaerta [@minnaert1941], log I = a + k·log cos(SZA) + m·log cos(EMA) z wyrazami kwadratowymi, dopasowywanym ponownie bez jasnych (pochmurnych) pikseli.' },
+      { en: 'A per-orbit flat field across the 50 slit pixels (the median ratio to the surface model at each pixel, about 10% peak to peak) is divided out to remove stripes along the scans. It can also remove a little of any smooth haze gradient across a scan.', pl: 'Dla każdej orbity dzielimy przez płaskie pole wzdłuż 50 pikseli szczeliny (mediana stosunku do modelu powierzchni w każdym pikselu, ok. 10% międzyszczytowo), co usuwa pasy wzdłuż skanów. Może to też usunąć część łagodnego gradientu mgły w poprzek skanu.' },
+      { en: 'Neighbouring swaths overlap. One gain per swath is fitted from the overlaps (at most ±10%) and divided out. A further per-swath correction for narrow slit stripes (at most ±8%) is applied only where both halves of a swath show them. Together these can also remove real brightness differences between swaths and thin features that run along a scan.', pl: 'Sąsiednie pasy częściowo się pokrywają. Z nakładek dopasowuje się po jednym wzmocnieniu na pas (najwyżej ±10%) i dzieli przez nie dane. Dodatkową poprawkę wąskich pasów szczeliny w obrębie pojedynczego skanu (najwyżej ±8%) stosuje się tylko tam, gdzie widać je w obu jego połowach. Zabiegi te mogą też usunąć rzeczywiste różnice jasności między skanami i cienkie struktury biegnące wzdłuż skanu.' },
+      { en: 'Where swaths overlap, pixels near a swath edge (the outer 8 slit pixels, the first and last 6 scan steps) get less weight. This blends the overlap and can smooth small structure there.', pl: 'Tam, gdzie pasy się pokrywają, piksele przy brzegu pasa (8 skrajnych pikseli szczeliny, 6 pierwszych i ostatnich kroków skanu) mają mniejszą wagę. Wygładza to przejście i może rozmyć drobne struktury w tym miejscu.' },
+      { en: 'The edges of each scan and the rim of the disk (SZA > 72°, EMA > 66°) are dropped, because they came out too bright and looked like clouds.', pl: 'Krawędzie każdego skanu i obrzeże tarczy (SZA > 72°, EMA > 66°) są odrzucane, bo wychodziły za jasne i wyglądały jak chmury.' },
+      { en: 'Each pixel fills the grid cells inside its corner coordinates.', pl: 'Każdy piksel wypełnia komórki siatki leżące wewnątrz jego narożników.' },
+      { en: 'Seams 1–2 cells wide between scans are filled with the mean of the observed neighbours and shown as observed.', pl: 'Szwy o szerokości 1–2 komórek między skanami wypełnia się średnią z obserwowanych sąsiadów i pokazuje jako zaobserwowane.' },
+      { en: 'Two orbits a day are used, and each day is divided by its own median over 50°S–50°N.', pl: 'Używane są dwie orbity dziennie, a każdy dzień dzieli się przez jego własną medianę z pasa 50°S–50°N.' }
+    ],
+    limitation: {
+      en: 'A relative index, coarser than EXI; faint darker seams can remain between scans. The value 1 means this orbit’s typical surface between 50°S and 50°N, re-centred on the day’s median, so disk-wide hazes and clouds near the terminator are partly removed. At high latitudes ozone absorption at 280–315 nm can dim clouds. Only the last two months before contact with MAVEN was lost [@nasa-maven2025] are included: 1 October to 5 December 2025, with no data on 5–6 November.',
+      pl: 'Wskaźnik względny, o mniejszej rozdzielczości niż EXI; między skanami mogą zostać słabe, ciemniejsze szwy. Wartość 1 oznacza typową powierzchnię danej orbity między 50°S a 50°N, wycentrowaną na medianie dnia, więc mgły obejmujące całą tarczę i chmury przy terminatorze są częściowo usuwane. Na wysokich szerokościach pochłanianie przez ozon w zakresie 280–315 nm może przyciemniać chmury. Uwzględniono tylko ostatnie dwa miesiące przed utratą łączności z MAVEN [@nasa-maven2025]: od 1 października do 5 grudnia 2025 r., bez danych z 5–6 listopada.'
     },
-    inApp: {
-      en: 'Mid-UV radiance averaged over 280–315 nm, where ice is bright and ozone absorbs only weakly at low latitudes. Each orbit is normalised by a fitted Minnaert-type surface model, log I = a + k·log cos(SZA) + m·log cos(EMA) plus quadratic terms, refitted without bright (cloudy) pixels; each pixel fills the grid cells inside its corner coordinates. The edges of each scan and the rim of the disk (SZA > 72°, EMA > 66°) are dropped, because they came out too bright and looked like clouds. Seams 1–2 cells wide between scans are filled with the mean of the observed neighbours and shown as observed. Two orbits a day are used, and each day is divided by its own median over 50°S–50°N. A per-orbit flat field across the 50 slit pixels (the median ratio to the surface model at each pixel, about 10% peak-to-peak) is divided out to remove stripes along the scans; it can also remove a little of any smooth haze gradient across a scan.',
-      pl: 'Radiancja w średnim UV uśredniona dla 280–315 nm, gdzie lód jest jasny, a ozon pochłania tylko słabo na niskich szerokościach. Każda orbita jest normalizowana dopasowanym modelem powierzchni typu Minnaerta, log I = a + k·log cos(SZA) + m·log cos(EMA) z wyrazami kwadratowymi, dopasowywanym ponownie bez jasnych (pochmurnych) pikseli; każdy piksel wypełnia komórki siatki wewnątrz swoich narożników. Krawędzie każdego skanu i obrzeże tarczy (SZA > 72°, EMA > 66°) są odrzucane, bo wychodziły za jasne i udawały chmury. Szwy o szerokości 1–2 komórek między skanami są wypełniane średnią z obserwowanych sąsiadów i pokazywane jako zaobserwowane. Używane są dwie orbity dziennie, a każdy dzień jest dzielony przez własną medianę z pasa 50°S–50°N. Dzielone jest płaskie pole wzdłuż 50 pikseli szczeliny, wyznaczane dla każdej orbity (mediana stosunku do modelu powierzchni w każdym pikselu, ok. 10% międzyszczytowo), które usuwa pasy wzdłuż skanów; może też usunąć część łagodnego gradientu mgły w poprzek skanu.'
-    },
-    limits: {
-      en: 'A relative index, coarser than EXI; faint darker seams can remain between scans. 1 means this orbit’s typical surface between 50°S and 50°N (also re-centred on the day’s median), so disk-wide hazes and clouds near the terminator are partly removed; at high latitudes ozone absorption in the 280–315 nm band can dim clouds. A preview of the last two months of the mission only (1 Oct – 5 Dec 2025, no data 5–6 Nov).',
-      pl: 'Względny wskaźnik, grubszy niż EXI; między skanami mogą zostać delikatne, ciemniejsze szwy. Wartość 1 oznacza typową powierzchnię tej orbity między 50°S a 50°N (dodatkowo wycentrowaną na medianie dnia), więc mgły obejmujące całą tarczę i chmury przy terminatorze są częściowo usuwane; na wysokich szerokościach pochłanianie przez ozon w paśmie 280–315 nm może przyciemniać chmury. Podgląd tylko ostatnich dwóch miesięcy misji (1 paź – 5 gru 2025, brak danych 5–6 lis).'
-    },
+    count: { dataset: 'iuvs-2025', key: 'images', text: { en: 'Orbits used in this period: {n}.', pl: 'Liczba orbit użytych w tym okresie: {n}.' } },
     archive: 'https://atmos.nmsu.edu/data_and_services/atmospheres_data/MAVEN/maven_iuvs.html',
-    mission: 'https://science.nasa.gov/mission/maven/'
+    sources: { en: 'Mission, instrument and data set [@jakosky2015,@mcclintock2015,@iuvs-l1b].', pl: 'Misja, instrument i zbiór danych [@jakosky2015,@mcclintock2015,@iuvs-l1b].' }
   }
 ];
 
-export type Quality = 'measured' | 'derived' | 'estimated';
+/** Products derived from more than one source, or shown only as pictures. */
+export const PRODUCT_NOTES: { name: T; steps: T[]; limitation: T }[] = [
+  {
+    name: { en: 'IUVS UV colour pictures', pl: 'Obrazy IUVS w barwach UV' },
+    steps: [
+      { en: 'The same apoapse scans are shown as daily false-colour pictures. Three mid-UV bands (red 285–312 nm, green 250–280 nm, blue 205–245 nm) are projected onto the map.', pl: 'Te same skany z apocentrum są pokazane jako dzienne obrazy w fałszywych barwach. Na mapę rzutowane są trzy pasma średniego UV (czerwone 285–312 nm, zielone 250–280 nm, niebieskie 205–245 nm).' },
+      { en: 'Each orbit is stretched separately (log radiance, percentile clip, partial histogram equalisation). The colour weights, a fixed tan tint and a white limb tint were chosen for the look.', pl: 'Każda orbita jest rozciągana osobno (logarytm radiancji, obcięcie percentyli, częściowe wyrównanie histogramu). Wagi barw, stały beżowy odcień i biały odcień brzegu tarczy dobrano ze względu na wygląd.' },
+      { en: 'Per orbit and colour channel, the median pattern along the slit is removed and one gain per swath is fitted from the overlaps (at most ±10%). Where swaths overlap, interior pixels are preferred to edge pixels. This can also remove real gradients along the slit and real differences between swaths.', pl: 'Dla każdej orbity i kanału barwnego usuwa się medianowy wzorzec wzdłuż szczeliny i dopasowuje z nakładek po jednym wzmocnieniu na pas (najwyżej ±10%). Tam, gdzie pasy się pokrywają, piksele ze środka pasa mają pierwszeństwo przed brzegowymi. Może to też usunąć rzeczywiste gradienty wzdłuż szczeliny i różnice między pasami.' },
+      { en: 'Colour fades to neutral at solar zenith angles of 55–75°.', pl: 'Barwa przechodzi w neutralną przy kątach zenitalnych Słońca 55–75°.' },
+      { en: 'Gaps of up to 14 cells (about 3.5°) between scans are interpolated and shown as observed.', pl: 'Luki do 14 komórek (około 3,5°) między skanami są interpolowane i pokazywane jako zaobserwowane.' },
+      { en: 'The style follows the images of Cloudspotting on Mars: Shapes [@cloudspotting-shapes].', pl: 'Styl wzorowany jest na obrazach z projektu Cloudspotting on Mars: Shapes [@cloudspotting-shapes].' }
+    ],
+    limitation: {
+      en: 'Display imagery, not a measurement. Colours are not comparable between days and there is no numeric scale. Bright, bluish-white patches are usually ice cloud or haze and the tan background is the surface. Purple tints, which can come from ozone absorption, are muted towards the terminator and poles.',
+      pl: 'Obraz poglądowy, a nie pomiar. Barw nie można porównywać między dniami i nie ma skali liczbowej. Jasne, białoniebieskie plamy to zwykle chmury lodowe lub mgła, a beżowe tło to powierzchnia. Fioletowe odcienie, które mogą pochodzić z pochłaniania przez ozon, są stłumione w stronę terminatora i biegunów.'
+    }
+  },
+  {
+    name: { en: 'Mix UV: EXI + IUVS', pl: 'Mix UV: EXI + IUVS' },
+    steps: [
+      { en: 'IUVS is quantile-mapped onto the EXI scale, fitted only on dates and cells seen by both.', pl: 'IUVS dopasowuje się kwantylowo do skali EXI, wyłącznie na datach i komórkach widzianych przez oba instrumenty.' },
+      { en: 'Where both observed, the value is a weighted mean (0.65 EXI, 0.35 IUVS). Before 6 November 2025 the map is IUVS only.', pl: 'Gdzie obserwowały oba, wartość jest średnią ważoną (0,65 EXI, 0,35 IUVS). Przed 6 listopada 2025 r. mapa pochodzi tylko z IUVS.' }
+    ],
+    limitation: { en: 'Different local times are combined into one day.', pl: 'Łączy w jednym dniu różne pory lokalne.' }
+  },
+  {
+    name: { en: 'Merged: EXI + MCS', pl: 'Połączone: EXI + MCS' },
+    steps: [
+      { en: 'EXI is used where it observed; elsewhere, MCS water ice quantile-mapped onto the EXI scale. Dust and the CO₂ index come from MCS.', pl: 'Tam, gdzie obserwował EXI, używa się jego danych; gdzie indziej lodu wodnego z MCS dopasowanego kwantylowo do skali EXI. Pył i wskaźnik CO₂ pochodzą z MCS.' },
+      { en: 'The share of each source on a given day is reported on the map.', pl: 'Na mapie podany jest udział każdego źródła w danym dniu.' }
+    ],
+    limitation: { en: 'Ultraviolet and infrared on one relative scale: compare patterns, not amounts.', pl: 'Ultrafiolet i podczerwień na jednej skali względnej: można porównywać wzorce, nie ilości.' }
+  }
+];
 
-export const LAYERS: {
-  id: 'h2o' | 'co2' | 'dust';
-  name: T;
-  what: T;
-  indicator: T;
-  sources: T;
-  status: T;
-  more: T;
-  /** Which data-status badges apply (the others are shown as not applicable). */
-  badges: Quality[];
-  /** Shown as a prominent warning on the card. */
-  notCloud?: boolean;
-}[] = [
+/** Rows of the dataset table, in reading order. */
+export const DATASET_ROWS: { id: string; quantity: T }[] = [
+  { id: 'marci-my36', quantity: { en: 'Water-ice column optical depth at 320 nm', pl: 'Kolumnowa grubość optyczna lodu wodnego przy 320 nm' } },
+  { id: 'exi-2025', quantity: { en: 'Relative UV cloud index (320 nm)', pl: 'Względny wskaźnik zachmurzenia w UV (320 nm)' } },
+  { id: 'mcs-2025', quantity: { en: 'Infrared water-ice and dust column opacity; CO₂ condition index', pl: 'Kolumnowa grubość optyczna lodu i pyłu w podczerwieni; wskaźnik warunków CO₂' } },
+  { id: 'iuvs-2025', quantity: { en: 'Relative UV cloud index (280–315 nm)', pl: 'Względny wskaźnik zachmurzenia w UV (280–315 nm)' } },
+  { id: 'iuvs-color-2025', quantity: { en: 'False-colour picture, no numbers', pl: 'Obraz w fałszywych barwach, bez wartości' } },
+  { id: 'mix-uv-2025', quantity: { en: 'Relative UV cloud index', pl: 'Względny wskaźnik zachmurzenia w UV' } },
+  { id: 'mix-2025', quantity: { en: 'Relative cloud index; MCS dust and CO₂ index', pl: 'Względny wskaźnik zachmurzenia; pył i wskaźnik CO₂ z MCS' } }
+];
+
+export const LAYERS: { id: 'h2o' | 'co2' | 'dust'; name: T; shown: T; sources: T; reading: T }[] = [
   {
     id: 'h2o',
-    name: { en: 'Water ice (H₂O)', pl: 'Lód wodny (H₂O)' },
-    what: {
-      en: 'The common Martian clouds: crystals a few micrometres across, frozen onto dust. They are thin (optical depth ~0.1–0.5) and follow the seasons — the aphelion belt around the equator, hoods over the poles, plumes on the volcanoes.',
-      pl: 'Typowe chmury Marsa: kryształki o średnicy kilku mikrometrów, zamarznięte na pyle. Są cienkie (grubość optyczna ~0,1–0,5) i podążają za porami roku — pas afelium wokół równika, kaptury nad biegunami, pióropusze nad wulkanami.'
-    },
-    indicator: {
-      en: 'Optical depth at 320 nm (MARCI), infrared column opacity (MCS), or a relative UV brightness index (EXI, IUVS and the merged datasets).',
-      pl: 'Grubość optyczna przy 320 nm (MARCI), grubość optyczna kolumny w podczerwieni (MCS) albo względny wskaźnik jasności UV (EXI, IUVS i zbiory łączone).'
-    },
-    badges: ['derived', 'estimated'],
-    sources: { en: 'MARCI · EXI · IUVS · MCS', pl: 'MARCI · EXI · IUVS · MCS' },
-    status: {
-      en: 'Derived from observations on the day shown; values filled by a gap mode are estimates and drawn fainter or stippled.',
-      pl: 'Wyznaczone z obserwacji z danego dnia; wartości wypełnione trybem luk to szacunki, rysowane bledziej lub w kropki.'
-    },
-    more: {
-      en: 'Different instruments measure different quantities at different times of day. The merged datasets put them on one relative scale by quantile matching — useful for patterns, not for comparing absolute amounts.',
-      pl: 'Różne instrumenty mierzą różne wielkości o różnych porach dnia. Zbiory łączone sprowadzają je do jednej skali względnej przez dopasowanie kwantyli — dobre do wzorców, nie do porównywania ilości bezwzględnych.'
-    }
+    name: { en: 'Water ice', pl: 'Lód wodny' },
+    shown: { en: 'Optical depth at 320 nm (MARCI), infrared column opacity (MCS), or a relative UV index (EXI, IUVS, merged).', pl: 'Grubość optyczna przy 320 nm (MARCI), grubość optyczna kolumny w podczerwieni (MCS) albo względny wskaźnik UV (EXI, IUVS, zbiory łączone).' },
+    sources: { en: 'MARCI, EXI, IUVS, MCS', pl: 'MARCI, EXI, IUVS, MCS' },
+    reading: { en: 'EXI and IUVS values are relative indices, not amounts of ice.', pl: 'Wartości EXI i IUVS to wskaźniki względne, a nie ilości lodu.' }
   },
   {
     id: 'co2',
-    name: { en: 'Carbon dioxide ice (CO₂)', pl: 'Lód z dwutlenku węgla (CO₂)' },
-    what: {
-      en: 'Where the air becomes cold enough for CO₂ itself to freeze: high in the mesosphere and over the winter poles, where dry-ice clouds and snow can form.',
-      pl: 'Tam, gdzie powietrze robi się tak zimne, że zamarza sam CO₂: wysoko w mezosferze i nad zimowymi biegunami, gdzie mogą powstawać chmury i śnieg z suchego lodu.'
-    },
-    indicator: {
-      en: 'A dimensionless index of favourable conditions from MCS temperature profiles: (3 K − coldest margin above the CO₂ frost point) / 6 K, clipped to 0–1. The frost point follows James et al. (1992).',
-      pl: 'Bezwymiarowy wskaźnik sprzyjających warunków z profili temperatury MCS: (3 K − najmniejszy zapas nad punktem szronu CO₂) / 6 K, obcięty do 0–1. Punkt szronu według James i in. (1992).'
-    },
-    badges: ['derived', 'estimated'],
-    notCloud: true,
-    sources: { en: 'MCS (also in the merged EXI + MCS dataset)', pl: 'MCS (także w zbiorze łączonym EXI + MCS)' },
-    status: {
-      en: 'Favourable formation conditions, not detected clouds: MCS published no CO₂-ice retrievals for this period.',
-      pl: 'Sprzyjające warunki powstawania, nie wykryte chmury: MCS nie opublikował pomiarów lodu CO₂ dla tego okresu.'
-    },
-    more: {
-      en: 'A high value means the measured temperature is at or below the frost point somewhere in the profile. Whether a cloud actually formed also depends on nucleation and supersaturation, which this index does not capture.',
-      pl: 'Wysoka wartość oznacza, że zmierzona temperatura gdzieś w profilu jest na poziomie punktu szronu lub poniżej. Czy chmura rzeczywiście powstała, zależy też od zarodkowania i przesycenia, których wskaźnik nie uwzględnia.'
-    }
+    name: { en: 'CO₂ ice conditions', pl: 'Warunki dla lodu CO₂' },
+    shown: { en: '(3 K − smallest margin above the CO₂ frost point) / 6 K, clipped to 0–1, from MCS temperature profiles [@james1992].', pl: '(3 K − najmniejszy zapas nad punktem szronu CO₂) / 6 K, obcięte do 0–1, z profili temperatury MCS [@james1992].' },
+    sources: { en: 'MCS, also in Merged', pl: 'MCS, także w zbiorze łączonym' },
+    reading: { en: 'This is not a cloud detection. It marks where CO₂ could condense; whether a cloud formed also depends on nucleation and supersaturation. No CO₂-ice retrievals are used.', pl: 'To nie jest wykrycie chmury. Wskaźnik pokazuje, gdzie CO₂ mógłby zamarzać; to, czy chmura powstała, zależy też od zarodkowania i przesycenia. Nie używamy pomiarów lodu CO₂.' }
   },
   {
     id: 'dust',
-    name: { en: 'Atmospheric dust', pl: 'Pył w atmosferze' },
-    what: {
-      en: 'Fine mineral dust lifted by winds and dust devils. It warms the air by absorbing sunlight; in some years regional storms merge into a global one.',
-      pl: 'Drobny pył mineralny podnoszony przez wiatr i diabły pyłowe. Ogrzewa powietrze, pochłaniając światło; w niektórych latach burze regionalne łączą się w globalną.'
-    },
-    indicator: {
-      en: 'Infrared dust column opacity from daytime MCS profiles (dimensionless).',
-      pl: 'Grubość optyczna kolumny pyłu w podczerwieni z dziennych profili MCS (bezwymiarowa).'
-    },
-    badges: ['derived', 'estimated'],
-    sources: { en: 'MCS (also in the merged EXI + MCS dataset)', pl: 'MCS (także w zbiorze łączonym EXI + MCS)' },
-    status: {
-      en: 'Derived from the day’s observations along the orbit tracks; between tracks it is unknown unless a gap mode fills it.',
-      pl: 'Wyznaczony z obserwacji danego dnia wzdłuż śladów orbit; między śladami jest nieznany, chyba że wypełni go tryb luk.'
-    },
-    more: {
-      en: 'Infrared dust opacity is lower than the visible optical depth often quoted for Mars dust; compare its patterns, not its numbers, with other sources.',
-      pl: 'Grubość optyczna pyłu w podczerwieni jest mniejsza niż często podawana grubość w świetle widzialnym; porównuj z innymi źródłami wzorce, nie liczby.'
-    }
+    name: { en: 'Dust', pl: 'Pył' },
+    shown: { en: 'Infrared dust column opacity from daytime MCS profiles.', pl: 'Kolumnowa grubość optyczna pyłu w podczerwieni z dziennych profili MCS.' },
+    sources: { en: 'MCS, also in Merged', pl: 'MCS, także w zbiorze łączonym' },
+    reading: { en: 'An infrared quantity, not the visible optical depth often quoted for Mars dust [@kleinbohl2009].', pl: 'Wielkość w podczerwieni, inna niż często podawana dla marsjańskiego pyłu grubość optyczna w świetle widzialnym [@kleinbohl2009].' }
   }
 ];
 
-export const METHOD_STEPS: { no: string; title: T; text: T }[] = [
+export const QUALITY: { name: T; text: T }[] = [
   {
-    no: '01',
-    title: { en: 'Data acquisition', pl: 'Pozyskanie danych' },
-    text: {
-      en: 'Public archives are downloaded: MCS profiles and IUVS scans from NASA’s Planetary Data System, MARCI cloud maps from MSSS, EXI images from the Emirates Mars Mission Science Data Center.',
-      pl: 'Pobierane są publiczne archiwa: profile MCS i skany IUVS z Planetary Data System NASA, mapy chmur MARCI z MSSS, zdjęcia EXI z centrum danych Emirates Mars Mission.'
-    }
+    name: { en: 'Measured', pl: 'Zmierzone' },
+    text: { en: 'Radiances and brightness recorded by the instruments. The map does not show these directly, apart from the UV colour pictures, which are stretched for display.', pl: 'Radiancje i jasność zapisane przez instrumenty. Mapa nie pokazuje ich bezpośrednio, poza obrazami w barwach UV, rozciągniętymi na potrzeby wyświetlania.' }
   },
   {
-    no: '02',
-    title: { en: 'Data processing', pl: 'Przetwarzanie' },
-    text: {
-      en: 'Each instrument is processed on its own terms: optical depth (MARCI), infrared opacities and a frost-point margin (MCS), geometry-normalised UV brightness (EXI, IUVS).',
-      pl: 'Każdy instrument jest przetwarzany na własnych zasadach: grubość optyczna (MARCI), grubości optyczne w podczerwieni i zapas nad punktem szronu (MCS), jasność UV znormalizowana względem geometrii (EXI, IUVS).'
-    }
+    name: { en: 'Derived', pl: 'Wyznaczone' },
+    text: { en: 'Computed from the observations of that day: optical depths, opacities, relative indices and the CO₂ condition index.', pl: 'Obliczone z obserwacji z danego dnia: grubości optyczne, wskaźniki względne i wskaźnik warunków CO₂.' }
   },
   {
-    no: '03',
-    title: { en: 'Geographic projection', pl: 'Rzutowanie geograficzne' },
-    text: {
-      en: 'Everything is resampled to one 720 × 360 grid of 0.5° cells: averaging (MARCI), Gaussian splatting (MCS), per-pixel projection with lat/lon backplanes (EXI) or pixel corners (IUVS).',
-      pl: 'Wszystko jest przeliczane na jedną siatkę 720 × 360 komórek po 0,5°: uśrednianie (MARCI), rozkład jądrem Gaussa (MCS), rzutowanie pikseli według map szerokości/długości (EXI) albo narożników pikseli (IUVS).'
-    }
-  },
-  {
-    no: '04',
-    title: { en: 'Data integration', pl: 'Łączenie danych' },
-    text: {
-      en: 'Compatible products are merged: EXI with IUVS (same UV physics), and EXI with MCS where EXI saw nothing, after quantile matching onto the EXI scale. The source of each day is reported.',
-      pl: 'Zgodne produkty są łączone: EXI z IUVS (ta sama fizyka UV) oraz EXI z MCS tam, gdzie EXI nic nie widział, po dopasowaniu kwantyli do skali EXI. Udział każdego źródła danego dnia jest podawany.'
-    }
-  },
-  {
-    no: '05',
-    title: { en: 'Gap handling', pl: 'Obsługa luk' },
-    text: {
-      en: 'No spacecraft sees the whole planet every day. Gaps can be left visible or filled from recent days, by interpolation, or from the season; every value filled this way is marked as an estimate (the exceptions are the 1–2 cell seams between IUVS scan swaths and, in the UV colour pictures, gaps of up to ~3.5° between scans, all mended during processing and shown as observed).',
-      pl: 'Żadna sonda nie widzi całej planety każdego dnia. Luki można zostawić widoczne albo wypełnić: z ostatnich dni, interpolacją lub sezonowo; każda tak wypełniona wartość jest oznaczona jako szacunek (wyjątki to szwy o szerokości 1–2 komórek między pasami skanów IUVS oraz, w obrazach w barwach UV, luki do ok. 3,5° między skanami, wszystkie naprawiane przy przetwarzaniu i pokazywane jako zaobserwowane).'
-    }
-  },
-  {
-    no: '06',
-    title: { en: 'Interactive visualization', pl: 'Interaktywna wizualizacja' },
-    text: {
-      en: 'Days are packed into compressed chunks, loaded on demand and drawn by a WebGL shader on the 3D globe and the regional maps, with the polar caps, rovers and landers.',
-      pl: 'Dni są pakowane w skompresowane fragmenty, wczytywane na żądanie i rysowane shaderem WebGL na globie 3D i mapach regionalnych, razem z czapami polarnymi, łazikami i lądownikami.'
-    }
+    name: { en: 'Estimated', pl: 'Oszacowane' },
+    text: { en: 'Filled where there was no observation: from other days, interpolation, climatology or a statistical model. Drawn fainter or stippled.', pl: 'Wypełnione tam, gdzie nie było obserwacji: z innych dni, z interpolacji, klimatologii lub modelu statystycznego. Rysowane bledziej lub kropkowane.' }
   }
 ];
 
-export const QUALITY: Record<Quality, { name: T; text: T }> = {
-  measured: {
-    name: { en: 'Direct measurement', pl: 'Pomiar bezpośredni' },
-    text: {
-      en: 'What the instrument recorded: radiances and brightness in its channels.',
-      pl: 'To, co zapisał instrument: radiancje i jasność w jego kanałach.'
-    }
-  },
-  derived: {
-    name: { en: 'Derived indicator', pl: 'Wskaźnik pochodny' },
-    text: {
-      en: 'Computed from the measurements of that day: optical depths, opacities, relative indices, the CO₂ condition index.',
-      pl: 'Wyliczony z pomiarów danego dnia: grubości optyczne, indeksy względne, wskaźnik warunków CO₂.'
-    }
-  },
-  estimated: {
-    name: { en: 'Model-based estimate', pl: 'Szacunek modelowy' },
-    text: {
-      en: 'Filled where there was no observation: from other days, interpolation, climatology or a statistical model.',
-      pl: 'Wypełnienie tam, gdzie nie było obserwacji: z innych dni, interpolacji, klimatologii lub modelu statystycznego.'
-    }
-  }
-};
+/** `wind`: shown only while the wind layer is available (WIND_LAYER_READY). */
+export const PIPELINE: (T & { wind?: boolean })[] = [
+  { en: 'Public archives are downloaded: MCS profiles and IUVS scans from the NASA Planetary Data System, MARCI cloud maps from MSSS, EXI images from the Emirates Mars Mission Science Data Center [@mcs-ddr,@iuvs-l1b,@marci-maps,@emm-sdc].', pl: 'Pobieramy publiczne archiwa: profile MCS i skany IUVS z NASA Planetary Data System, mapy chmur MARCI z MSSS, zdjęcia EXI z Science Data Center misji Emirates Mars Mission [@mcs-ddr,@iuvs-l1b,@marci-maps,@emm-sdc].' },
+  { en: 'Everything is resampled to one grid of 720 × 360 cells of 0.5°: by averaging (MARCI), Gaussian splatting (MCS), per-pixel projection (EXI) or pixel corners (IUVS).', pl: 'Wszystko przeliczamy na jedną siatkę 720 × 360 komórek po 0,5°: przez uśrednianie (MARCI), rozkład jądrem Gaussa (MCS), rzutowanie piksel po pikselu (EXI) lub według narożników pikseli (IUVS).' },
+  { en: 'Polar caps are a seasonal estimate from MARCI Mars Years 34–36, smoothed over time. Where a dataset has recent observations of the cap edge, the edge follows them.', pl: 'Czapy polarne to sezonowe oszacowanie z danych MARCI z lat marsjańskich 34–36, wygładzone w czasie. Tam, gdzie zbiór ma niedawne obserwacje brzegu czapy, brzeg za nimi podąża.' },
+  { en: 'The seasonal mean (the view behind this page) averages one dataset’s own observations within ±15 days of the centre date of a 5° Ls window, then smooths them with a Gaussian of about one cell and fills holes of up to 2 cells. A 10-day option averages the Ls window only. It is not a multi-year climatology.', pl: 'Średnia sezonowa (widok w tle tej strony) uśrednia własne obserwacje zbioru z ±15 dni wokół środka okna Ls o szerokości 5°, po czym wygładza je jądrem Gaussa o szerokości około jednej komórki i wypełnia dziury do 2 komórek. Opcja 10-dniowa uśrednia samo okno Ls. To nie jest klimatologia wieloletnia.' },
+  { wind: true, en: 'The optional wind streaks are output of a NASA Ames climate model, a typical wind for the season and not a measurement [@ames-mcmc,@haberle2019]. The relief basemap is based on laser altimetry [@smith1999].', pl: 'Opcjonalne smugi wiatru to wynik modelu klimatu NASA Ames, typowy wiatr dla pory roku, a nie pomiar [@ames-mcmc,@haberle2019]. Rzeźbę terenu w podkładzie mapy oparto na altimetrii laserowej [@smith1999].' }
+];
 
-export const GAP_MODES: {
-  id: 'raw' | 'A' | 'C' | 'D' | 'E';
-  name: T;
-  does: T;
-  result: Quality | 'observed';
-  pros: T;
-  cons: T;
-  layers: T;
-  marked: T;
-}[] = [
+export const GAP_MODES: { id: 'raw' | 'A' | 'C' | 'D' | 'E'; name: T; fills: T; note: T; layers: T; marked: T }[] = [
   {
     id: 'raw',
     name: { en: 'Raw', pl: 'Surowe' },
-    does: { en: 'Missing cells stay empty, under a light grey veil.', pl: 'Brakujące komórki zostają puste, pod jasnoszarym welonem.' },
-    result: 'observed',
-    pros: { en: 'Only what was seen that day.', pl: 'Tylko to, co zobaczono danego dnia.' },
-    cons: { en: 'Stripes between orbits; polar night is blank.', pl: 'Pasy między orbitami; noc polarna jest pusta.' },
-    layers: { en: 'All layers', pl: 'Wszystkie warstwy' },
+    fills: { en: 'Nothing. Missing cells stay empty under a light grey veil.', pl: 'Nic. Brakujące komórki zostają puste, pod jasnoszarą zasłoną.' },
+    note: { en: 'Only what was seen that day. Stripes between orbits; the polar night is blank.', pl: 'Tylko to, co widziano danego dnia. Pasy między orbitami; noc polarna jest pusta.' },
+    layers: { en: 'All', pl: 'Wszystkie' },
     marked: { en: 'Not needed', pl: 'Niepotrzebne' }
   },
   {
     id: 'A',
-    name: { en: 'A · Last N days', pl: 'A · Ostatnie N dni' },
-    does: {
-      en: 'Each empty cell takes its newest observation from the previous 3, 5 or 7 calendar days (days without data count too).',
-      pl: 'Każda pusta komórka bierze najnowszą obserwację z poprzednich 3, 5 lub 7 dni kalendarzowych (dni bez danych też się liczą).'
-    },
-    result: 'estimated',
-    pros: { en: 'Still real observations; fills most stripes.', pl: 'Nadal prawdziwe obserwacje; wypełnia większość pasów.' },
-    cons: { en: 'Clouds move and change within days.', pl: 'Chmury przesuwają się i zmieniają w ciągu dni.' },
-    layers: { en: 'All layers', pl: 'Wszystkie warstwy' },
+    name: { en: 'A · Recent days', pl: 'A · Ostatnie dni' },
+    fills: { en: 'The newest observation from the previous 3, 5 or 7 calendar days (days without data count too).', pl: 'Najnowsza obserwacja z poprzednich 3, 5 lub 7 dni kalendarzowych (dni bez danych też się liczą).' },
+    note: { en: 'Real observations that fill most stripes, but clouds move and change within days.', pl: 'Prawdziwe obserwacje, wypełniają większość pasów, ale chmury zmieniają się i przemieszczają w ciągu dni.' },
+    layers: { en: 'All', pl: 'Wszystkie' },
     marked: { en: 'Fainter the older the observation', pl: 'Tym bledsze, im starsza obserwacja' }
   },
   {
     id: 'C',
     name: { en: 'C · Interpolation', pl: 'C · Interpolacja' },
-    does: {
-      en: 'Push-pull interpolation: a pyramid of averages fills each gap from its surroundings, smoothly (bilinear) and wrapping around in longitude.',
-      pl: 'Interpolacja push-pull: piramida średnich wypełnia każdą lukę z otoczenia, gładko (dwuliniowo) i z zawijaniem w długości.'
-    },
-    result: 'estimated',
-    pros: { en: 'Complete, smooth maps from the day’s own data.', pl: 'Pełne, gładkie mapy z danych z tego samego dnia.' },
-    cons: { en: 'Invents smooth values inside large gaps.', pl: 'Wymyśla gładkie wartości w dużych lukach.' },
-    layers: { en: 'All layers', pl: 'Wszystkie warstwy' },
+    fills: { en: 'Push-pull interpolation: a pyramid of averages fills each gap from its surroundings, bilinearly and wrapping in longitude [@gortler1996].', pl: 'Interpolacja push-pull: piramida średnich wypełnia każdą lukę z otoczenia, dwuliniowo i z zawijaniem w długości [@gortler1996].' },
+    note: { en: 'Complete maps from the same day, with invented smooth values inside large gaps.', pl: 'Pełne mapy z danych z tego samego dnia, lecz w dużych lukach powstają sztucznie gładkie wartości.' },
+    layers: { en: 'All', pl: 'Wszystkie' },
     marked: { en: 'Fainter the farther from observations', pl: 'Tym bledsze, im dalej od obserwacji' }
   },
   {
     id: 'D',
     name: { en: 'D · Typical season', pl: 'D · Typowa pora roku' },
-    does: {
-      en: 'Empty cells take the MARCI average for the same 5° of solar longitude in Mars Years 34–36, scaled to the dataset’s units. The average includes the 2018 global dust storm of Mars Year 34 (from about Ls 186), and for the MARCI MY36 dataset it includes MY36 itself.',
-      pl: 'Puste komórki biorą średnią MARCI dla tych samych 5° długości areocentrycznej w latach marsjańskich 34–36, przeskalowaną do jednostek zbioru. Średnia obejmuje globalną burzę pyłową z 2018 r. (MY34, od ok. Ls 186), a dla zbioru MARCI MY36 także sam rok MY36.'
-    },
-    result: 'estimated',
-    pros: { en: 'Shows what is usual for the season.', pl: 'Pokazuje, co typowe dla pory roku.' },
-    cons: { en: 'Ignores this year’s weather.', pl: 'Pomija pogodę z bieżącego roku.' },
+    fills: { en: 'The MARCI average for the same 5° of Ls in Mars Years 34–36, scaled to the dataset’s units. It includes the MY 34 global dust storm (from about Ls 186°), and for the MARCI MY36 dataset it includes MY36 itself.', pl: 'Średnia MARCI dla tych samych 5° Ls z lat marsjańskich 34–36, przeskalowana do jednostek zbioru. Obejmuje globalną burzę pyłową z MY 34 (od około Ls 186°), a dla zbioru MARCI MY36 także sam rok MY36.' },
+    note: { en: 'Shows what is usual for the season and ignores this year’s weather.', pl: 'Pokazuje, co typowe dla pory roku, i pomija pogodę z danego roku.' },
     layers: { en: 'Water ice only', pl: 'Tylko lód wodny' },
     marked: { en: 'Stippled', pl: 'Kropkowane' }
   },
   {
     id: 'E',
     name: { en: 'E · Statistical model', pl: 'E · Model statystyczny' },
-    does: {
-      en: 'Like D, but each latitude band is scaled by how the day’s observations compare with the climatology there (±4 rows), carrying today’s anomaly into the gaps.',
-      pl: 'Jak D, ale każdy pas szerokości jest skalowany tym, jak obserwacje z danego dnia mają się tam do klimatologii (±4 wiersze), przenosząc dzisiejszą anomalię do luk.'
-    },
-    result: 'estimated',
-    pros: { en: 'Seasonal pattern adjusted to the day.', pl: 'Wzorzec sezonowy dopasowany do dnia.' },
-    cons: { en: 'A statistical model, not a climate simulation.', pl: 'Model statystyczny, nie symulacja klimatu.' },
+    fills: { en: 'As D, with each latitude band scaled by how the day’s observations compare with the climatology there (±4 rows).', pl: 'Jak D, przy czym każdy pas szerokości jest skalowany stosunkiem obserwacji z danego dnia do klimatologii w tym pasie (±4 wiersze).' },
+    note: { en: 'Carries today’s anomaly into the gaps. It is a statistical estimate, not a climate simulation.', pl: 'Przenosi bieżącą anomalię do luk. To oszacowanie statystyczne, nie symulacja klimatu.' },
     layers: { en: 'Water ice only', pl: 'Tylko lód wodny' },
     marked: { en: 'Stippled', pl: 'Kropkowane' }
   }
 ];
 
-/** Per dataset: what it is, how it is made and its known limitations (periods are computed from the files). */
-export const DATASET_INFO: Record<string, { mission: string; instrument: string; processing: T; limits: T; archive: string }> = {
-  'marci-my36': {
-    mission: 'MRO',
-    instrument: 'MARCI',
-    processing: { en: 'MSSS/SSI 320 nm ice optical depth, averaged 4 × 4 to 0.5°.', pl: 'Grubość optyczna lodu przy 320 nm (MSSS/SSI), uśredniana 4 × 4 do 0,5°.' },
-    limits: { en: 'Historical archive (Mars Year 36); not 2025 observations.', pl: 'Archiwum historyczne (rok marsjański 36); to nie obserwacje z 2025 r.' },
-    archive: 'https://asimov.msss.com/mro_marci_iceclouds/'
-  },
-  'exi-2025': {
-    mission: 'Hope',
-    instrument: 'EXI',
-    processing: { en: 'F320 images, geometry-normalised brightness → relative index.', pl: 'Zdjęcia F320, jasność znormalizowana geometrią → wskaźnik względny.' },
-    limits: { en: 'Relative index; frost and caps also bright.', pl: 'Wskaźnik względny; szron i czapy też są jasne.' },
-    archive: 'https://sdc.emiratesmarsmission.ae/'
-  },
-  'mcs-2025': {
-    mission: 'MRO',
-    instrument: 'MCS',
-    processing: { en: 'DDR profiles; ice and dust columns (daytime), CO₂ frost-point index; Gaussian 1.6°.', pl: 'Profile DDR; kolumny lodu i pyłu (dzień), wskaźnik punktu szronu CO₂; Gauss 1,6°.' },
-    limits: { en: 'Narrow orbit tracks; infrared opacities.', pl: 'Wąskie ślady orbit; grubości optyczne w podczerwieni.' },
-    archive: 'https://atmos.nmsu.edu/data_and_services/atmospheres_data/MARS/mcs.html'
-  },
-  'iuvs-2025': {
-    mission: 'MAVEN',
-    instrument: 'IUVS',
-    processing: {
-      en: 'Apoapse MUV scans, 280–315 nm, Minnaert-normalised (quadratic) and divided by the day’s median over 50°S–50°N; scan edges and disk rim dropped; seams 1–2 cells wide filled with the mean of observed neighbours (shown as observed); 2 orbits a day. A per-orbit flat field across the 50 slit pixels (the median ratio to the surface model at each pixel, about 10% peak-to-peak) is divided out to remove stripes along the scans; it can also remove a little of any smooth haze gradient across a scan. 1 = this orbit’s typical surface, so disk-wide hazes and clouds near the terminator are partly removed; at high latitudes ozone absorption (280–315 nm) can dim clouds.',
-      pl: 'Skany MUV z apocentrum, 280–315 nm, normalizacja Minnaerta (kwadratowa) i podział przez medianę dnia z pasa 50°S–50°N; bez krawędzi skanów i obrzeża tarczy; szwy o szerokości 1–2 komórek wypełnione średnią z obserwowanych sąsiadów (pokazane jako zaobserwowane); 2 orbity dziennie. Dzielone jest płaskie pole wzdłuż 50 pikseli szczeliny, wyznaczane dla każdej orbity (mediana stosunku do modelu powierzchni w każdym pikselu, ok. 10% międzyszczytowo), które usuwa pasy wzdłuż skanów; może też usunąć część łagodnego gradientu mgły w poprzek skanu. 1 = typowa powierzchnia tej orbity, więc mgły na całej tarczy i chmury przy terminatorze są częściowo usuwane; na wysokich szerokościach ozon (280–315 nm) może przyciemniać chmury.'
-    },
-    limits: { en: 'Preview of the mission’s last two months (1 Oct – 5 Dec 2025, no data 5–6 Nov); relative index.', pl: 'Podgląd ostatnich dwóch miesięcy misji (1 paź – 5 gru 2025, brak danych 5–6 lis); wskaźnik względny.' },
-    archive: 'https://atmos.nmsu.edu/data_and_services/atmospheres_data/MAVEN/maven_iuvs.html'
-  },
-  'iuvs-color-2025': {
-    mission: 'MAVEN',
-    instrument: 'IUVS',
-    processing: {
-      en: 'Apoapse MUV scans of the same last two months, shown as daily false-colour pictures: three mid-UV bands (red 285–312 nm, green 250–280 nm, blue 205–245 nm) are projected onto the map and stretched separately for each orbit (log radiance, percentile clip, partly histogram-equalised). Colour weights, a fixed tan tint and a white limb tint are chosen for the look; colour fades to neutral at solar zenith angles of 55–75°; gaps of up to 14 cells (~3.5°) between scans are interpolated and shown as observed. Style inspired by Cloudspotting on Mars: Shapes (Zooniverse).',
-      pl: 'Skany MUV z apocentrum z tych samych dwóch ostatnich miesięcy, pokazane jako dzienne obrazy w fałszywych barwach: trzy pasma średniego UV (czerwone 285–312 nm, zielone 250–280 nm, niebieskie 205–245 nm) są rzutowane na mapę i rozciągane osobno dla każdej orbity (logarytm radiancji, obcięcie percentyli, częściowe wyrównanie histogramu). Wagi barw, stały beżowy odcień i biały odcień brzegu tarczy dobrano dla wyglądu; barwa przechodzi w neutralną przy kątach zenitalnych Słońca 55–75°; luki do 14 komórek (ok. 3,5°) między skanami są interpolowane i pokazywane jako zaobserwowane. Styl inspirowany projektem Cloudspotting on Mars: Shapes (Zooniverse).'
-    },
-    limits: {
-      en: 'Display imagery, not a measurement: the stretch differs from orbit to orbit, so colours are not comparable between days and there is no numeric scale. Colour weights, the tan tint and the white limb are chosen for the look. Bright, bluish-white patches are usually ice cloud or haze; the tan background is the surface. Colour fades to grey toward the terminator and poles, so purple tints (which can come from ozone absorption) are muted there. Gaps between scans up to ~3.5° wide are interpolated.',
-      pl: 'Obraz poglądowy, nie pomiar: rozciągnięcie różni się między orbitami, więc barw nie da się porównywać między dniami i nie ma skali liczbowej. Wagi barw, beżowy odcień i biały brzeg tarczy dobrano dla wyglądu. Jasne, białoniebieskie plamy to zwykle chmury lodowe lub mgła; beżowe tło to powierzchnia. Ku terminatorowi i biegunom barwa przechodzi w szarość, więc fioletowe odcienie (mogą pochodzić z pochłaniania przez ozon) są tam stłumione. Luki między skanami do ok. 3,5° są interpolowane.'
-    },
-    archive: 'https://atmos.nmsu.edu/data_and_services/atmospheres_data/MAVEN/maven_iuvs.html'
-  },
-  'mix-uv-2025': {
-    mission: 'Hope + MAVEN',
-    instrument: 'EXI + IUVS',
-    processing: { en: 'IUVS quantile-mapped to EXI; weighted mean (0.65 EXI / 0.35 IUVS) where both observed. The mapping is fitted on dates and cells seen by both.', pl: 'IUVS dopasowany kwantylowo do EXI; średnia ważona (0,65 EXI / 0,35 IUVS) tam, gdzie oba obserwowały. Dopasowanie opiera się na datach i komórkach widzianych przez oba instrumenty.' },
-    limits: { en: 'Different local times are combined on one day. Before 6 Nov 2025 (EXI starts then) the map is IUVS only.', pl: 'Łączy różne pory lokalne tego samego dnia. Przed 6 lis 2025 (wtedy zaczyna EXI) mapa pochodzi tylko z IUVS.' },
-    archive: 'https://sdc.emiratesmarsmission.ae/'
-  },
-  'mix-2025': {
-    mission: 'Hope + MRO',
-    instrument: 'EXI + MCS',
-    processing: { en: 'EXI where observed, else MCS ice quantile-mapped to EXI; dust and CO₂ from MCS.', pl: 'EXI tam, gdzie obserwował, poza tym lód MCS dopasowany kwantylowo do EXI; pył i CO₂ z MCS.' },
-    limits: { en: 'Mixes UV and infrared on a relative scale.', pl: 'Miesza UV i podczerwień na skali względnej.' },
-    archive: 'https://atmos.nmsu.edu/data_and_services/atmospheres_data/MARS/mcs.html'
-  }
-};
+export const LIMITATIONS: T[] = [
+  { en: 'No orbiter sees the whole planet every day. The share of the map observed per day is given in the table above.', pl: 'Żadna sonda nie widzi całej planety każdego dnia. Udział mapy obserwowany w ciągu dnia podaje tabela powyżej.' },
+  { en: 'The instruments measure different quantities at different local times. Compare patterns between datasets, not values.', pl: 'Instrumenty mierzą różne wielkości o różnych porach lokalnych. Między zbiorami danych należy porównywać wzorce, a nie wartości.' },
+  { en: 'EXI and IUVS values are relative indices. Frost and polar caps are bright in the ultraviolet too and can resemble cloud.', pl: 'Wartości EXI i IUVS to wskaźniki względne. Szron i czapy polarne też są jasne w ultrafiolecie i mogą przypominać chmury.' },
+  { en: 'The CO₂ layer marks conditions for condensation, not observed clouds.', pl: 'Warstwa CO₂ pokazuje warunki sprzyjające zamarzaniu CO₂, a nie zaobserwowane chmury.' },
+  { en: 'MARCI maps are from 2021–2022; the other datasets cover late 2025.', pl: 'Mapy MARCI pochodzą z lat 2021–2022, a pozostałe zbiory z końca 2025 r.' },
+  { en: 'Estimated values (gap modes A, C, D, E) are not observations. The narrow seams filled in IUVS processing are the exception to this marking.', pl: 'Wartości oszacowane (tryby A, C, D, E) nie są obserwacjami. Wąskie szwy wypełniane przy przetwarzaniu IUVS są wyjątkiem od tego oznaczania.' }
+];
 
-export const REFERENCES: { text: string; url: string }[] = [
-  { text: 'Wolff, M. J. et al. (2019). Mapping water ice clouds on Mars with MRO/MARCI. Icarus 332, 24–49.', url: 'https://doi.org/10.1016/j.icarus.2019.05.041' },
-  { text: 'Kleinböhl, A. et al. (2009). Mars Climate Sounder limb profile retrieval of atmospheric temperature, pressure, and dust and water ice opacity. JGR 114, E10006.', url: 'https://doi.org/10.1029/2009JE003358' },
-  { text: 'Amiri, H. E. S. et al. (2022). The Emirates Mars Mission. Space Science Reviews 218, 4.', url: 'https://doi.org/10.1007/s11214-021-00868-x' },
-  { text: 'McClintock, W. E. et al. (2015). The Imaging Ultraviolet Spectrograph (IUVS) for the MAVEN mission. Space Science Reviews 195, 75–124.', url: 'https://doi.org/10.1007/s11214-014-0098-7' },
-  { text: 'NASA Ames Mars Climate Modeling Center (2023). NASA Ames MCMC Beta Output Release 1 (FV3-based Mars GCM reference simulation; wind layer). NASA Advanced Supercomputing Division.', url: 'https://doi.org/10.25966/rjgg-r639' },
-  { text: 'Haberle, R. M. et al. (2019). Documentation of the NASA/Ames Legacy Mars Global Climate Model: Simulations of the present seasonal water cycle. Icarus 333, 130–164 (the physics heritage of the FV3-based model above).', url: 'https://doi.org/10.1016/j.icarus.2019.03.026' },
-  { text: 'James, P. B. et al. (1992). The seasonal cycle of carbon dioxide on Mars. In Mars (Univ. of Arizona Press), 934–968.', url: 'https://ui.adsabs.harvard.edu/abs/1992mars.book..934J' }
+export const CREDITS: T[] = [
+  { en: 'MCS and IUVS: data from the NASA Planetary Data System, where they are publicly available [@mcs-ddr,@iuvs-l1b].', pl: 'MCS i IUVS: dane z NASA Planetary Data System, gdzie są publicznie dostępne [@mcs-ddr,@iuvs-l1b].' },
+  { en: 'MARCI: ice-cloud maps by Wolff et al., published by Malin Space Science Systems and the Space Science Institute [@wolff2019,@marci-maps]. This app shows resampled 0.5° derivatives, not the original products.', pl: 'MARCI: mapy chmur lodowych Wolffa i in., opublikowane przez Malin Space Science Systems i Space Science Institute [@wolff2019,@marci-maps]. Aplikacja pokazuje przeliczone do 0,5° produkty pochodne, a nie oryginały.' },
+  { en: 'EXI: images from the Emirates Mars Mission Science Data Center, publicly released by the mission (download requires free registration) [@emm-sdc].', pl: 'EXI: zdjęcia z Science Data Center misji Emirates Mars Mission, udostępnione publicznie przez misję (pobranie wymaga bezpłatnej rejestracji) [@emm-sdc].' }
 ];
