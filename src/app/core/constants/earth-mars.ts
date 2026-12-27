@@ -18,7 +18,7 @@ export const GLANCE: { label: T; mars: T; earth: T; cite: T }[] = [
     cite: { en: '[@nasa-facts,@nasa-earth-facts]', pl: '[@nasa-facts,@nasa-earth-facts]' }
   },
   {
-    label: { en: 'Mean surface temperature', pl: 'Średnia temperatura przy powierzchni' },
+    label: { en: 'Average temperature', pl: 'Średnia temperatura' },
     mars: { en: 'about −59 °C', pl: 'około −59 °C' },
     earth: { en: 'about 15 °C', pl: 'około 15 °C' },
     cite: { en: '[@nasa-facts,@nasa-earth-facts]', pl: '[@nasa-facts,@nasa-earth-facts]' }
@@ -32,7 +32,7 @@ export const GLANCE: { label: T; mars: T; earth: T; cite: T }[] = [
   {
     label: { en: 'Year', pl: 'Rok' },
     mars: { en: '687 Earth days', pl: '687 dni ziemskich' },
-    earth: { en: '365.25 days', pl: '365,25 dnia' },
+    earth: { en: '365.24 days', pl: '365,24 dnia' },
     cite: { en: '[@allison2000,@nasa-earth-facts]', pl: '[@allison2000,@nasa-earth-facts]' }
   },
   {

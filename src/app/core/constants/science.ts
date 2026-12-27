@@ -58,12 +58,12 @@ export const TOPICS: { composition: Topic; season: Topic; high: Topic; shapes: T
     title: { en: 'High clouds', pl: 'Chmury wysokie' },
     paragraphs: [
       {
-        en: 'At 60–80 km thin, detached layers appear near the equator, seen most often near Ls 30° and 150°, at either end of the aphelion season [@clancy2007]. Some are CO₂ ice: the OMEGA spectrometer identified it in clouds above 80 km [@montmessin2007], and these clouds have since been mapped from Mars Express images and MCS limb spectra [@maattanen2010,@seftonnash2013].',
-        pl: 'Na wysokości 60–80 km w pobliżu równika pojawiają się cienkie, oddzielone warstwy, obserwowane najczęściej w pobliżu Ls 30° i 150°, na obu krańcach sezonu aphelium [@clancy2007]. Część z nich to lód CO₂: spektrometr OMEGA zidentyfikował go w chmurach powyżej 80 km [@montmessin2007], a później chmury te mapowano na zdjęciach z Mars Express i w widmach krawędzi tarczy z MCS [@maattanen2010,@seftonnash2013].'
+        en: 'At 60–80 km thin, detached layers appear near the equator, seen most often near Ls 30° and 150°, at either end of the aphelion season [@clancy2007]. Some are CO₂ ice: the OMEGA spectrometer identified it in clouds above 80 km [@montmessin2007], and such clouds have since been mapped with Mars Express [@maattanen2010]. MCS limb spectra show mesospheric layers that can be CO₂ ice, water ice or dust [@seftonnash2013].',
+        pl: 'Na wysokości 60–80 km w pobliżu równika pojawiają się cienkie, oddzielone warstwy, obserwowane najczęściej w pobliżu Ls 30° i 150°, na obu krańcach sezonu aphelium [@clancy2007]. Część z nich to lód CO₂: spektrometr OMEGA zidentyfikował go w chmurach powyżej 80 km [@montmessin2007], a później takie chmury mapowano z pokładu Mars Express [@maattanen2010]. Widma krawędzi tarczy z MCS pokazują w mezosferze warstwy, które mogą być lodem CO₂, lodem wodnym albo pyłem [@seftonnash2013].'
       },
       {
         en: 'IUVS limb observations in the early morning show ice clouds at 60–80 km whose longitudinal distribution follows a wave-3 temperature pattern set by thermal tides [@stevens2017]. MCS cloud identifications and temperatures indicate that tides and gravity waves together govern where and when the aphelion mesospheric CO₂ clouds occur [@slipski2022]. In the first Cloudspotting on Mars project, volunteers identified middle-atmosphere clouds in one Mars year of MCS limb data [@slipski2024].',
-        pl: 'Poranne obserwacje krawędzi tarczy z IUVS pokazują chmury lodowe na wysokości 60–80 km, których rozkład w długości geograficznej odpowiada trójmodowej fali temperatury związanej z pływami termicznymi [@stevens2017]. Identyfikacje chmur i pomiary temperatury z MCS wskazują, że pływy i fale grawitacyjne wspólnie decydują o tym, gdzie i kiedy występują mezosferyczne chmury CO₂ sezonu aphelium [@slipski2022]. W pierwszym projekcie Cloudspotting on Mars wolontariusze zidentyfikowali chmury środkowej atmosfery w danych MCS z jednego roku marsjańskiego [@slipski2024].'
+        pl: 'Poranne obserwacje krawędzi tarczy z IUVS pokazują chmury lodowe na wysokości 60–80 km, których rozkład w długości geograficznej odpowiada fali temperatury o liczbie falowej 3, związanej z pływami termicznymi [@stevens2017]. Identyfikacje chmur i pomiary temperatury z MCS wskazują, że pływy i fale grawitacyjne wspólnie decydują o tym, gdzie i kiedy występują mezosferyczne chmury CO₂ sezonu aphelium [@slipski2022]. W pierwszym projekcie Cloudspotting on Mars wolontariusze zidentyfikowali chmury środkowej atmosfery w danych MCS z jednego roku marsjańskiego [@slipski2024].'
       },
       {
         en: 'Ice needs nuclei to form on. IUVS found a persistent layer of meteoric Mg⁺ ions near 90 km, a sign of a steady supply of material from space [@crismani2017]. In climate model experiments, smoke particles formed from such material act as nuclei and produce high-altitude water-ice clouds [@hartwick2019].',
@@ -79,8 +79,8 @@ export const TOPICS: { composition: Topic; season: Topic; high: Topic; shapes: T
     title: { en: 'Cloud shapes', pl: 'Kształty chmur' },
     paragraphs: [
       {
-        en: 'Cloudspotting on Mars: Shapes, a Zooniverse project by M. Crismani, M. Slipski and A. Kleinböhl, asks volunteers to mark distinct cloud forms in ultraviolet images from MAVEN/IUVS [@cloudspotting-shapes]. The short descriptions below are ours. Imaging from Mars Global Surveyor had already catalogued lee waves and spiral clouds [@wang2002].',
-        pl: 'Cloudspotting on Mars: Shapes, projekt na platformie Zooniverse prowadzony przez M. Crismaniego, M. Slipskiego i A. Kleinböhla, prosi wolontariuszy o zaznaczanie wyraźnych form chmur na ultrafioletowych zdjęciach z MAVEN/IUVS [@cloudspotting-shapes]. Poniższe krótkie opisy są nasze. Fale zawietrzne i chmury spiralne skatalogowano już wcześniej na zdjęciach z Mars Global Surveyor [@wang2002].'
+        en: 'Cloudspotting on Mars: Shapes, a Zooniverse project by M. Crismani, M. Slipski and A. Kleinböhl, asks volunteers to mark distinct cloud forms in ultraviolet images from MAVEN/IUVS [@cloudspotting-shapes]. The short descriptions below are ours, based on the project’s field guide. Imaging from Mars Global Surveyor had already catalogued lee waves and spiral clouds [@wang2002].',
+        pl: 'Cloudspotting on Mars: Shapes, projekt na platformie Zooniverse prowadzony przez M. Crismaniego, M. Slipskiego i A. Kleinböhla, prosi wolontariuszy o zaznaczanie wyraźnych form chmur na ultrafioletowych zdjęciach z MAVEN/IUVS [@cloudspotting-shapes]. Poniższe krótkie opisy są nasze, na podstawie przewodnika projektu. Fale zawietrzne i chmury spiralne skatalogowano już wcześniej na zdjęciach z Mars Global Surveyor [@wang2002].'
       }
     ]
   },
@@ -154,8 +154,8 @@ export const INSTRUMENT_NOTES: InstrumentNote[] = [
       { en: 'Mars Year 36 is shown as a dataset. Mars Years 34–36 together form the seasonal climatology used by gap modes D and E and by the polar caps.', pl: 'Rok marsjański 36 jest pokazany jako zbiór danych. Lata 34–36 razem tworzą klimatologię sezonową używaną w trybach luk D i E oraz dla czap polarnych.' }
     ],
     limitation: {
-      en: 'Historical data, not 2025 observations: the public ice-cloud archive ends on 26 December 2022 [@marci-maps]. From about Ls 85° to 135° of Mars Year 36 the published daily maps lack two longitude sectors, one of them over Tharsis.',
-      pl: 'Dane historyczne, nie obserwacje z 2025 r.: publiczne archiwum map chmur kończy się 26 grudnia 2022 r. [@marci-maps]. Od ok. Ls 85° do 135° roku marsjańskiego 36 w publikowanych mapach dziennych brakuje dwóch sektorów długości, w tym jednego nad Tharsis.'
+      en: 'Historical data, not 2025 observations: the public ice-cloud archive ends on 26 December 2022 [@marci-maps]. From about Ls 79° to 133° of Mars Year 36 the published daily maps lack two longitude sectors, one of them over Tharsis, and there are none for Ls 133–142°.',
+      pl: 'Dane historyczne, nie obserwacje z 2025 r.: publiczne archiwum map chmur kończy się 26 grudnia 2022 r. [@marci-maps]. Od ok. Ls 79° do 133° roku marsjańskiego 36 w publikowanych mapach dziennych brakuje dwóch sektorów długości, w tym jednego nad Tharsis, a dla Ls 133–142° map nie ma wcale.'
     },
     archive: 'https://asimov.msss.com/mro_marci_iceclouds/',
     sources: { en: 'Instrument, retrieval and data set [@bell2009,@wolff2019,@marci-maps].', pl: 'Instrument, metoda wyznaczania i zbiór danych [@bell2009,@wolff2019,@marci-maps].' }
@@ -306,7 +306,7 @@ export const QUALITY: { name: T; text: T }[] = [
   },
   {
     name: { en: 'Derived', pl: 'Wyznaczone' },
-    text: { en: 'Computed from the observations of that day: optical depths, opacities, relative indices and the CO₂ condition index.', pl: 'Obliczone z obserwacji z danego dnia: grubości optyczne, wskaźniki względne i wskaźnik warunków CO₂.' }
+    text: { en: 'Computed from the observations of that day: optical depths, opacities, relative indices and the CO₂ condition index.', pl: 'Obliczone z obserwacji z danego dnia: grubości optyczne w ultrafiolecie i podczerwieni, wskaźniki względne i wskaźnik warunków CO₂.' }
   },
   {
     name: { en: 'Estimated', pl: 'Oszacowane' },
@@ -321,7 +321,7 @@ export const PIPELINE: (T & { wind?: boolean })[] = [
   { en: 'Polar caps are a seasonal estimate from MARCI Mars Years 34–36, smoothed over time. Where a dataset has recent observations of the cap edge, the edge follows them.', pl: 'Czapy polarne to sezonowe oszacowanie z danych MARCI z lat marsjańskich 34–36, wygładzone w czasie. Tam, gdzie zbiór ma niedawne obserwacje brzegu czapy, brzeg za nimi podąża.' },
   { en: 'The seasonal mean (the view behind this page) averages one dataset’s own observations within ±15 days of the centre date of a 5° Ls window, then smooths them with a Gaussian of about one cell and fills holes of up to 2 cells. A 10-day option averages the Ls window only. It is not a multi-year climatology.', pl: 'Średnia sezonowa (widok w tle tej strony) uśrednia własne obserwacje zbioru z ±15 dni wokół środka okna Ls o szerokości 5°, po czym wygładza je jądrem Gaussa o szerokości około jednej komórki i wypełnia dziury do 2 komórek. Opcja 10-dniowa uśrednia samo okno Ls. To nie jest klimatologia wieloletnia.' },
   { en: 'The “Briefing” planet style draws its contour lines from the gridded MOLA topography (NASA PDS, 4 points per degree, heights above the areoid), smoothed between grid points; lines every 1 km, stronger every 5 km, with 500 m lines added as you zoom in [@smith2001].', pl: 'Styl planety „Odprawa” rysuje poziomice z siatki wysokości MOLA (NASA PDS, 4 punkty na stopień, wysokości nad areoidą), wygładzonej między węzłami; linie co 1 km, mocniejsze co 5 km, a po przybliżeniu także co 500 m [@smith2001].' },
-  { wind: true, en: 'The optional wind streaks are output of a NASA Ames climate model, a typical wind for the season and not a measurement [@ames-mcmc,@haberle2019]. The relief basemap is based on laser altimetry [@smith1999].', pl: 'Opcjonalne smugi wiatru to wynik modelu klimatu NASA Ames, typowy wiatr dla pory roku, a nie pomiar [@ames-mcmc,@haberle2019]. Rzeźbę terenu w podkładzie mapy oparto na altimetrii laserowej [@smith1999].' }
+  { wind: true, en: 'The optional wind streaks are output of a NASA Ames climate model, a typical wind for the season and not a measurement [@ames-mcmc]. The relief basemap is based on laser altimetry [@smith1999].', pl: 'Opcjonalne smugi wiatru to wynik modelu klimatu NASA Ames, typowy wiatr dla pory roku, a nie pomiar [@ames-mcmc]. Rzeźbę terenu w podkładzie mapy oparto na altimetrii laserowej [@smith1999].' }
 ];
 
 export const GAP_MODES: { id: 'raw' | 'A' | 'C' | 'D' | 'E'; name: T; fills: T; note: T; layers: T; marked: T }[] = [
@@ -352,7 +352,7 @@ export const GAP_MODES: { id: 'raw' | 'A' | 'C' | 'D' | 'E'; name: T; fills: T; 
   {
     id: 'D',
     name: { en: 'D · Typical season', pl: 'D · Typowa pora roku' },
-    fills: { en: 'The MARCI average for the same 5° of Ls in Mars Years 34–36, scaled to the dataset’s units. It includes the MY 34 global dust storm (from about Ls 186°), and for the MARCI MY36 dataset it includes MY36 itself.', pl: 'Średnia MARCI dla tych samych 5° Ls z lat marsjańskich 34–36, przeskalowana do jednostek zbioru. Obejmuje globalną burzę pyłową z MY 34 (od około Ls 186°), a dla zbioru MARCI MY36 także sam rok MY36.' },
+    fills: { en: 'The MARCI average for the same 5° of Ls in Mars Years 34–36, scaled to the dataset’s units. It includes the MY 34 global dust storm (from about Ls 185°), and for the MARCI MY36 dataset it includes MY36 itself.', pl: 'Średnia MARCI dla tych samych 5° Ls z lat marsjańskich 34–36, przeskalowana do jednostek zbioru. Obejmuje globalną burzę pyłową z MY 34 (od około Ls 185°), a dla zbioru MARCI MY36 także sam rok MY36.' },
     note: { en: 'Shows what is usual for the season and ignores this year’s weather.', pl: 'Pokazuje, co typowe dla pory roku, i pomija pogodę z danego roku.' },
     layers: { en: 'Water ice only', pl: 'Tylko lód wodny' },
     marked: { en: 'Stippled', pl: 'Kropkowane' }
@@ -368,7 +368,7 @@ export const GAP_MODES: { id: 'raw' | 'A' | 'C' | 'D' | 'E'; name: T; fills: T; 
 ];
 
 export const LIMITATIONS: T[] = [
-  { en: 'No orbiter sees the whole planet every day. The share of the map observed per day is given in the table above.', pl: 'Żadna sonda nie widzi całej planety każdego dnia. Udział mapy obserwowany w ciągu dnia podaje tabela powyżej.' },
+  { en: 'None of these datasets covers the whole planet every day: there are gaps between orbits, and ultraviolet images need sunlight. The share of the map observed per day is given in the table above.', pl: 'Żaden z tych zbiorów nie obejmuje codziennie całej planety: między orbitami są luki, a zdjęcia w ultrafiolecie wymagają światła słonecznego. Udział mapy obserwowany w ciągu dnia podaje tabela powyżej.' },
   { en: 'The instruments measure different quantities at different local times. Compare patterns between datasets, not values.', pl: 'Instrumenty mierzą różne wielkości o różnych porach lokalnych. Między zbiorami danych należy porównywać wzorce, a nie wartości.' },
   { en: 'EXI and IUVS values are relative indices. Frost and polar caps are bright in the ultraviolet too and can resemble cloud.', pl: 'Wartości EXI i IUVS to wskaźniki względne. Szron i czapy polarne też są jasne w ultrafiolecie i mogą przypominać chmury.' },
   { en: 'The CO₂ layer marks conditions for condensation, not observed clouds.', pl: 'Warstwa CO₂ pokazuje warunki sprzyjające zamarzaniu CO₂, a nie zaobserwowane chmury.' },

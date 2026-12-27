@@ -108,8 +108,8 @@ export const EN: Dict = {
     lead: 'Daily maps of clouds, dust and cold air on Mars from the MARCI, EXI, MCS and IUVS instruments, on one globe, for {archive} and {recent} [@bell2009,@jones2021,@mccleese2007,@mcclintock2015].',
     byline: 'KMD Labs · data to {date}',
     figure: 'Figure',
-    heroCaption: 'The globe: water-ice optical depth at 320 nm from MRO/MARCI [@wolff2019], mean of the observations within 15 days either side of {date} (MY {my}, Ls {ls}°), lightly smoothed, with the seasonal polar-cap estimate. The southern edge of the MARCI maps, near the polar night, is trimmed and softened. Ice colours: pale blue is thin ice cloud, deeper blue is thicker. A fixed picture, not current conditions.',
-    heroAlt: 'Mars with the Tharsis volcanoes facing the viewer: a belt of water-ice cloud in shades of blue over the red surface, with polar caps.',
+    heroCaption: 'The globe: water-ice optical depth at 320 nm from MRO/MARCI [@wolff2019], mean of the observations within 15 days either side of {date} (MY {my}, Ls {ls}°), lightly smoothed. The southern edge of the MARCI maps, near the polar night, is trimmed and softened. White is water-ice cloud: the brighter, the thicker. Contour lines show elevation every 1 km, stronger every 5 km [@smith2001]. A fixed picture, not current conditions.',
+    heroAlt: 'Mars with the Tharsis volcanoes facing the viewer: a belt of white water-ice cloud over a dark blue relief with contour lines.',
     today: {
       title: 'Mars today',
       line: 'Mars Year {my}, {season}, sol {sol}',
@@ -125,7 +125,7 @@ export const EN: Dict = {
       axes: 'Across: solar longitude Ls (degrees), with Earth dates of Mars Year 36. Up: latitude.',
       scale: 'Ice optical depth, 320 nm',
       blank: 'no data',
-      caption: 'The seasonal cycle: zonal-mean water-ice optical depth, Mars Year 36, in bins of 1° latitude and 1° Ls, from MRO/MARCI daily maps [@wolff2019,@marci-maps]. The low-latitude belt is strongest near Ls 100–130° and is nearly gone by Ls 150°. From Ls 85° to 135° the source maps lack two longitude sectors, one of them over Tharsis, so those means come from about 60% of longitudes. The drops near Ls 155°, 220° and 310° are also in the source maps, where thin background values fall to zero within a few days. Dashed line: aphelion, Ls 71° [@clancy1996]. No data: polar night, latitudes poleward of 80°, ground with estimated surface ice, dates without maps, and bins with fewer than a quarter of longitudes observed. Bright rims along the polar gaps may include surface frost.'
+      caption: 'The seasonal cycle: zonal-mean water-ice optical depth, Mars Year 36, in bins of 1° latitude and 1° Ls, from MRO/MARCI daily maps [@wolff2019,@marci-maps]. The low-latitude belt is strongest near Ls 100–130° and is nearly gone by Ls 150°. From Ls 79° to 133° the source maps lack two longitude sectors, one of them over Tharsis, so those means come from about 60% of longitudes; there are no daily maps for Ls 133–142°. The drops near Ls 155°, 220° and 310° are also in the source maps, where thin background values fall to zero within a few days. Dashed line: aphelion, Ls 71° [@clancy1996]. No data: polar night, latitudes poleward of 80°, ground with estimated surface ice, dates without maps, and bins with fewer than a quarter of longitudes observed. Bright rims along the polar gaps may include surface frost.'
     },
     day: {
       title: 'One day, three instruments',
@@ -309,7 +309,7 @@ export const EN: Dict = {
     aboutButton: 'About this chart',
     aboutTitle: 'How to read this chart',
     about: 'The Mars Climate Sounder looks at the Martian horizon (the limb) and measures infrared light from the air along its line of sight, which gives a vertical profile of temperature, dust and water ice. Each profile averages a few hundred km along that line of sight. Here every profile of a day is grouped by latitude and height and averaged around all longitudes (a zonal mean), so you see the typical layering, not individual clouds. Heights are above the local surface [@mccleese2007,@kleinbohl2009].',
-    earthCaption: 'On Mars, water-ice cloud layers are typically found tens of kilometres up [@heavens2010,@benson2011], and thinner ones reach the mesosphere, 60–80 km [@stevens2017,@slipski2024]. Most Earth clouds are lower (cumulus below 2 km, cirrus 5–13 km); only polar stratospheric clouds (15–25 km) and noctilucent clouds (about 83 km) are comparably high [@wmo-atlas].',
+    earthCaption: 'On Mars, water-ice cloud layers are typically found tens of kilometres up [@heavens2010,@benson2011], and thinner ones reach the mesosphere, 60–80 km [@stevens2017,@slipski2024]. Most Earth clouds are lower (cumulus bases below 2 km, cirrus 5–13 km at temperate latitudes); only polar stratospheric clouds (15–30 km) and noctilucent clouds (about 83 km) are comparably high [@wmo-atlas].',
     chartAria: 'Latitude and height section of Martian clouds, dust or temperature from MRO MCS profiles',
     latHeight: '{lat}, height {alt} km'
   },
@@ -436,7 +436,7 @@ export const EN: Dict = {
     { term: 'Mars Year (MY)', def: 'A running count of Martian years; MY 1 began on 11 April 1955 [@piqueux2015].' },
     { term: 'Daily map and gaps', def: 'Each map holds the observations of one Earth day. Orbit gaps can be filled with A (recent days), C (interpolation), D (typical season) or E (statistical model); filled cells are marked as estimates.' }
   ],
-  glossaryWind: { term: 'Wind streaks', def: 'Not observations: nobody measures wind over the whole of Mars. They show the typical wind of the season from a NASA Ames climate model [@haberle2019].' },
+  glossaryWind: { term: 'Wind streaks', def: 'Not observations: nobody measures wind over the whole of Mars. They show the typical wind of the season from a NASA Ames climate model [@ames-mcmc].' },
   wind: {
     label: 'Wind (model)',
     hint: 'Animated wind streaks from a climate model: the typical wind for this season, not measured that day',

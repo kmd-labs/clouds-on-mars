@@ -44,19 +44,19 @@ export const OBJECTS: ObjectInfo[] = [
     agency: 'USSR',
     landed: '1971-12-02',
     ended: '1971-12-02',
-    site: { en: 'Terra Sirenum, Ptolemaeus crater region', pl: 'Terra Sirenum, okolice krateru Ptolemaeus' },
+    site: { en: 'Ptolemaeus crater region', pl: 'Okolice krateru Ptolemaeus' },
     about: {
       en: 'The first soft landing on Mars. It came down during a global dust storm and transmitted for about 20 seconds; why contact was lost is not known.',
       pl: 'Pierwsze miękkie lądowanie na Marsie. Osiadł w czasie globalnej burzy pyłowej i nadawał przez ok. 20 sekund; przyczyna utraty łączności nie jest znana.'
     },
-    url: 'https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1971-049F'
+    url: 'https://www.esa.int/Science_Exploration/Space_Science/19_May'
   },
   {
     id: 'viking1',
     kind: 'lander',
     agency: 'NASA',
     landed: '1976-07-20',
-    ended: '1982-11-13',
+    ended: '1982-11-11',
     site: { en: 'Chryse Planitia', pl: 'Chryse Planitia' },
     about: {
       en: 'Sent the first images from the surface of Mars and worked for six years, recording surface pressure and weather through several Martian seasons.',
@@ -69,7 +69,7 @@ export const OBJECTS: ObjectInfo[] = [
     kind: 'lander',
     agency: 'NASA',
     landed: '1976-09-03',
-    ended: '1980-04-11',
+    ended: '1980-04-12',
     site: { en: 'Utopia Planitia', pl: 'Utopia Planitia' },
     about: {
       en: 'Photographed a thin layer of water frost on the ground around it in winter.',
@@ -140,7 +140,7 @@ export const OBJECTS: ObjectInfo[] = [
       en: 'Dug up water ice just under the soil, and its lidar detected ice crystals falling from water-ice clouds overhead [@whiteway2009].',
       pl: 'Odkopał lód wodny tuż pod gruntem, a jego lidar wykrył kryształki lodu opadające z chmur lodu wodnego nad nim [@whiteway2009].'
     },
-    url: 'https://science.nasa.gov/mission/phoenix/'
+    url: 'https://science.nasa.gov/mission/mars-phoenix/'
   },
   {
     id: 'insight',
@@ -150,8 +150,8 @@ export const OBJECTS: ObjectInfo[] = [
     ended: '2022-12-15',
     site: { en: 'Elysium Planitia', pl: 'Elysium Planitia' },
     about: {
-      en: 'A geophysics station that recorded over 1,300 marsquakes and measured wind and pressure every day until dust covered its panels.',
-      pl: 'Stacja geofizyczna, która zarejestrowała ponad 1300 trzęsień Marsa i codziennie mierzyła wiatr i ciśnienie, aż pył pokrył jej panele.'
+      en: 'A geophysics station that recorded over 1,300 marsquakes and measured wind and pressure almost continuously until early 2021, when dust on its panels began to limit its power.',
+      pl: 'Stacja geofizyczna, która zarejestrowała ponad 1300 trzęsień Marsa i niemal bez przerwy mierzyła wiatr i ciśnienie do początku 2021 r., gdy pył na panelach zaczął ograniczać zasilanie.'
     },
     url: 'https://science.nasa.gov/mission/insight/'
   },
@@ -160,12 +160,12 @@ export const OBJECTS: ObjectInfo[] = [
     kind: 'lander',
     agency: 'CNSA',
     landed: '2021-05-14',
-    ended: '2022-05-20',
+    ended: '2022-05-18',
     site: { en: 'Utopia Planitia', pl: 'Utopia Planitia' },
     about: {
       en: "China's first Mars rover, carried by Tianwen-1. It drove about 1.9 km, then hibernated for the winter dust season and did not wake up.",
       pl: 'Pierwszy chiński łazik marsjański, przywieziony przez Tianwen-1. Przejechał ok. 1,9 km, zahibernował na zimowy sezon pyłowy i już się nie obudził.'
     },
-    url: 'https://www.cnsa.gov.cn/english/'
+    url: 'https://www.planetary.org/space-missions/tianwen-1'
   }
 ];

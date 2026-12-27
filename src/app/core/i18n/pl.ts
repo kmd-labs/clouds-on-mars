@@ -108,8 +108,8 @@ export const PL: Dict = {
     lead: 'Dzienne mapy chmur, pyłu i zimnego powietrza na Marsie z instrumentów MARCI, EXI, MCS i IUVS na jednym globie, za okresy: {archive} oraz {recent} [@bell2009,@jones2021,@mccleese2007,@mcclintock2015].',
     byline: 'KMD Labs · dane do {date}',
     figure: 'Rycina',
-    heroCaption: 'Glob: grubość optyczna lodu wodnego przy 320 nm z MRO/MARCI [@wolff2019], średnia z obserwacji z 15 dni przed i po {date} (MY {my}, Ls {ls}°), lekko wygładzona, z sezonowym oszacowaniem czap polarnych. Południową krawędź map MARCI, w pobliżu nocy polarnej, przycięto i wygładzono. Barwy „Lód”: jasnoniebieski to cienkie chmury lodowe, ciemniejszy niebieski to grubsze. To stały obraz, nie bieżące warunki.',
-    heroAlt: 'Mars widziany od strony wulkanów Tharsis: pas chmur lodu wodnego w odcieniach błękitu nad czerwoną powierzchnią i czapy polarne.',
+    heroCaption: 'Glob: grubość optyczna lodu wodnego przy 320 nm z MRO/MARCI [@wolff2019], średnia z obserwacji z 15 dni przed i po {date} (MY {my}, Ls {ls}°), lekko wygładzona. Południową krawędź map MARCI, w pobliżu nocy polarnej, przycięto i wygładzono. Biel to chmury z lodu wodnego: im jaśniejsza, tym grubsze. Poziomice pokazują wysokość co 1 km, a mocniejsze co 5 km [@smith2001]. To stały obraz, nie bieżące warunki.',
+    heroAlt: 'Mars widziany od strony wulkanów Tharsis: pas białych chmur z lodu wodnego nad ciemnogranatową rzeźbą terenu z poziomicami.',
     today: {
       title: 'Mars dzisiaj',
       line: 'Rok marsjański {my}, {season}, sol {sol}',
@@ -125,7 +125,7 @@ export const PL: Dict = {
       axes: 'Poziomo: długość Słońca Ls (stopnie) i ziemskie daty roku marsjańskiego 36. Pionowo: szerokość.',
       scale: 'Grubość optyczna lodu, 320 nm',
       blank: 'brak danych',
-      caption: 'Cykl sezonowy: średnia strefowa grubość optyczna lodu wodnego, rok marsjański 36, w przedziałach 1° szerokości i 1° Ls, z dziennych map MRO/MARCI [@wolff2019,@marci-maps]. Pas na małych szerokościach jest najsilniejszy w okolicy Ls 100–130° i przed Ls 150° prawie zanika. Od Ls 85° do 135° w mapach źródłowych brakuje dwóch sektorów długości, w tym jednego nad Tharsis, więc te średnie pochodzą z około 60% długości. Spadki w okolicy Ls 155°, 220° i 310° są również w mapach źródłowych: słabe wartości tła maleją tam do zera w ciągu kilku dni. Linia przerywana: aphelium, Ls 71° [@clancy1996]. Brak danych: noc polarna, szerokości powyżej 80°, obszary z szacowanym lodem na powierzchni, daty bez map oraz przedziały, w których obserwowano mniej niż jedną czwartą długości. Jasne brzegi przy lukach polarnych mogą obejmować szron na powierzchni.'
+      caption: 'Cykl sezonowy: średnia strefowa grubość optyczna lodu wodnego, rok marsjański 36, w przedziałach 1° szerokości i 1° Ls, z dziennych map MRO/MARCI [@wolff2019,@marci-maps]. Pas na małych szerokościach jest najsilniejszy w okolicy Ls 100–130° i przed Ls 150° prawie zanika. Od Ls 79° do 133° w mapach źródłowych brakuje dwóch sektorów długości, w tym jednego nad Tharsis, więc te średnie pochodzą z około 60% długości; dla Ls 133–142° nie ma map dziennych. Spadki w okolicy Ls 155°, 220° i 310° są również w mapach źródłowych: słabe wartości tła maleją tam do zera w ciągu kilku dni. Linia przerywana: aphelium, Ls 71° [@clancy1996]. Brak danych: noc polarna, szerokości powyżej 80°, obszary z szacowanym lodem na powierzchni, daty bez map oraz przedziały, w których obserwowano mniej niż jedną czwartą długości. Jasne brzegi przy lukach polarnych mogą obejmować szron na powierzchni.'
     },
     day: {
       title: 'Jeden dzień, trzy instrumenty',
@@ -309,7 +309,7 @@ export const PL: Dict = {
     aboutButton: 'O tym wykresie',
     aboutTitle: 'Jak czytać ten wykres',
     about: 'Mars Climate Sounder patrzy na horyzont Marsa (limb) i mierzy podczerwień z powietrza wzdłuż linii widzenia, co daje pionowy profil temperatury, pyłu i lodu wodnego. Każdy profil uśrednia kilkaset km wzdłuż tej linii. Tu wszystkie profile z danego dnia są grupowane według szerokości i wysokości i uśredniane po wszystkich długościach (średnia strefowa), więc widać typowe warstwy, a nie pojedyncze chmury. Wysokość liczona jest nad lokalną powierzchnią [@mccleese2007,@kleinbohl2009].',
-    earthCaption: 'Na Marsie warstwy chmur z lodu wodnego leżą zwykle na wysokości kilkudziesięciu kilometrów [@heavens2010,@benson2011], a cieńsze sięgają mezosfery, 60–80 km [@stevens2017,@slipski2024]. Większość chmur na Ziemi jest niżej (cumulusy poniżej 2 km, cirrusy 5–13 km); porównywalnie wysoko są tylko polarne chmury stratosferyczne (15–25 km) i obłoki srebrzyste (ok. 83 km) [@wmo-atlas].',
+    earthCaption: 'Na Marsie warstwy chmur z lodu wodnego leżą zwykle na wysokości kilkudziesięciu kilometrów [@heavens2010,@benson2011], a cieńsze sięgają mezosfery, 60–80 km [@stevens2017,@slipski2024]. Większość chmur na Ziemi jest niżej (podstawy cumulusów poniżej 2 km, cirrusy 5–13 km w umiarkowanych szerokościach); porównywalnie wysoko są tylko polarne chmury stratosferyczne (15–30 km) i obłoki srebrzyste (ok. 83 km) [@wmo-atlas].',
     chartAria: 'Przekrój chmur, pyłu lub temperatury Marsa według szerokości i wysokości z profili MRO MCS',
     latHeight: '{lat}, wysokość {alt} km'
   },
@@ -436,7 +436,7 @@ export const PL: Dict = {
     { term: 'Rok marsjański (RM)', def: 'Kolejna numeracja lat na Marsie; 1. rok marsjański zaczął się 11 kwietnia 1955 r. [@piqueux2015].' },
     { term: 'Mapa dzienna i luki', def: 'Każda mapa zawiera obserwacje z jednej ziemskiej doby. Luki między orbitami można wypełnić trybami A (ostatnie dni), C (interpolacja), D (typowa pora roku) lub E (model statystyczny); wypełnione komórki są oznaczone jako szacunki.' }
   ],
-  glossaryWind: { term: 'Smugi wiatru', def: 'To nie obserwacje: nikt nie mierzy wiatru na całym Marsie. Pokazują typowy wiatr danej pory roku z modelu klimatycznego NASA Ames [@haberle2019].' },
+  glossaryWind: { term: 'Smugi wiatru', def: 'To nie obserwacje: nikt nie mierzy wiatru na całym Marsie. Pokazują typowy wiatr danej pory roku z modelu klimatycznego NASA Ames [@ames-mcmc].' },
   wind: {
     label: 'Wiatr (model)',
     hint: 'Animowane smugi wiatru z modelu klimatycznego: typowy wiatr o tej porze roku, nie pomiar z tego dnia',

@@ -74,7 +74,7 @@ export const DEFAULT_START = {
   species: 'h2o',
   gapMode: 'E',
   style: 'ice',
-  basemap: 'briefing',
+  basemap: 'contrast',
   speed: 0.5,
   layers: { clouds: true, caps: false, rovers: true, landers: true },
   /** Globe camera over this place, also what a double-click (or the 0 key) returns to. */

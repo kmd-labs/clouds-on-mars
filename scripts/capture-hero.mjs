@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
 
-const URL_ = (process.env.HERO_URL ?? 'http://localhost:4200/') + '#d=marci-my36&t=2021-08-08&v=globe&s=h2o&m=base&g=raw&c=ice&b=red';
+const URL_ = (process.env.HERO_URL ?? 'http://localhost:4200/') + '#d=marci-my36&t=2021-08-08&v=globe&s=h2o&m=base&g=raw&c=natural&b=briefing';
 const OUT = 'src/assets/figures';
 /** The page background behind the picture (the dark theme's --color-bg-deep). */
 const BACKGROUND = '#080d16';
@@ -22,6 +22,7 @@ const CAMERA = { lat: 10, lon: -105 };
 const DISC = 0.9;
 /** Rendered at this size, then scaled down for smooth edges. */
 const RENDER = 3200;
+const LINE_SCALE = 3;
 const SIZES = [
   { size: 1600, quality: 84 },
   { size: 900, quality: 84 }
@@ -70,12 +71,12 @@ try {
   };
 
   await send('Page.navigate', { url: URL_ });
-  // The day on the globe, and the 4096 px basemap that replaces the first one
+  // The day on the globe, and the elevation grid behind the Briefing planet's relief and contours
   const ready = `(() => {
     const el = document.querySelector('app-globe');
     const c = el && window.ng?.getComponent(el);
     return !!c && c.state.shownIndex() >= 0 && c.state.shownIndex() === c.state.frameIndex() && c.state.baselineInfo() !== null
-      && c.marsMat.uniforms.uRelief.value.image?.width === 4096;
+      && c.marsMat.uniforms.uHasElev.value > 0.5;
   })()`;
   let ok = false;
   for (let i = 0; i < 300 && !ok; i++) {
@@ -90,8 +91,11 @@ try {
     c.renderer.setPixelRatio(1);
     c.renderer.setSize(${RENDER}, ${RENDER}, false);
     c.stars.visible = false;
-    // The map starts with the polar caps off; the picture (and its caption) has them
-    c.marsMat.uniforms.uShowCaps.value = 1;
+    c.marsMat.uniforms.uShowCaps.value = 0;
+    // Contour lines as wide as on a screen where the picture is about 1100 px across
+    c.marsMat.uniforms.uPx.value = ${LINE_SCALE};
+    c.marsMat.uniforms.uSmooth.value = 0.6;
+    c.marsMat.uniforms.uFine.value = 0;
     c.trackGroup.visible = false;
     c.scene.background.set('${BACKGROUND}');
     const cam = c.camera;

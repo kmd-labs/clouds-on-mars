@@ -55,7 +55,7 @@ const ALL_SOURCES: DataSource[] = [
     band: { en: 'Infrared (limb sounder)', pl: 'Podczerwień (sondowanie horyzontu, limb)' },
     status: 'in-app',
     operating: true,
-    coverage: { en: 'Profiles along 13 orbits a day; public to Jul 2026 (app: Nov–Dec 2025)', pl: 'Profile wzdłuż 13 orbit dziennie; publiczne do lipca 2026 (w aplikacji: lis–gru 2025)' },
+    coverage: { en: 'Profiles along 12–13 orbits a day; public to Jul 2026 (app: Nov–Dec 2025)', pl: 'Profile wzdłuż 12–13 orbit dziennie; publiczne do lipca 2026 (w aplikacji: lis–gru 2025)' },
     latency: { en: '~5 months', pl: '~5 miesięcy' },
     method: {
       en: 'Looks at the horizon and measures infrared emission; water ice is retrieved near 12 µm, dust near 22 µm, as vertical profiles. The app uses the daytime column totals, spread over ~1.6° around each profile, and shows the vertical profiles as daily zonal-mean latitude × height sections (“Cloud heights” view; heights above the local surface).',
@@ -109,8 +109,8 @@ const ALL_SOURCES: DataSource[] = [
     band: { en: 'Visible (Visual Monitoring Camera)', pl: 'Widzialne (Visual Monitoring Camera)' },
     status: 'available',
     operating: true,
-    coverage: { en: 'Full-disk colour images; calibrated archive to mid-2023, new images on Flickr', pl: 'Kolorowe zdjęcia tarczy; skalibrowane archiwum do połowy 2023, nowe zdjęcia na Flickr' },
-    latency: { en: 'Days (Flickr) / years (archive)', pl: 'Dni (Flickr) / lata (archiwum)' },
+    coverage: { en: 'Full-disk colour images; calibrated archive to Dec 2025, new images on Flickr', pl: 'Kolorowe zdjęcia tarczy; skalibrowane archiwum do grudnia 2025, nowe zdjęcia na Flickr' },
+    latency: { en: 'Days (Flickr) / ~10 months (archive)', pl: 'Dni (Flickr) / ~10 miesięcy (archiwum)' },
     method: { en: 'Visible-light imaging of clouds and dust storms, including the Arsia Mons elongated cloud. The images come without per-pixel geometry, so this app cannot project them onto its map.', pl: 'Obrazy w świetle widzialnym pokazują chmury i burze pyłowe, w tym wydłużoną chmurę Arsia Mons. Nie zawierają geometrii dla każdego piksela, więc aplikacja nie może ich rzutować na swoją mapę.' },
     access: { en: 'ESA PSA (free registration)', pl: 'ESA PSA (darmowa rejestracja)' },
     url: 'https://blogs.esa.int/vmc/',
@@ -174,7 +174,7 @@ const ALL_SOURCES: DataSource[] = [
     },
     access: { en: 'Open (NASA, NAS Data Portal; DOI 10.25966/rjgg-r639)', pl: 'Otwarte (NASA, NAS Data Portal; DOI 10.25966/rjgg-r639)' },
     url: 'https://doi.org/10.25966/rjgg-r639',
-    refs: ['haberle2019'],
+    refs: ['ames-mcmc'],
     datasets: []
   },
   {
