@@ -122,14 +122,6 @@
     text-transform: uppercase;
   }
 
-  ::ng-deep .marker__coord {
-    font-family: var(--font-family-mono);
-    font-size: 11px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    color: var(--hud-ice);
-  }
-
   ::ng-deep .marker--flip {
     .marker__leader {
       transform: rotate(-138deg);
@@ -164,7 +156,7 @@
     }
   }
 
-  // Past missions are quieter than the rovers at work, and keep their coordinates for hover and selection
+  // Past missions are quieter than the rovers at work
   ::ng-deep .marker--lander {
     .marker__name {
       font-weight: 600;
@@ -175,19 +167,11 @@
     .marker__leader {
       background: rgba(226, 240, 255, 0.65);
     }
-
-    .marker__coord {
-      display: none;
-    }
   }
 
   ::ng-deep .marker:hover,
   ::ng-deep .marker:focus-visible,
   ::ng-deep .marker--selected {
-    .marker__coord {
-      display: block;
-    }
-
     .marker__name {
       color: #fff;
     }

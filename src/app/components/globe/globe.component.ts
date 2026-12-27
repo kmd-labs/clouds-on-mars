@@ -268,8 +268,6 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       this.state.layers();
       this.state.selected();
       this.overlayKey = '';
-      // The selected object also shows its coordinates: measure the labels again
-      for (const m of this.markers) m.w = 0;
       if (this.renderer) this.applyOverlays();
     });
 
@@ -1087,14 +1085,10 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     label.className = 'marker__label';
     const leader = document.createElement('span');
     leader.className = 'marker__leader';
-    // Name in small capitals, coordinates under it (active rovers always; others on hover or selection)
     const nameEl = document.createElement('span');
     nameEl.className = 'marker__name';
     nameEl.textContent = name;
-    const coord = document.createElement('span');
-    coord.className = 'marker__coord';
-    coord.textContent = this.coords(lat, lon);
-    label.append(nameEl, coord);
+    label.append(nameEl);
     el.append(dot, leader, label);
     el.addEventListener('click', onClick);
     this.markersRef.nativeElement.appendChild(el);
@@ -1104,12 +1098,6 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   private countries(id: string): string {
     const lang = this.i18n.t().htmlLang === 'pl' ? 'pl' : 'en';
     return (OBJECT_FLAGS[id] ?? []).map(code => FLAGS[code].name[lang]).join(', ');
-  }
-
-  /** "4.66°S 137.37°E": planetocentric latitude, east longitude 0–360 as on the map's ruler. */
-  private coords(lat: number, lon: number): string {
-    const nf = new Intl.NumberFormat(this.i18n.t().htmlLang, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    return `${nf.format(Math.abs(lat))}°${lat < 0 ? 'S' : 'N'} ${nf.format((lon + 360) % 360)}°E`;
   }
 
   /**
