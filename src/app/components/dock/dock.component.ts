@@ -14,6 +14,7 @@ import { DatasetPanelComponent } from '../panels/dataset-panel.component';
 import { VisualPanelComponent } from '../panels/visual-panel.component';
 import { CitedComponent } from '../cited/cited.component';
 import { citeToken } from '../../core/utils/cite';
+import { playHint } from './play-hint';
 
 /** Data set and key publication behind each instrument, linked next to the legend's "Source" line. */
 const DATA_REFS: Record<string, string[]> = {
@@ -36,6 +37,9 @@ export class DockComponent {
   readonly data = inject(CloudsDataService);
   readonly bp = inject(BreakpointService);
   private readonly windSvc = inject(WindService);
+
+  /** One-time highlight around the play button. */
+  readonly playHint = playHint();
 
   readonly icons = { Pause, Play, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ChevronUp, ChevronDown, Info, Loader, RefreshCw };
 

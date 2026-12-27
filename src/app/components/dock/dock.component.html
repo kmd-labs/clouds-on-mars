@@ -86,16 +86,21 @@
         <app-button class="dock__skip" variant="ghost" size="sm" [iconOnly]="true" [disabled]="!nextObsOk()" [ariaLabel]="t.panel.nextObs" [appTooltip]="nextObsOk() ? t.panel.nextObs : t.panel.noObsFrom" (btnClick)="state.jumpToObservation(1)">
           <lucide-icon [img]="icons.ChevronsRight" [size]="16" aria-hidden="true"></lucide-icon>
         </app-button>
-        <app-button
-          class="dock__play"
-          variant="play"
-          [active]="state.playing()"
-          [iconOnly]="true"
-          [ariaLabel]="state.playing() ? t.pause : t.play"
-          [appTooltip]="state.playing() ? t.pause : t.play"
-          (btnClick)="state.togglePlay()">
-          <lucide-icon [img]="state.playing() ? icons.Pause : icons.Play" [size]="16" aria-hidden="true"></lucide-icon>
-        </app-button>
+        <span class="dock__playwrap">
+          <app-button
+            class="dock__play"
+            variant="play"
+            [active]="state.playing()"
+            [iconOnly]="true"
+            [ariaLabel]="state.playing() ? t.pause : t.play"
+            [appTooltip]="state.playing() ? t.pause : t.play"
+            (btnClick)="state.togglePlay()">
+            <lucide-icon [img]="state.playing() ? icons.Pause : icons.Play" [size]="16" aria-hidden="true"></lucide-icon>
+          </app-button>
+          @if (playHint.visible()) {
+            <span class="dock__hint" aria-hidden="true"></span>
+          }
+        </span>
       </div>
 
       @if (r) {

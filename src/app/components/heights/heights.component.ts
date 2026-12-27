@@ -131,6 +131,11 @@ export class HeightsComponent implements AfterViewInit, OnDestroy {
   private ro?: ResizeObserver;
   private raf = 0;
   private cell: { lat: number; alt: number } | null = null;
+  /** Crossfade between days: the chart as it looked, fading out over the new one. */
+  private readonly previous = document.createElement('canvas');
+  private drawn: ProfileSection | null = null;
+  private fadeFrom = 0;
+  private fadeMs = 0;
   private layout = { left: 0, top: 0, right: 0, bottom: 0, rulerX: 0, rulerW: 0, w: 0, h: 0 };
   private stars: { x: number; y: number; r: number; a: number }[] = [];
 
@@ -263,6 +268,19 @@ export class HeightsComponent implements AfterViewInit, OnDestroy {
     }
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+    const now = performance.now();
+    if (this.section() !== this.drawn) {
+      if (this.drawn && canvas.width) {
+        this.previous.width = canvas.width;
+        this.previous.height = canvas.height;
+        this.previous.getContext('2d')?.drawImage(canvas, 0, 0);
+        this.fadeFrom = now;
+        // While playing the fade lasts the whole day, so the chart never stands still
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        this.fadeMs = reduced ? 120 : this.state.playing() ? 1000 / this.state.speed() : 350;
+      }
+      this.drawn = this.section();
+    }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
 
@@ -445,6 +463,16 @@ export class HeightsComponent implements AfterViewInit, OnDestroy {
     // Labels start right of the Everest peak marker (bx + 18…26), so they never run over it
     const lx = bx + 30;
     for (const l of labels) ctx.fillText(l.text, lx, l.y, Math.max(20, rulerW - 36));
+
+    const k = this.fadeMs ? (now - this.fadeFrom) / this.fadeMs : 1;
+    if (k < 1 && this.previous.width === canvas.width && this.previous.height === canvas.height) {
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = 1 - Math.max(0, k);
+      ctx.drawImage(this.previous, 0, 0);
+      ctx.restore();
+      this.schedule();
+    }
   }
 
   private drawStars(ctx: CanvasRenderingContext2D, W: number, H: number): void {

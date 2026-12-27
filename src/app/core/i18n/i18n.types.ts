@@ -285,7 +285,7 @@ export interface Dict {
   nextDay: string;
   speed: string;
   daysPerSecond: string;
-  playbackPersistHint: string;
+  playbackHint: string;
   layerClouds: string;
   layerCaps: string;
   layerRovers: string;

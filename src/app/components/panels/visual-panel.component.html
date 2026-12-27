@@ -64,7 +64,7 @@
     <app-switcher size="sm" [fullWidth]="true" [options]="speedOptions()" [value]="state.speed()" [ariaLabel]="t.speed" (valueChange)="$event !== undefined && state.speed.set($event)">
     </app-switcher>
     @if (!heights()) {
-      <p class="pn__hint">{{ t.playbackPersistHint }}</p>
+      <p class="pn__hint">{{ t.playbackHint }}</p>
     }
   </section>
 

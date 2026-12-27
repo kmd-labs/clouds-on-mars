@@ -68,8 +68,7 @@ export const DEFAULT_START = {
   speed: 0.5,
   layers: { clouds: true, caps: true, rovers: true, landers: true },
   /** Globe camera over this place, also what "Reset view" returns to. */
-  camera: { lat: 5, lon: 150 },
-  autoplay: true
+  camera: { lat: 5, lon: 150 }
 } as const;
 
 /**
@@ -168,8 +167,6 @@ export class MarsStateService {
     const planes = this.data.meta()?.encoding.planes ?? [];
     return ['h2o', ...(planes.includes('co2') ? ['co2' as const] : []), ...(planes.includes('dust') ? ['dust' as const] : [])];
   });
-
-  private acc = 0;
 
   /** Switch dataset, staying near `date` (or the current day) when the new dataset covers it. */
   async selectDataset(id: string, date?: string | null): Promise<void> {
@@ -358,17 +355,24 @@ export class MarsStateService {
   }
 
   togglePlay(): void {
-    this.acc = 0;
     this.playing.update(p => !p);
   }
 
-  /** Called every animation frame (outside Angular); advances only once the shown frame caught up. */
-  tick(dt: number): void {
-    if (!this.playing() || this.shownIndex() !== this.frameIndex()) return;
-    this.acc += dt * this.speed();
-    if (this.acc >= 1) {
-      this.acc = Math.min(this.acc - 1, 0.5); // no catch-up burst after a slow compose
-      this.step(1);
-    }
+  private readonly playListeners = new Set<(position: number | null) => void>();
+  private playPosition: number | null = null;
+
+  /**
+   * The playback clock's position in frames (null when paused), once per drawn frame. A plain callback, not a
+   * signal: whatever follows it moves without change detection. Returns the unsubscribe function.
+   */
+  onPlayPosition(listener: (position: number | null) => void): () => void {
+    this.playListeners.add(listener);
+    return () => this.playListeners.delete(listener);
+  }
+
+  emitPlayPosition(position: number | null): void {
+    if (position === this.playPosition) return;
+    this.playPosition = position;
+    this.playListeners.forEach(l => l(position));
   }
 }

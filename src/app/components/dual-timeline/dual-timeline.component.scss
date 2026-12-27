@@ -70,15 +70,44 @@ $inset: calc(#{$thumb} / 2);
   }
 }
 
+// A layer over a row, clipped to it; its child spans the thumb's travel, so translateX(f * 100%) is position f
+.dt__glide {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.dt__ride {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: $inset;
+  right: $inset;
+}
+
 .dt__sel {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: calc(#{$inset} + (100% - #{$thumb}) * var(--f, 0));
+  left: 0;
   width: 1px;
   background: color("accent");
   opacity: 0.6;
-  pointer-events: none;
+}
+
+.dt__thumb {
+  position: absolute;
+  top: 50%;
+  left: calc(-#{$thumb} / 2);
+  width: $thumb;
+  height: $thumb;
+  margin-top: calc(-#{$thumb} / 2);
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: color("panel-bg-solid");
+  border: 3px solid color("accent");
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
 }
 
 .dt__gap {
@@ -156,7 +185,9 @@ $inset: calc(#{$thumb} / 2);
   left: $inset;
   top: 10px;
   height: 2px;
-  width: calc((100% - #{$thumb}) * var(--f));
+  width: calc(100% - #{$thumb});
+  transform-origin: left;
+  transform: scaleX(0);
   background: color("accent");
   border-radius: 2px;
   pointer-events: none;
@@ -183,23 +214,19 @@ $inset: calc(#{$thumb} / 2);
     background: color("line");
   }
 
+  // Hit area only: .dt__thumb is what shows
   &::-webkit-slider-thumb {
     -webkit-appearance: none;
     width: $thumb;
     height: $thumb;
     margin-top: -7px;
-    border-radius: 50%;
-    background: color("panel-bg-solid");
-    border: 3px solid color("accent");
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    opacity: 0;
   }
 
   &::-moz-range-thumb {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: color("panel-bg-solid");
-    border: 3px solid color("accent");
+    width: $thumb;
+    height: $thumb;
+    opacity: 0;
   }
 
   &:focus-visible {

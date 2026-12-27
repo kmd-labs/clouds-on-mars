@@ -112,7 +112,7 @@ export const PL: Dict = {
     lead: 'Dzienne mapy chmur, pyłu i zimnego powietrza na Marsie z instrumentów MARCI, EXI, MCS i IUVS na jednym globie, za okresy: {archive} oraz {recent} [@bell2009,@jones2021,@mccleese2007,@mcclintock2015].',
     byline: 'KMD Labs · dane do {date}',
     figure: 'Rycina',
-    heroCaption: 'Glob: grubość optyczna lodu wodnego przy 320 nm z MRO/MARCI [@wolff2019], średnia z obserwacji z 15 dni przed i po {date} (MY {my}, Ls {ls}°), lekko wygładzona, z sezonowym oszacowaniem czap polarnych. Poszarpana krawędź na południu to granica map MARCI, blisko nocy polarnej. Barwy „Lód”: jasnoniebieski to cienkie chmury lodowe, ciemniejszy niebieski to grubsze. To stały obraz, nie bieżące warunki.',
+    heroCaption: 'Glob: grubość optyczna lodu wodnego przy 320 nm z MRO/MARCI [@wolff2019], średnia z obserwacji z 15 dni przed i po {date} (MY {my}, Ls {ls}°), lekko wygładzona, z sezonowym oszacowaniem czap polarnych. Południową krawędź map MARCI, w pobliżu nocy polarnej, przycięto i wygładzono. Barwy „Lód”: jasnoniebieski to cienkie chmury lodowe, ciemniejszy niebieski to grubsze. To stały obraz, nie bieżące warunki.',
     heroAlt: 'Mars widziany od strony wulkanów Tharsis: pas chmur lodu wodnego w odcieniach błękitu nad czerwoną powierzchnią i czapy polarne.',
     today: {
       title: 'Mars dzisiaj',
@@ -333,7 +333,7 @@ export const PL: Dict = {
   nextDay: 'Następny dzień',
   speed: 'Prędkość odtwarzania',
   daysPerSecond: 'dni/s',
-  playbackPersistHint: 'W trybie luk „Surowe” poprzednie dni zanikają podczas odtwarzania, więc obraz pozostaje płynny',
+  playbackHint: 'Podczas odtwarzania sąsiednie dni są łączone (w trybie luk „Surowe” widać też słabiej dwa poprzednie). Zatrzymaj, aby zobaczyć dokładnie wybrany dzień.',
   layerClouds: 'Chmury',
   layerCaps: 'Czapy polarne',
   layerRovers: 'Aktywne łaziki',

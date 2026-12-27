@@ -6,7 +6,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { Lang } from '../../core/i18n/i18n.types';
 import { marsClock } from '../../core/utils/mars-clock';
 import { northernSeason } from '../../core/utils/mars-season';
-import { DEFAULT_START, MarsStateService } from '../../core/services/mars-state.service';
+import { MarsStateService } from '../../core/services/mars-state.service';
 import { CloudsDataService } from '../../core/services/clouds-data.service';
 import { ANALOGUES, CIRCULATION, GLANCE, HEIGHTS } from '../../core/constants/earth-mars';
 import { CREDITS, DATASET_ROWS, GAP_MODES, INSTRUMENT_NOTES, InstrumentNote, LAYERS, LIMITATIONS, PIPELINE, PRODUCT_NOTES, QUALITY, SHAPES, TOPICS } from '../../core/constants/science';
@@ -380,9 +380,7 @@ export class EntryComponent {
     this.state.entryDone.set(true);
     this.state.entry.set(null);
     this.leaving.set(false);
-    if (!this.state.freshStart) return;
     this.state.freshStart = false;
-    if (DEFAULT_START.autoplay && !this.state.playing()) this.state.togglePlay();
   }
 
   /** "See cloud heights measured by MCS": closes the landing and opens the "Cloud heights (MCS)" view. */

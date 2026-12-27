@@ -239,8 +239,62 @@ $earth: var(--color-accent-cool);
   margin: 0 4px;
 }
 
-.dock__play {
+.dock__playwrap {
+  position: relative;
+  display: flex;
   margin-left: 6px;
+}
+
+// One-time hint: an arc of light travelling round the play button. Laid over the button: no layout, no clicks
+.dock__hint {
+  position: absolute;
+  inset: -5px;
+  pointer-events: none;
+  filter: drop-shadow(0 0 5px var(--color-accent));
+  animation: hint-fade 6s linear both;
+
+  // The ring: a gradient masked down to the outline
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 3px;
+    border-radius: 50%;
+    background: conic-gradient(transparent 0 40%, var(--color-accent) 92%, transparent);
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    animation: hint-turn 2s linear 3;
+  }
+}
+
+@keyframes hint-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes hint-fade {
+  0% {
+    opacity: 0;
+  }
+
+  5%,
+  88% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+// No rotation: a still ring for the same time
+@media (prefers-reduced-motion: reduce) {
+  .dock__hint::before {
+    background: var(--color-accent);
+    animation: none;
+  }
 }
 
 // ---------------------------------------------------------------- settings panel
@@ -495,6 +549,8 @@ $earth: var(--color-accent-cool);
 }
 
 .dock__covbar-seg {
+  transition: flex-grow 0.6s ease;
+
   flex: 0 1 0;
   min-width: 0;
   transition: flex-grow 0.25s ease-out;
@@ -740,6 +796,12 @@ $earth: var(--color-accent-cool);
   .dock__covp-pct,
   .dock__chip {
     animation: none;
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dock__covbar-seg {
     transition: none;
   }
 }

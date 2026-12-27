@@ -26,6 +26,9 @@ const SIZES = [
   { size: 1600, quality: 84 },
   { size: 900, quality: 84 }
 ];
+/** Southern edge trim: half-width of the envelope (0.5° columns) and height of the fade (0.5° rows). */
+const TRIM_COLUMNS = 14;
+const FEATHER_ROWS = 18;
 const PORT = 9347;
 
 const browser =
@@ -99,7 +102,30 @@ try {
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
     c.updateSunDir();
-    for (const m of [c.marsMat, c.cloudMat]) m.uniforms.uFade.value = 1;
+    // Southern edge of the data, near the polar night: trim its teeth to a smooth curve and feather it into the
+    // bare planet. Only removes and fades cells; the live map shows the data as it is
+    const tex = c.player.shownSlot().tex;
+    const { width: W, height: H, data } = tex.image; // row 0 = north
+    const edge = [];
+    for (let x = 0; x < W; x++) {
+      let y = H - 1;
+      while (y > 0 && data[(y * W + x) * 4 + 1] < 128) y--;
+      edge.push(y);
+    }
+    const sweep = (a, r, f) => a.map((_, x) => f(Array.from({ length: 2 * r + 1 }, (_, k) => a[(x + k - r + W) % W])));
+    const mean = v => v.reduce((p, q) => p + q, 0) / v.length;
+    // A minimum over ±R followed by means over a total of ±R never goes beyond the data
+    const smooth = sweep(sweep(sweep(edge, ${TRIM_COLUMNS}, v => Math.min(...v)), ${TRIM_COLUMNS} / 2, mean), ${TRIM_COLUMNS} / 2, mean);
+    for (let x = 0; x < W; x++) {
+      for (let y = 0; y < H; y++) {
+        const t = Math.max(0, Math.min(1, (smooth[x] - y) / ${FEATHER_ROWS}));
+        const k = t * t * (3 - 2 * t);
+        if (k < 1) for (let p = 0; p < 4; p++) data[(y * W + x) * 4 + p] = Math.round(data[(y * W + x) * 4 + p] * k);
+      }
+    }
+    tex.needsUpdate = true;
+    // The "no data" tint would draw the edge again
+    c.cloudMat.uniforms.uVeil.value = 0;
     c.cloudMat.uniforms.uNearFade.value = 1;
     c.renderer.render(c.scene, cam);
     // Read in the same task as the render, before the drawing buffer is cleared

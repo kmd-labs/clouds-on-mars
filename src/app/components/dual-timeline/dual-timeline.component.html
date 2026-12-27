@@ -20,7 +20,7 @@
         }
       </span>
     }
-    <span class="dt__sel" [style.--f]="thumbF()"></span>
+    <span class="dt__glide"><span class="dt__ride" data-ride><span class="dt__sel"></span></span></span>
   </div>
 
   <!-- The line: coverage strip + range input -->
@@ -40,7 +40,7 @@
     @for (g of gaps(); track g.from) {
       <span class="dt__gap" [style.--from]="g.from" [style.--to]="g.to" aria-hidden="true"></span>
     }
-    <span class="dt__progress" [style.--f]="thumbF()" aria-hidden="true"></span>
+    <span class="dt__progress" data-grow aria-hidden="true"></span>
     <input
       type="range"
       class="dt__input"
@@ -52,6 +52,8 @@
       [attr.aria-valuetext]="valueText()"
       (input)="onInput($event)"
       (keydown)="onKey($event)" />
+    <!-- The visible thumb: moved by transform, so it glides while playing (the range input's own thumb is invisible) -->
+    <span class="dt__glide" aria-hidden="true"><span class="dt__ride" data-ride><span class="dt__thumb"></span></span></span>
   </div>
 
   <!-- Earth calendar (below the line) -->
@@ -63,6 +65,6 @@
         }
       </span>
     }
-    <span class="dt__sel" [style.--f]="thumbF()"></span>
+    <span class="dt__glide"><span class="dt__ride" data-ride><span class="dt__sel"></span></span></span>
   </div>
 </div>

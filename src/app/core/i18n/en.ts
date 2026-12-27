@@ -112,7 +112,7 @@ export const EN: Dict = {
     lead: 'Daily maps of clouds, dust and cold air on Mars from the MARCI, EXI, MCS and IUVS instruments, on one globe, for {archive} and {recent} [@bell2009,@jones2021,@mccleese2007,@mcclintock2015].',
     byline: 'KMD Labs · data to {date}',
     figure: 'Figure',
-    heroCaption: 'The globe: water-ice optical depth at 320 nm from MRO/MARCI [@wolff2019], mean of the observations within 15 days either side of {date} (MY {my}, Ls {ls}°), lightly smoothed, with the seasonal polar-cap estimate. The jagged southern edge is where the MARCI maps end, near the polar night. Ice colours: pale blue is thin ice cloud, deeper blue is thicker. A fixed picture, not current conditions.',
+    heroCaption: 'The globe: water-ice optical depth at 320 nm from MRO/MARCI [@wolff2019], mean of the observations within 15 days either side of {date} (MY {my}, Ls {ls}°), lightly smoothed, with the seasonal polar-cap estimate. The southern edge of the MARCI maps, near the polar night, is trimmed and softened. Ice colours: pale blue is thin ice cloud, deeper blue is thicker. A fixed picture, not current conditions.',
     heroAlt: 'Mars with the Tharsis volcanoes facing the viewer: a belt of water-ice cloud in shades of blue over the red surface, with polar caps.',
     today: {
       title: 'Mars today',
@@ -333,7 +333,7 @@ export const EN: Dict = {
   nextDay: 'Next day',
   speed: 'Playback speed',
   daysPerSecond: 'days/s',
-  playbackPersistHint: 'In Raw gap mode, playback fades out the previous days so the view stays smooth',
+  playbackHint: 'While playing, neighbouring days are blended (in Raw gap mode the two days before also show, fainter). Pause to see exactly the selected day.',
   layerClouds: 'Clouds',
   layerCaps: 'Polar caps',
   layerRovers: 'Active rovers',

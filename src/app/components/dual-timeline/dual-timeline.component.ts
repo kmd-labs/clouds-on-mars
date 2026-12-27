@@ -1,4 +1,5 @@
-import { Component, DestroyRef, ElementRef, computed, inject, input, output, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, afterRenderEffect, computed, inject, input, output, signal } from '@angular/core';
+import { MarsStateService } from '../../core/services/mars-state.service';
 import { FrameInfo } from '../../core/models/clouds.model';
 import { northernSeason } from '../../core/utils/mars-season';
 
@@ -55,7 +56,33 @@ export class DualTimelineComponent {
     const el = inject(ElementRef<HTMLElement>).nativeElement as HTMLElement;
     const ro = new ResizeObserver(([e]) => this.width.set(Math.max(120, e.contentRect.width)));
     ro.observe(el);
-    inject(DestroyRef).onDestroy(() => ro.disconnect());
+    // While playing the thumb and the lines that mark the day follow the playback clock, frame by frame
+    const unsubscribe = inject(MarsStateService).onPlayPosition(p => {
+      this.clock = p;
+      this.place(p === null ? this.thumbF() : this.pos(p), p === null);
+    });
+    afterRenderEffect(() => {
+      const f = this.thumbF();
+      if (this.clock === null) this.place(f, false);
+    });
+    this.el = el;
+    inject(DestroyRef).onDestroy(() => {
+      ro.disconnect();
+      unsubscribe();
+    });
+  }
+
+  private readonly el: HTMLElement;
+  private clock: number | null = null;
+
+  /** Move to `f` (0..1) without layout work; `settle` eases there (after a pause). */
+  private place(f: number, settle: boolean): void {
+    const k = Math.max(0, Math.min(1, f));
+    const ease = settle ? 'transform 0.5s ease-in-out' : 'none';
+    this.el.querySelectorAll<HTMLElement>('[data-ride], [data-grow]').forEach(e => {
+      e.style.transition = ease;
+      e.style.transform = e.hasAttribute('data-grow') ? `scaleX(${k})` : `translateX(${k * 100}%)`;
+    });
   }
 
   private readonly n = computed(() => Math.max(1, this.frames().length - 1));
