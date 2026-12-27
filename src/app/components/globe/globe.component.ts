@@ -813,8 +813,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
           // The plain sphere is only lightly shaded, so its edge still reads as a ball
           col *= mix(0.55 + diffuse * 0.6, 0.85 + diffuse * 0.15, max(plain, brief));
           col = mix(col, vec3(0.93, 0.70, 0.52), pow(1.0 - ndv, 3.0) * 0.35 * (1.0 - plain) * (1.0 - brief));
-          // The briefing planet's blue rim light
-          col += vec3(0.14, 0.38, 0.87) * pow(1.0 - ndv, 3.2) * brief;
+          // The briefing planet's blue rim light: kept to the very edge, further in it reads as thin cloud
+          col += vec3(0.14, 0.38, 0.87) * pow(1.0 - ndv, 6.0) * brief;
           gl_FragColor = vec4(col, 1.0);
           #include <colorspace_fragment>
         }
@@ -1176,7 +1176,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
           // On the dark planet a veil alone would pass for thin haze: it is finely hatched there
           float hatch = step(fract((gl_FragCoord.x + gl_FragCoord.y) / (7.0 * uPx)), 0.16);
           col = mix(col, mix(vec3(0.16, 0.13, 0.15), vec3(0.16, 0.19, 0.25), uDark), none * (1.0 - alpha));
-          alpha = max(alpha, none * mix(0.2, 0.1 + 0.34 * hatch, uDark));
+          alpha = max(alpha, none * mix(0.2, 0.1 + 0.55 * hatch, uDark));
           alpha *= uNearFade;
           if (alpha < 0.01) discard;
           gl_FragColor = vec4(col, alpha);
