@@ -74,7 +74,7 @@ export const DEFAULT_START = {
   species: 'h2o',
   gapMode: 'E',
   style: 'ice',
-  basemap: 'red',
+  basemap: 'briefing',
   speed: 0.5,
   layers: { clouds: true, caps: false, rovers: true, landers: true },
   /** Globe camera over this place, also what a double-click (or the 0 key) returns to. */
@@ -85,7 +85,7 @@ export const DEFAULT_START = {
  * What a shared link means where it leaves a value out: the defaults of the versions that could write such links.
  * Do not change these along with DEFAULT_START.
  */
-export const LINK_DEFAULTS = { dataset: 'marci-my36', date: '2021-07-05', gapMode: 'raw', style: 'bands' } as const;
+export const LINK_DEFAULTS = { dataset: 'marci-my36', date: '2021-07-05', gapMode: 'raw', style: 'bands', basemap: 'red' } as const;
 
 /**
  * UI state: dataset, selected day, playback, gap mode and layer switches.

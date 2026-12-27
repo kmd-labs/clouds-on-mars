@@ -76,10 +76,10 @@ export class UrlStateService {
     if (location.hash) {
       this.state.gapMode.set(gaps ?? LINK_DEFAULTS.gapMode);
       this.state.style.set(style ?? LINK_DEFAULTS.style);
+      this.state.basemap.set(base ?? LINK_DEFAULTS.basemap);
     }
     if (p.get('m') === 'base') this.state.displayMode.set('base');
     if (p.get('bw') === '10') this.state.baselineWindow.set(10);
-    if (base) this.state.basemap.set(base);
     const wnd = pick<WindLevel>('wnd', WIND_LEVELS);
     if (wnd && WIND_LAYER_READY) {
       this.state.windLevel.set(wnd);
