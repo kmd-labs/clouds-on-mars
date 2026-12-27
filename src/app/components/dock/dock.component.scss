@@ -1,4 +1,5 @@
 @use "variables" as *;
+@use "styles/hud";
 
 // Layout: one spacing scale (--s-1..4, styles/_hud.scss), the same inner padding on all sides, equal gaps between
 // rows. The MARS / EARTH labels, the dates and the first tick of the timeline share two left edges; the instrument
@@ -152,6 +153,7 @@ $label-col: 72px; // two 28 px step buttons + the slider's margin + its 8 px ins
     letter-spacing: var(--hud-caps);
     text-transform: uppercase;
     color: var(--hud-ice-dim);
+    @include hud.bracketed;
   }
 
   &--mars {
@@ -348,6 +350,7 @@ $label-col: 72px; // two 28 px step buttons + the slider's margin + its 8 px ins
   letter-spacing: var(--hud-caps);
   text-transform: uppercase;
   color: color("text-bright");
+  @include hud.bracketed;
 }
 
 .dock__chip {
@@ -496,6 +499,15 @@ $label-col: 72px; // two 28 px step buttons + the slider's margin + its 8 px ins
       #1a1f38 88.89% 89.49%, #3b2a7a 89.49% 100.00%
     );
   }
+}
+
+// Briefing planet: the bare surface is navy, and the Ice and dust scales run from dark to bright
+.dock__ramp--dark {
+  &.dock__ramp--natural-h2o { background: linear-gradient(90deg, #101d33 0%, #7d8aa3 30%, #eef2fb 70%, #ffffff 100%); }
+  &.dock__ramp--natural-co2 { background: linear-gradient(90deg, #101d33 0%, #9ea8f8 55%, #dbe5ff 100%); }
+  &.dock__ramp--natural-dust { background: linear-gradient(90deg, #101d33 0%, #cc8550 50%, #edb373 100%); }
+  &.dock__ramp--ice { background: linear-gradient(90deg, #23468f 0%, #5892ee 40%, #f8fcff 100%); }
+  &.dock__ramp--dust { background: linear-gradient(90deg, #803814 0%, #bd8a5d 50%, #fadba8 100%); }
 }
 
 .dock__ramp-labels {
@@ -730,7 +742,7 @@ $label-col: 72px; // two 28 px step buttons + the slider's margin + its 8 px ins
 
   .dock__date {
     i {
-      width: 56px;
+      width: 70px;
     }
 
     &--mars {

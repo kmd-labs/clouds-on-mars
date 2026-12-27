@@ -273,10 +273,12 @@ export interface Dict {
   datasetGroups: { recent: string; archive: string };
   style: string;
   basemap: string;
-  basemapNames: { red: string; grey: string; contrast: string; topo: string; none: string };
-  basemapHints: { red: string; grey: string; contrast: string; topo: string; none: string };
+  basemapNames: { red: string; grey: string; contrast: string; topo: string; briefing: string; none: string };
+  basemapHints: { red: string; grey: string; contrast: string; topo: string; briefing: string; none: string };
   styleNames: { natural: string; ice: string; viridis: string; cividis: string; bands: string };
   styleHints: { natural: string; ice: string; viridis: string; cividis: string; bands: string };
+  /** The Ice scale on the dark briefing planet, where it runs from deep to pale. */
+  styleHintIceDark: string;
   play: string;
   pause: string;
   animation: string;
@@ -338,6 +340,7 @@ export interface Dict {
   legendThin: string;
   legendThick: string;
   legendNoData: string;
+  legendNoDataHatched: string;
   legendFilled: string;
   legendModel: string;
   legendCap: string;

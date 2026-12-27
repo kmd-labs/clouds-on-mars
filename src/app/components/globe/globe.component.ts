@@ -4,6 +4,7 @@
  * obtaining a copy of this software, subject to the MIT License (see the design-system README).
  *
  * Basemap: HRSC/MOLA blended hillshade, USGS Astrogeology (public domain).
+ * Briefing planet contours: MOLA MEGDR gridded topography, 4 px/degree, NASA PDS (Smith et al. 2001, doi:10.1029/2000JE001364).
  * Clouds: MRO MARCI water-ice optical depth, MSSS/SSI (Wolff et al. 2019, Icarus 332, 24-49).
  * Wind streaks: NASA Ames Mars Climate Modeling Center FV3 Mars GCM, Beta Output Release 1 (doi:10.25966/rjgg-r639), modelled not measured.
  */
@@ -23,6 +24,9 @@ import { DecimalPipe } from '@angular/common';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
+import { Line2 } from 'three/examples/jsm/lines/Line2.js';
+import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js';
+import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { FEATURES, MapBox, WORLD } from '../../core/constants/map-places';
 import { ThemeService } from '@kmd/design-system/services/theme.service';
 import { isAtMost } from '@kmd/design-system/utils/breakpoints';
@@ -31,6 +35,7 @@ import { MarsStateService } from '../../core/services/mars-state.service';
 import { RoversService } from '../../core/services/rovers.service';
 import { WindLevel, WindService } from '../../core/services/wind.service';
 import { WindLayer } from './wind.layer';
+import { displayFont } from '../../core/utils/fonts';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { LANDERS } from '../../core/constants/landers';
 import { FLAGS, OBJECT_FLAGS } from '../../core/constants/flags';
@@ -54,10 +59,11 @@ type MarkerKind = 'rover' | 'lander';
 type Box = [number, number, number, number]; // left, top, right, bottom
 const hits = (a: Box, b: Box) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 
-/** Marker label offsets from the dot (CSS px), shared with globe.component.scss. */
-const LABEL_DX = 16;
-const LABEL_ABOVE = 21;
-const LABEL_BELOW = 7;
+/**
+ * A marker is a pin: a base on the ground, a vertical stem and the name flying from its top, to the right or the
+ * left. Stem heights in CSS px, tried in this order; a negative one hangs below the base (last resort).
+ */
+const STEMS = [20, 40, -14];
 
 /** Landmarks that name an area are set widely spaced over it; the rest are summits, marked at their point. */
 const AREA_NAME = /Planitia|Planum|Terra|Syrtis|Valles|Labyrinthus|Fossae|Sulci/;
@@ -67,6 +73,46 @@ const KM_PER_DEG = 59.2;
 const MAP_MIN_UPP = 0.04;
 
 const DEG = Math.PI / 180;
+/** Box blur of a global equirectangular grid, `r` cells each way (wraps east-west). */
+function blurGrid(src: Float32Array, w: number, h: number, r: number): Float32Array {
+  const tmp = new Float32Array(src.length);
+  const out = new Float32Array(src.length);
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    let sum = 0;
+    for (let k = -r; k <= r; k++) sum += src[row + ((k + w) % w)];
+    for (let x = 0; x < w; x++) {
+      tmp[row + x] = sum / (2 * r + 1);
+      sum += src[row + ((x + r + 1) % w)] - src[row + ((x - r + w) % w)];
+    }
+  }
+  for (let x = 0; x < w; x++) {
+    const at = (y: number) => tmp[Math.min(h - 1, Math.max(0, y)) * w + x];
+    let sum = 0;
+    for (let k = -r; k <= r; k++) sum += at(k);
+    for (let y = 0; y < h; y++) {
+      out[y * w + x] = sum / (2 * r + 1);
+      sum += at(y + r + 1) - at(y - r);
+    }
+  }
+  return out;
+}
+/** Hillshade of the elevation grid (km), light from the north-west, slopes drawn eight times steeper. */
+function hillshade(km: Float32Array, w: number, h: number): Float32Array {
+  const out = new Float32Array(km.length);
+  const gain = 8 / (2 * (KM_PER_DEG / 4)); // central difference over two 0.25° samples
+  for (let y = 0; y < h; y++) {
+    // Meridians close towards the poles: step further in longitude for the same distance
+    const step = Math.round(1 / Math.max(0.15, Math.cos((90 - (y + 0.5) / 4) * DEG)));
+    for (let x = 0; x < w; x++) {
+      const nx = -(km[y * w + ((x + step) % w)] - km[y * w + ((x - step + w) % w)]) * gain;
+      const ny = (km[Math.min(h - 1, y + 1) * w + x] - km[Math.max(0, y - 1) * w + x]) * gain;
+      out[y * w + x] = Math.max(0, (nx * -0.62 + ny * 0.5 + 0.6) / Math.hypot(nx, ny, 1));
+    }
+  }
+  return out;
+}
+
 /** Every dataset shares the 0.5° grid written by scripts/lib/grid.mjs. */
 const GRID_W = 720;
 const GRID_H = 360;
@@ -223,6 +269,12 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.wind?.setReduced(!!this.motionMq?.matches);
     this.requestRender();
   };
+  /** Labels are measured in the display face: measure them again when a font arrives. */
+  private readonly onFonts = () => {
+    for (const m of this.markers) m.w = 0;
+    this.overlayKey = '';
+    this.requestRender();
+  };
   /** A hidden tab draws nothing and the streaks must not keep the loop alive; wake it when it is back. */
   private readonly onVisibility = () => {
     if (document.hidden) return;
@@ -317,6 +369,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.ngZone.runOutsideAngular(() => {
       this.initScene();
       window.addEventListener('resize', this.onResize);
+      document.fonts?.addEventListener('loadingdone', this.onFonts);
       document.addEventListener('visibilitychange', this.onVisibility);
       this.syncWind();
       // Settings and a view restored from the URL were set before the scene existed
@@ -333,6 +386,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     cancelAnimationFrame(this.animId);
     this.animId = 0;
     window.removeEventListener('resize', this.onResize);
+    document.fonts?.removeEventListener('loadingdone', this.onFonts);
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.motionMq?.removeEventListener('change', this.onMotion);
     this.controls?.dispose();
@@ -355,18 +409,21 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       this.cloudMat.uniforms['uShowClouds'].value = layers.clouds ? 1 : 0;
       this.cloudMat.uniforms['uSpecies'].value = ['h2o', 'co2', 'dust'].indexOf(species);
       this.cloudMat.uniforms['uPalette'].value = STYLES.indexOf(style);
+      this.cloudMat.uniforms['uDark'].value = basemap === 'briefing' ? 1 : 0;
     }
+    if (this.atmoMat) this.atmoMat.uniforms['uCool'].value = basemap === 'briefing' ? 1 : 0;
     if (this.marsMat) {
       this.marsMat.uniforms['uShowCaps'].value = layers.caps ? 1 : 0;
       this.marsMat.uniforms['uBase'].value = BASEMAPS.indexOf(basemap);
       this.marsMat.uniforms['uPlain'].value.set(this.theme.getTokenColor('surface-muted-strong', '#888888'));
-      // 'Nothing' downloads no texture. Otherwise 2048 px first (fast, drawn with the first frame); the 4096 px
+      // 'Nothing' downloads no texture, 'briefing' only its elevation grid. Otherwise 2048 px first (fast, drawn with the first frame); the 4096 px
       // version replaces it once the first map is up
-      if (basemap !== 'none' && !this.reliefRequested) {
+      if (basemap !== 'none' && basemap !== 'briefing' && !this.reliefRequested) {
         this.reliefRequested = true;
         this.loadBasemap('relief');
       }
       if (basemap === 'topo') this.loadTopo();
+      if (basemap === 'briefing') void this.loadElevation();
     }
     for (const m of this.markers) m.el.hidden = !layers[m.kind === 'rover' ? 'rovers' : 'landers'];
     this.requestRender();
@@ -466,6 +523,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     // Stars live in the globe group, so the 2D map (and its orthographic camera) never shows them
     this.initStars();
     this.initMap(canvas);
+    this.initBackdrop();
     this.initReframe(canvas);
     this.initWind(w, h);
   }
@@ -581,6 +639,12 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         uBase: { value: 0 },
         uPlain: { value: new THREE.Color('#888888') },
         uHasTopo: { value: 0 },
+        uElev: { value: flat },
+        uHasElev: { value: 0 },
+        uFine: { value: 0 },
+        uGrid: { value: 1 },
+        uSmooth: { value: 1 },
+        uPx: { value: this.renderer.getPixelRatio() },
         uCap0: { value: flat },
         uCap1: { value: flat },
         uCap2: { value: flat },
@@ -606,7 +670,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       fragmentShader: `
         uniform sampler2D uRelief;
         uniform sampler2D uTopo;
-        uniform float uBase; // 0 red, 1 grey, 2 contrast, 3 topography, 4 nothing (plain sphere)
+        uniform float uBase; // 0 red, 1 grey, 2 contrast, 3 topography, 4 briefing, 5 nothing (plain sphere)
         uniform vec3 uPlain;
         uniform float uHasTopo;
 
@@ -634,6 +698,42 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
           if (e < 0.8) return mix(mid, hi, (e - 0.4) / 0.4);
           return mix(hi, top, (e - 0.8) / 0.2);
         }
+        // ---- briefing planet: navy relief with contour lines of the numeric MOLA elevation
+        uniform sampler2D uElev; // elevation in km, 4 px per degree, north row first
+        uniform float uHasElev;
+        uniform float uFine;     // how far the 500 m lines are faded in (zoom)
+        uniform float uGrid;     // 1 on the globe: parallels every 30° (the 2D map draws its own graticule)
+        uniform float uSmooth;   // 1 zoomed out: contours of the generalised grid; 0 zoomed in: every sample
+        uniform float uPx;       // drawing-buffer pixels per CSS px
+        // Cubic B-spline from four bilinear fetches: smooth contours between the 15 km samples
+        vec3 elevationKm(vec2 uv) {
+          const vec2 size = vec2(1440.0, 720.0);
+          vec2 p = uv * size - 0.5;
+          vec2 i = floor(p);
+          vec2 f = p - i;
+          vec2 f2 = f * f;
+          vec2 f3 = f2 * f;
+          vec2 w0 = (1.0 - 3.0 * f + 3.0 * f2 - f3) / 6.0;
+          vec2 w1 = (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0;
+          vec2 w3 = f3 / 6.0;
+          vec2 g0 = w0 + w1;
+          vec2 g1 = 1.0 - g0;
+          vec2 a = (i - 0.5 + w1 / g0) / size;
+          vec2 b = (i + 1.5 + w3 / g1) / size;
+          return g0.y * (g0.x * texture2D(uElev, vec2(a.x, a.y)).rgb + g1.x * texture2D(uElev, vec2(b.x, a.y)).rgb)
+               + g1.y * (g0.x * texture2D(uElev, vec2(a.x, b.y)).rgb + g1.x * texture2D(uElev, vec2(b.x, b.y)).rgb);
+        }
+        // Coverage of the line at every whole value of v: constant width on screen (line and halo, x and y), gone
+        // where the lines would come closer than a few pixels (steep slopes, the limb, zoomed out)
+        vec2 contour(float v, float width) {
+          float w = max(fwidth(v), 1e-5);
+          float px = abs(fract(v - 0.5) - 0.5) / w;
+          float room = 1.0 - smoothstep(0.16, 0.42, w * uPx);
+          float line = 1.0 - smoothstep(0.5 * width * uPx - 0.5, 0.5 * width * uPx + 0.7, px);
+          float halo = 1.0 - smoothstep(0.0, 3.0 * uPx, px);
+          return vec2(line, halo * halo) * room;
+        }
+
         uniform sampler2D uCap0; // the days on screen (see day-blend.ts)
         uniform sampler2D uCap1;
         uniform sampler2D uCap2;
@@ -649,9 +749,32 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
           float relief = texture2D(uRelief, vUv).r;
           // Hillshade is ~0.8 on flat ground: stretch around it for contrast
           float shade = clamp(0.62 + (relief - 0.8) * 2.4, 0.0, 1.25);
+          vec2 duv = vec2(vUv.x, 1.0 - vUv.y);
+          float ndv = clamp(dot(normalize(vViewNormal), normalize(vViewDir)), 0.0, 1.0);
+          float brief = step(3.5, uBase) * (1.0 - step(4.5, uBase));
+          float plain = step(4.5, uBase);
           vec3 col;
-          if (uBase > 3.5) {
+          if (uBase > 4.5) {
             col = uPlain;
+          } else if (brief > 0.5) {
+            // Colours here are written as they appear on screen, and converted to linear below
+            // x: elevation in km, y: the same generalised, z: hillshade from the north-west (0.6 on flat ground)
+            vec3 e = uHasElev > 0.5 ? elevationKm(duv) : vec3(0.0, 0.0, 0.6);
+            float h = mix(e.x, e.y, uSmooth);
+            float high = smoothstep(-6.0, 14.0, e.x);
+            vec3 ground = mix(vec3(0.020, 0.051, 0.122), vec3(0.118, 0.227, 0.408), high) * (0.38 + 1.02 * e.z);
+            if (uHasElev > 0.5) {
+              float limb = smoothstep(0.12, 0.45, ndv);
+              vec2 major = contour(h / 5.0, 1.35);
+              vec2 km = contour(h, 0.9);
+              vec2 half_ = contour(h * 2.0, 0.9);
+              float line = max(major.x * 0.66, max(km.x * 0.36, half_.x * uFine * 0.2));
+              ground += vec3(0.20, 0.42, 0.72) * major.y * 0.13 * limb;
+              ground = mix(ground, vec3(0.494, 0.706, 1.0), line * limb);
+              float lat = (0.5 - duv.y) * 6.0; // in steps of 30°
+              ground = mix(ground, vec3(0.494, 0.706, 1.0), contour(lat, 1.0).x * 0.14 * limb * uGrid);
+            }
+            col = pow(ground, vec3(2.2));
           } else if (uBase > 2.5 && uHasTopo > 0.5) {
             // Topography: calm hypsometric tint from MOLA elevation, lit by the hillshade
             col = hypsometric(elevationIndex(texture2D(uTopo, vUv).rgb)) * (0.6 + 0.5 * shade);
@@ -668,7 +791,6 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
             col = mix(lowland, highland, smoothstep(0.35, 1.05, shade)) * (0.55 + 0.55 * shade);
           }
 
-          vec2 duv = vec2(vUv.x, 1.0 - vUv.y);
           // Polar caps (option B): a steady seasonal cap; only its edge moves. R = cap fraction, G = edge
           // change over 10 days (0.5 = none). The edge band is tinted blue where the cap grows, amber where
           // it retreats, and outlined.
@@ -676,20 +798,23 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
           float frac = cap.r;
           float change = (cap.g - 0.502) * 2.0;
           float ice = smoothstep(0.35, 0.65, frac);
-          col = mix(col, vec3(0.94, 0.95, 0.97) * (0.78 + 0.28 * shade), ice * uShowCaps);
+          // On the briefing planet the cap is a muted slate ice: thick cloud stays the brightest thing on it
+          vec3 frost = mix(vec3(0.94, 0.95, 0.97), vec3(0.17, 0.25, 0.36), brief) * (0.78 + 0.28 * shade);
+          col = mix(col, frost, ice * uShowCaps * (1.0 - 0.2 * brief));
           float edge = 1.0 - smoothstep(0.0, 0.45, abs(frac - 0.5));
           float moving = smoothstep(0.015, 0.12, abs(change));
           vec3 edgeCol = change > 0.0 ? vec3(0.30, 0.62, 1.0) : vec3(1.0, 0.58, 0.18);
           col = mix(col, edgeCol, edge * moving * 0.75 * uShowCaps);
           float w = fwidth(frac);
           float outline = 1.0 - smoothstep(0.0, max(w * 1.5, 1e-4), abs(frac - 0.5));
-          col = mix(col, vec3(0.30, 0.34, 0.42), outline * 0.55 * uShowCaps * step(0.001, w));
+          col = mix(col, mix(vec3(0.30, 0.34, 0.42), vec3(0.45, 0.60, 0.78), brief), outline * 0.55 * uShowCaps * step(0.001, w));
 
           float diffuse = max(dot(normalize(vNormal), normalize(uSunDir)), 0.0);
           // The plain sphere is only lightly shaded, so its edge still reads as a ball
-          col *= mix(0.55 + diffuse * 0.6, 0.85 + diffuse * 0.15, step(3.5, uBase));
-          float ndv = clamp(dot(normalize(vViewNormal), normalize(vViewDir)), 0.0, 1.0);
-          col = mix(col, vec3(0.93, 0.70, 0.52), pow(1.0 - ndv, 3.0) * 0.35 * (1.0 - step(3.5, uBase)));
+          col *= mix(0.55 + diffuse * 0.6, 0.85 + diffuse * 0.15, max(plain, brief));
+          col = mix(col, vec3(0.93, 0.70, 0.52), pow(1.0 - ndv, 3.0) * 0.35 * (1.0 - plain) * (1.0 - brief));
+          // The briefing planet's blue rim light
+          col += vec3(0.14, 0.38, 0.87) * pow(1.0 - ndv, 3.2) * brief;
           gl_FragColor = vec4(col, 1.0);
           #include <colorspace_fragment>
         }
@@ -757,6 +882,97 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.loadBasemap('topo');
   }
 
+  private elevationRequested = false;
+
+  /**
+   * The numeric elevation grid of the briefing planet (scripts/fetch-basemap.mjs), fetched the first time that
+   * style is chosen: two 8-bit channels of a PNG, unpacked into a half-float texture in kilometres.
+   */
+  private async loadElevation(): Promise<void> {
+    if (this.elevationRequested || !this.renderer) return;
+    this.elevationRequested = true;
+    try {
+      const res = await fetch('assets/textures/mars/mola-1440.png');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      // No colour management: the channel values are numbers
+      const img = await createImageBitmap(await res.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+      ctx.drawImage(img, 0, 0);
+      const { data } = ctx.getImageData(0, 0, img.width, img.height);
+      const grid = new Float32Array(img.width * img.height);
+      for (let i = 0; i < grid.length; i++) grid[i] = ((data[i * 4] * 256 + data[i * 4 + 1]) * 10 - 10000) / 1000;
+      img.close();
+      // Beside every sample a generalised one (two box passes, about 1.5° across) for the contours of the small
+      // scale, as on any map: every crater rim at once would only read as noise
+      const soft = blurGrid(blurGrid(grid, canvas.width, canvas.height, 3), canvas.width, canvas.height, 2);
+      const shade = hillshade(grid, canvas.width, canvas.height);
+      const km = new Uint16Array(grid.length * 4);
+      for (let i = 0; i < grid.length; i++) {
+        km[i * 4] = THREE.DataUtils.toHalfFloat(grid[i]);
+        km[i * 4 + 1] = THREE.DataUtils.toHalfFloat(soft[i]);
+        km[i * 4 + 2] = THREE.DataUtils.toHalfFloat(shade[i]);
+      }
+      const tex = new THREE.DataTexture(km, canvas.width, canvas.height, THREE.RGBAFormat, THREE.HalfFloatType);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.magFilter = tex.minFilter = THREE.LinearFilter;
+      tex.needsUpdate = true;
+      this.disposables.push(tex);
+      if (!this.marsMat) return;
+      this.marsMat.uniforms['uElev'].value = tex;
+      this.marsMat.uniforms['uHasElev'].value = 1;
+      this.requestRender();
+    } catch (e) {
+      this.elevationRequested = false;
+      console.warn('Could not load the Mars elevation grid', e);
+    }
+  }
+
+  /** Finer contour lines come in as a degree of the surface gets larger on screen. */
+  private setContourDetail(pxPerDeg: number): void {
+    if (!this.marsMat) return;
+    this.marsMat.uniforms['uSmooth'].value = 1 - THREE.MathUtils.smoothstep(pxPerDeg, 7, 18);
+    this.marsMat.uniforms['uFine'].value = THREE.MathUtils.smoothstep(pxPerDeg, 20, 25);
+  }
+
+  /**
+   * The stage behind the planet and the map: navy with a little blue depth in the middle, darker at the edges,
+   * dithered so it does not band. Children of the stars on the globe, so whatever hides those hides it too.
+   */
+  private initBackdrop(): void {
+    const geo = new THREE.PlaneGeometry(2, 2);
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = vec4(position.xy, 0.0, 1.0);
+        }`,
+      fragmentShader: `
+        varying vec2 vUv;
+        void main() {
+          float d = length((vUv - vec2(0.5, 0.56)) * vec2(1.25, 1.1));
+          vec3 col = mix(vec3(0.050, 0.086, 0.160), vec3(0.020, 0.031, 0.059), smoothstep(0.05, 0.62, d));
+          col = mix(col, vec3(0.008, 0.012, 0.026), smoothstep(0.55, 0.95, d));
+          float noise = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+          gl_FragColor = vec4(col + (noise - 0.5) / 255.0, 1.0);
+        }`,
+      depthTest: false,
+      depthWrite: false
+    });
+    this.disposables.push(geo, mat);
+    const make = (parent: THREE.Object3D): void => {
+      const quad = new THREE.Mesh(geo, mat);
+      quad.frustumCulled = false;
+      quad.renderOrder = -2;
+      parent.add(quad);
+    };
+    if (this.stars) make(this.stars);
+    make(this.mapGroup);
+  }
+
   private initClouds(): void {
     this.cloudMat = new THREE.ShaderMaterial({
       uniforms: {
@@ -768,6 +984,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         uShowClouds: { value: 1 },
         uSpecies: { value: 0 },
         uPalette: { value: 0 },
+        uDark: { value: 0 },
+        uPx: { value: this.renderer.getPixelRatio() },
         uC0: { value: null },
         uC1: { value: null },
         uC2: { value: null },
@@ -799,6 +1017,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         uniform float uShowClouds;
         uniform float uSpecies; // 0 water ice, 1 CO2 conditions, 2 dust
         uniform float uPalette; // 0 natural, 1 ice, 2 viridis, 3 cividis, 4 bands
+        uniform float uDark;    // 1 on the briefing planet: Ice and dust run from dark to bright
+        uniform float uPx;      // drawing-buffer pixels per CSS px
         uniform sampler2D uC0;     // comparison dataset (right of the divider), same days
         uniform sampler2D uC1;
         uniform sampler2D uC2;
@@ -869,10 +1089,18 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
           x = clamp(x, 0.0, 1.0);
           return mix(vec3(0.98, 0.86, 0.66), vec3(0.50, 0.22, 0.08), x);
         }
+        // Ice on the briefing planet: dim blue -> blue -> white, so thick cloud is the brightest thing on it
+        vec3 iceNight(float x) {
+          x = clamp(x, 0.0, 1.0);
+          vec3 mid = vec3(0.345, 0.573, 0.933);
+          return x < 0.4 ? mix(vec3(0.137, 0.275, 0.561), mid, x / 0.4) : mix(mid, vec3(0.973, 0.988, 1.0), (x - 0.4) / 0.6);
+        }
         vec3 palette(float x, float species) {
           if (uPalette > 3.5) return bands(x);
           if (uPalette > 2.5) return cividis(x);
           if (uPalette > 1.5) return viridis(x);
+          // Dark to bright, and linearised so the screen shows the legend's colours
+          if (uDark > 0.5) return pow(species > 1.5 ? dustRamp(1.0 - clamp(x, 0.0, 1.0)) : iceNight(x), vec3(2.2));
           return species > 1.5 ? dustRamp(x) : iceRamp(x);
         }
 
@@ -916,7 +1144,9 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
           if (uPalette > 0.5) {
             col = palette(x, uSpecies);
             // Near-zero values stay see-through so the surface (and polar ice) shows; values grow opaque
-            float body = uPalette > 3.5 ? mix(0.22, 0.88, step(BAND_LO.x, x)) : mix(0.22, 0.88, smoothstep(0.03, 0.35, x));
+            float body = uPalette > 3.5 ? mix(mix(0.22, 0.07, uDark), 0.88, step(BAND_LO.x, x)) : mix(0.22, 0.88, smoothstep(0.03, 0.35, x));
+            // On the dark planet thin cloud stays nearly clear, so the relief shows until there is something
+            if (uDark > 0.5 && uPalette < 1.5) body = mix(0.08, 0.93, smoothstep(0.03, 0.55, x));
             alpha = body * valid * fresh * stipple;
             if (uPalette > 3.5) {
               // Contour line where the class changes within this pixel's footprint
@@ -943,8 +1173,10 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
           }
           // No observation and no fill (polar night, gaps in raw mode): a light veil reads as "unknown"
           float none = (1.0 - smoothstep(0.0, 0.6, valid)) * uVeil;
-          col = mix(col, vec3(0.16, 0.13, 0.15), none * (1.0 - alpha));
-          alpha = max(alpha, none * 0.2);
+          // On the dark planet a veil alone would pass for thin haze: it is finely hatched there
+          float hatch = step(fract((gl_FragCoord.x + gl_FragCoord.y) / (7.0 * uPx)), 0.16);
+          col = mix(col, mix(vec3(0.16, 0.13, 0.15), vec3(0.16, 0.19, 0.25), uDark), none * (1.0 - alpha));
+          alpha = max(alpha, none * mix(0.2, 0.1 + 0.34 * hatch, uDark));
           alpha *= uNearFade;
           if (alpha < 0.01) discard;
           gl_FragColor = vec4(col, alpha);
@@ -964,6 +1196,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   /** Thin limb glow. */
   private initAtmosphere(): void {
     this.atmoMat = new THREE.ShaderMaterial({
+      uniforms: { uCool: { value: 0 } },
       vertexShader: `
         varying vec3 vNormalView;
         varying vec3 vViewDir;
@@ -975,6 +1208,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         }
       `,
       fragmentShader: `
+        uniform float uCool; // 1 on the briefing planet: the glow stays blue
         varying vec3 vNormalView;
         varying vec3 vViewDir;
         void main() {
@@ -983,8 +1217,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
           // so the glow has no hard rim
           float glow = pow(smoothstep(0.0, 0.3, ndv), 2.0);
           // Dusty warm next to the planet, thinning into the cool blue of the interface at the outer edge
-          vec3 tint = mix(vec3(0.40, 0.62, 0.98), vec3(0.93, 0.68, 0.48), smoothstep(0.1, 0.3, ndv));
-          gl_FragColor = vec4(tint, glow * 0.34 + 0.10 * smoothstep(0.0, 0.14, ndv) * (1.0 - smoothstep(0.14, 0.3, ndv)));
+          vec3 tint = mix(vec3(0.40, 0.62, 0.98), mix(vec3(0.93, 0.68, 0.48), vec3(0.34, 0.60, 0.98), uCool), smoothstep(0.1, 0.3, ndv));
+          gl_FragColor = vec4(tint, (glow * 0.34 + 0.10 * smoothstep(0.0, 0.14, ndv) * (1.0 - smoothstep(0.14, 0.3, ndv))) * (1.0 + 0.5 * uCool));
           #include <colorspace_fragment>
         }
       `,
@@ -1039,11 +1273,11 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         const geo = new THREE.BufferGeometry().setFromPoints(pts);
         const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: accent, depthTest: true }));
         line.renderOrder = 3;
-        this.trackGroup.add(line);
+        this.trackGroup.add(line, this.trackGlow(pts, accent));
         const flat = new THREE.BufferGeometry().setFromPoints(rv.track.map(([lon, lat]) => new THREE.Vector3(lon, lat, 0.03)));
         const mapLine = new THREE.Line(flat, new THREE.LineBasicMaterial({ color: accent }));
         mapLine.renderOrder = 3;
-        this.mapTrackGroup.add(mapLine);
+        this.mapTrackGroup.add(mapLine, this.trackGlow(rv.track.map(([lon, lat]) => new THREE.Vector3(lon, lat, 0.025)), accent));
       }
       const title = `${rv.name} · ${this.countries(rv.name.toLowerCase())} · ${t.solShort} ${rv.sol} · ${rv.distKm.toFixed(1)} km ${t.driven}`;
       this.addMarker('rover', rv.name, title, rv.lat, rv.lon, !layers.rovers, () => {
@@ -1058,6 +1292,15 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       });
     }
     this.requestRender();
+  }
+
+  /** A soft wide line under a traverse, so the fine one on top reads as lit. */
+  private trackGlow(points: THREE.Vector3[], color: string): Line2 {
+    const geo = new LineGeometry().setPositions(points.flatMap(p => [p.x, p.y, p.z]));
+    const mat = new LineMaterial({ color: new THREE.Color(color).getHex(), linewidth: 5, transparent: true, opacity: 0.22, depthWrite: false });
+    const glow = new Line2(geo, mat);
+    glow.renderOrder = 2;
+    return glow;
   }
 
   /** A clicked rover or lander: fly to it on the globe, centre and zoom in on the 2D map. */
@@ -1083,13 +1326,13 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     dot.className = 'marker__dot';
     const label = document.createElement('span');
     label.className = 'marker__label';
-    const leader = document.createElement('span');
-    leader.className = 'marker__leader';
+    const stem = document.createElement('span');
+    stem.className = 'marker__stem';
     const nameEl = document.createElement('span');
     nameEl.className = 'marker__name';
     nameEl.textContent = name;
     label.append(nameEl);
-    el.append(dot, leader, label);
+    el.append(dot, stem, label);
     el.addEventListener('click', onClick);
     this.markersRef.nativeElement.appendChild(el);
     this.markers.push({ el, kind, id: this.markerId(kind, name), w: 0, h: 0, pos: this.latLonToVec(lat, lon, this.R * 1.002), flat: new THREE.Vector3(lon, lat, 0) });
@@ -1163,18 +1406,22 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       taken.push([r - this.scaleW - 20, t, r, t + 36]);
     }
     for (const { m, x, y } of shown.sort((a, b) => a.rank - b.rank)) {
-      // Up-right, up-left, down-right, down-left (the offsets match .marker__label in the stylesheet)
-      const boxes = [false, true].flatMap(below =>
+      // Each stem height, name to the right then to the left (the offsets match .marker__label in the stylesheet)
+      const spots = STEMS.flatMap(stem =>
         [false, true].map(flip => {
-          const left = flip ? x - LABEL_DX - m.w : x + LABEL_DX;
-          const top = below ? y + LABEL_BELOW : y - LABEL_ABOVE;
-          return { flip, below, box: [left, top, left + m.w, top + m.h] as Box };
+          const left = flip ? x - m.w : x;
+          const top = stem > 0 ? y - stem - m.h : y - stem;
+          // The stem itself, clear of the base, must not run through an earlier label
+          const pole: Box = stem > 0 ? [x - 1, y - stem, x + 1, y - 7] : [x - 1, y + 7, x + 1, y - stem];
+          return { flip, stem, box: [left, top, left + m.w, top + m.h] as Box, pole };
         })
       );
-      const spot = boxes.find(({ box }) => box[0] >= area.l && box[2] <= area.r && box[1] >= area.t && box[3] <= area.b && !taken.some(o => hits(box, o)));
-      if (spot) taken.push(spot.box);
+      const spot = spots.find(({ box, pole }) => box[0] >= area.l && box[2] <= area.r && box[1] >= area.t && box[3] <= area.b && !taken.some(o => hits(box, o) || hits(pole, o)));
+      if (spot) taken.push(spot.box, spot.pole);
+      const stem = spot?.stem ?? STEMS[0];
       m.el.classList.toggle('marker--flip', !!spot?.flip);
-      m.el.classList.toggle('marker--below', !!spot?.below);
+      m.el.classList.toggle('marker--below', stem < 0);
+      m.el.style.setProperty('--stem', `${Math.abs(stem)}px`);
       m.el.classList.toggle('marker--nolabel', !spot);
       m.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
     }
@@ -1270,6 +1517,11 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.updateOrbitRotateSpeed();
     this.controls.update();
     this.updateSunDir();
+    if (this.marsMat) this.marsMat.uniforms['uGrid'].value = 1;
+    // Screen size of a degree of the surface straight below the camera (CSS px)
+    const under = this.camera.position.length() - this.R;
+    const height = this.canvasRef.nativeElement.clientHeight;
+    this.setContourDetail((this.R * DEG * height * this.camera.zoom) / (2 * Math.tan((this.camera.fov / 2) * DEG) * under));
     // 0.5° cloud cells are ~30 km wide: fade them out when zoomed onto a rover so the traverse shows
     if (this.cloudMat) {
       const alt = this.camera.position.length() - this.R;
@@ -1461,6 +1713,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       this.clampMap();
     }
     this.sunDir.copy(this.mapSun);
+    if (this.marsMat) this.marsMat.uniforms['uGrid'].value = 0;
+    this.setContourDetail(1 / (this.currentMapFrame()?.upp ?? 1));
     if (this.cloudMat) this.cloudMat.uniforms['uNearFade'].value = 1;
     this.stepDays();
     this.wind?.update(dt);
@@ -1494,7 +1748,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   private capsWidth(text: string, size: number, spacingEm: number): number {
     this.textCtx ??= document.createElement('canvas').getContext('2d');
     if (!this.textCtx) return text.length * size * 0.8;
-    this.textCtx.font = `600 ${size}px ${this.theme.getFontFamily()}`;
+    this.textCtx.font = `600 ${size}px ${displayFont()}`;
     return this.textCtx.measureText(text.toUpperCase()).width + text.length * size * spacingEm;
   }
 
@@ -1535,15 +1789,27 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     const onStep = (v: number) => Math.abs(v / step - Math.round(v / step)) < 1e-6;
     const parts: string[] = [];
 
-    // Graticule, then the luminous frame
+    // Graticule (equator and prime meridian dashed, with a cross where they meet), running on faintly beyond the
+    // map, then the lit frame
+    const OUTSIDE = 34;
     for (let lon = -180 + step; lon < 180; lon += step) {
       const x = sx(lon);
-      if (x > map.l && x < map.r) parts.push(line('g', x, map.t, x, map.b));
+      if (x <= map.l || x >= map.r) continue;
+      parts.push(line(lon === 0 ? 'g g--axis' : 'g', x, map.t, x, map.b));
+      if (edge.t > 0) parts.push(line('g g--out', x, edge.t - OUTSIDE, x, edge.t));
+      if (edge.b < h) parts.push(line('g g--out', x, edge.b, x, edge.b + OUTSIDE));
     }
     for (let lat = -Math.floor(89 / step) * step; lat < 90; lat += step) {
       const y = sy(lat);
-      if (y > map.t && y < map.b) parts.push(line(lat === 0 ? 'g g--eq' : 'g', map.l, y, map.r, y));
+      if (y <= map.t || y >= map.b) continue;
+      parts.push(line(lat === 0 ? 'g g--axis' : 'g', map.l, y, map.r, y));
+      if (edge.l > 0) parts.push(line('g g--out', edge.l - OUTSIDE, y, edge.l, y));
+      if (edge.r < w) parts.push(line('g g--out', edge.r, y, edge.r + OUTSIDE, y));
     }
+    const x0 = sx(0);
+    const y0 = sy(0);
+    if (x0 > map.l && x0 < map.r && y0 > map.t && y0 < map.b) parts.push(line('cross', x0 - 7, y0, x0 + 7, y0), line('cross', x0, y0 - 7, x0, y0 + 7));
+    parts.push(this.tableLight(edge));
     const box = `x="${n(edge.l)}" y="${n(edge.t)}" width="${n(edge.r - edge.l)}" height="${n(edge.b - edge.t)}"`;
     parts.push(`<rect class="edge-glow" ${box}/><rect class="edge" ${box}/>`);
 
@@ -1629,6 +1895,28 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     const svg = this.overlayRef.nativeElement;
     svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
     svg.innerHTML = parts.join('');
+  }
+
+  /** Light along the map's frame, falling off softly into the map and further out of it. */
+  private tableLight(e: { l: number; r: number; t: number; b: number }): string {
+    // Narrower round a small map (phones)
+    const IN = Math.min(26, (e.b - e.t) * 0.08);
+    const OUT = Math.min(44, (e.b - e.t) * 0.18);
+    // Gradients in the box's own units, from the frame (offset 0) away from it
+    const dirs = { down: 'x1="0" y1="0" x2="0" y2="1"', up: 'x1="0" y1="1" x2="0" y2="0"', right: 'x1="0" y1="0" x2="1" y2="0"', left: 'x1="1" y1="0" x2="0" y2="0"' };
+    const defs = Object.entries(dirs)
+      .map(([id, d]) => `<linearGradient id="lit-${id}" ${d}><stop offset="0" class="lit" stop-opacity="1"/><stop offset="0.35" class="lit" stop-opacity="0.35"/><stop offset="1" class="lit" stop-opacity="0"/></linearGradient>`)
+      .join('');
+    // Each side is a trapezoid, so the light mitres at the corners
+    const band = (cls: string, dir: keyof typeof dirs, pts: number[][]) =>
+      `<polygon class="${cls}" fill="url(#lit-${dir})" points="${pts.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ')}"/>`;
+    // The four sides of the ring between the frame and the box `d` outside it (negative: inside)
+    const ring = (cls: string, d: number, [top, bottom, left, right]: (keyof typeof dirs)[]) =>
+      band(cls, top, [[e.l, e.t], [e.r, e.t], [e.r + d, e.t - d], [e.l - d, e.t - d]]) +
+      band(cls, bottom, [[e.l, e.b], [e.r, e.b], [e.r + d, e.b + d], [e.l - d, e.b + d]]) +
+      band(cls, left, [[e.l, e.t], [e.l, e.b], [e.l - d, e.b + d], [e.l - d, e.t - d]]) +
+      band(cls, right, [[e.r, e.t], [e.r, e.b], [e.r + d, e.b + d], [e.r + d, e.t - d]]);
+    return `<defs>${defs}</defs>` + ring('lit-in', -IN, ['down', 'up', 'right', 'left']) + ring('lit-out', OUT, ['up', 'down', 'left', 'right']);
   }
 
   /** Camera distance at which the whole planet (plus a margin) fits the narrower field of view. */

@@ -51,7 +51,8 @@ export class VisualPanelComponent {
 
   readonly styleOptions = computed<SwitcherOption<CloudStyle>[]>(() => {
     const t = this.i18n.t();
-    return STYLES.map(s => ({ value: s, label: t.styleNames[s], tooltip: t.styleHints[s] }));
+    const dark = this.state.basemap() === 'briefing';
+    return STYLES.map(s => ({ value: s, label: t.styleNames[s], tooltip: dark && s === 'ice' ? t.styleHintIceDark : t.styleHints[s] }));
   });
 
   readonly basemapOptions = computed<SwitcherOption<Basemap>[]>(() => {

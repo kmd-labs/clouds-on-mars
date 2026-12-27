@@ -36,7 +36,7 @@
     background: none;
     cursor: pointer;
     pointer-events: auto;
-    font-family: var(--font-family);
+    font-family: var(--font-display);
     text-align: left;
     will-change: transform;
     transition: opacity transition("fast");
@@ -61,54 +61,68 @@
     }
   }
 
+  // A pin: a diamond on the ground, a thin lit stem (--stem, set by the component) and the name flying from its
+  // top over a hairline. Rovers at work glow orange, past missions are quiet ice blue.
+  ::ng-deep .marker {
+    --pin: #9cc4f2;
+    --pin-glow: rgba(120, 180, 255, 0.45);
+    --stem: 20px;
+  }
+
+  ::ng-deep .marker--rover {
+    --pin: #{color("accent")};
+    --pin-glow: #{color("accent-glow")};
+  }
+
   ::ng-deep .marker__dot {
     position: absolute;
     z-index: 1;
-    left: -4px;
-    top: -4px;
-    width: 8px;
-    height: 8px;
+    left: -3.5px;
+    top: -3.5px;
+    width: 7px;
+    height: 7px;
     box-sizing: border-box;
-    border-radius: 50%;
-    border: 1.5px solid #eef6ff;
-    background: #5b6478;
-    box-shadow: 0 0 0 1px rgba(3, 8, 18, 0.7);
+    border: 1.5px solid var(--pin);
+    background: #0b1526;
+    box-shadow: 0 0 0 1px rgba(3, 8, 18, 0.75), 0 0 6px var(--pin-glow);
+    transform: rotate(45deg);
 
     // A finger-friendly target around the point
     &::after {
       content: "";
       position: absolute;
-      inset: -8px;
+      inset: -9px;
     }
   }
 
   ::ng-deep .marker--rover .marker__dot {
-    left: -5px;
-    top: -5px;
-    width: 10px;
-    height: 10px;
-    background: color("accent");
-    box-shadow: 0 0 0 1px rgba(3, 8, 18, 0.7), 0 0 8px color("accent-glow");
+    left: -4.5px;
+    top: -4.5px;
+    width: 9px;
+    height: 9px;
+    background: var(--pin);
+    border-color: #ffe2c2;
+    box-shadow: 0 0 0 1px rgba(3, 8, 18, 0.75), 0 0 10px 2px var(--pin-glow);
   }
 
-  ::ng-deep .marker__leader {
+  ::ng-deep .marker__stem {
     position: absolute;
-    left: 0;
-    top: -0.5px;
-    width: 19px;
-    height: 1px;
-    background: rgba(226, 240, 255, 0.9);
-    box-shadow: 0 0 2px rgba(3, 8, 18, 0.9);
-    transform-origin: 0 50%;
-    transform: rotate(-42deg);
+    left: -0.5px;
+    bottom: 4px;
+    width: 1px;
+    height: calc(var(--stem) - 4px);
+    background: linear-gradient(0deg, var(--pin), #eef6ff);
+    box-shadow: 0 0 0 0.5px rgba(3, 8, 18, 0.55), 0 0 5px var(--pin-glow);
   }
 
-  // Offsets mirror LABEL_DX / LABEL_ABOVE / LABEL_BELOW in globe.component.ts (label collision)
+  // Offsets mirror STEMS and the label boxes in globe.component.ts (label collision)
   ::ng-deep .marker__label {
     position: absolute;
-    left: 16px;
-    top: -21px;
+    left: -0.5px;
+    bottom: var(--stem);
     display: grid;
+    padding: 0 3px 2px 5px;
+    border-bottom: 1px solid var(--pin);
     white-space: nowrap;
     line-height: 14px;
     color: #fff;
@@ -122,35 +136,36 @@
     text-transform: uppercase;
   }
 
-  ::ng-deep .marker--flip {
-    .marker__leader {
-      transform: rotate(-138deg);
-    }
+  ::ng-deep .marker--rover .marker__name {
+    color: #ffd3a8;
+  }
 
-    .marker__label {
-      left: auto;
-      right: 16px;
-      justify-items: end;
-    }
+  ::ng-deep .marker--flip .marker__label {
+    left: auto;
+    right: -0.5px;
+    justify-items: end;
+    padding: 0 5px 2px 3px;
   }
 
   ::ng-deep .marker--below {
-    .marker__leader {
-      transform: rotate(42deg);
+    .marker__stem {
+      bottom: auto;
+      top: 4px;
+      background: linear-gradient(180deg, var(--pin), #eef6ff);
     }
 
     .marker__label {
-      top: 7px;
+      bottom: auto;
+      top: var(--stem);
+      padding-block: 2px 0;
+      border-bottom: 0;
+      border-top: 1px solid var(--pin);
     }
-  }
-
-  ::ng-deep .marker--below.marker--flip .marker__leader {
-    transform: rotate(138deg);
   }
 
   ::ng-deep .marker--nolabel {
     .marker__label,
-    .marker__leader {
+    .marker__stem {
       visibility: hidden;
       pointer-events: none;
     }
@@ -161,11 +176,16 @@
     .marker__name {
       font-weight: 600;
       font-size: 11px;
-      color: #dbe7f7;
+      color: #cfe2fa;
     }
 
-    .marker__leader {
-      background: rgba(226, 240, 255, 0.65);
+    .marker__stem,
+    .marker__label {
+      box-shadow: none;
+    }
+
+    .marker__label {
+      border-color: rgba(156, 196, 242, 0.6);
     }
   }
 
@@ -178,9 +198,24 @@
 
     // A hidden label comes back for the one being looked at
     .marker__label,
-    .marker__leader {
+    .marker__stem {
       visibility: visible;
     }
+  }
+
+  // The selected object: a thin glowing ring round its base
+  ::ng-deep .marker--selected::before {
+    content: "";
+    position: absolute;
+    left: -11px;
+    top: -11px;
+    width: 22px;
+    height: 22px;
+    box-sizing: border-box;
+    border: 1px solid #eef6ff;
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--pin-glow), inset 0 0 6px var(--pin-glow);
+    pointer-events: none;
   }
 
   ::ng-deep .marker:focus-visible .marker__label {
@@ -203,7 +238,7 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
-  font-family: var(--font-family);
+  font-family: var(--font-display);
 
   ::ng-deep {
     line {
@@ -211,12 +246,37 @@
     }
 
     .g {
-      stroke: rgba(214, 233, 255, 0.24);
+      stroke: rgba(214, 233, 255, 0.2);
       stroke-width: 0.75;
     }
 
-    .g--eq {
-      stroke: rgba(214, 233, 255, 0.42);
+    // Equator and prime meridian
+    .g--axis {
+      stroke: rgba(214, 233, 255, 0.6);
+      stroke-width: 1;
+      stroke-dasharray: 6 5;
+    }
+
+    .g--out {
+      stroke: rgba(170, 208, 255, 0.11);
+    }
+
+    .cross {
+      stroke: #eef6ff;
+      stroke-width: 1.25;
+    }
+
+    // The lit table: light along the frame
+    .lit {
+      stop-color: #7fb6ff;
+    }
+
+    .lit-in {
+      opacity: 0.3;
+    }
+
+    .lit-out {
+      opacity: 0.42;
     }
 
     .edge,
@@ -225,13 +285,13 @@
     }
 
     .edge {
-      stroke: rgba(205, 230, 255, 0.9);
-      stroke-width: 1;
+      stroke: #e4f2ff;
+      stroke-width: 1.25;
     }
 
     .edge-glow {
-      stroke: rgba(120, 180, 255, 0.24);
-      stroke-width: 6;
+      stroke: rgba(140, 195, 255, 0.45);
+      stroke-width: 4;
     }
 
     .rt {
@@ -245,8 +305,9 @@
 
     .gl,
     .sb text {
-      font-family: var(--font-family-mono);
+      font-family: var(--font-display);
       font-size: 11px;
+      font-weight: 500;
       font-variant-numeric: tabular-nums;
       fill: #cfe5ff;
       paint-order: stroke;
@@ -319,7 +380,7 @@
     left: 13px;
     width: 1px;
     background: #eef6ff;
-    box-shadow: 0 0 8px 1px var(--hud-glow);
+    box-shadow: 0 0 5px 1px rgba(170, 212, 255, 0.75), 0 0 18px 4px var(--hud-glow);
   }
 
   &:focus-visible {

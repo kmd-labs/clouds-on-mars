@@ -1,5 +1,6 @@
 // Shared by the three panels (header popovers; sections of the dock's settings sheet on phones)
 @use "variables" as *;
+@use "styles/hud";
 
 .pn {
   display: grid;
@@ -28,8 +29,9 @@
   &__label {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
-    gap: 2px 8px;
+    align-items: center;
+    gap: 2px 0;
+    @include hud.bracketed;
     margin: 0;
     font-size: 11px;
     font-weight: 600;

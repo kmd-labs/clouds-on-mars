@@ -316,12 +316,13 @@ export const EN: Dict = {
   datasetGroups: { recent: 'Recent', archive: 'Archive' },
   style: 'Colours',
   basemap: 'Planet',
-  basemapNames: { red: 'Red', grey: 'Grey', contrast: 'Contrast', topo: 'Topography', none: 'Nothing' },
+  basemapNames: { red: 'Red', grey: 'Grey', contrast: 'Contrast', topo: 'Topography', briefing: 'Briefing', none: 'Nothing' },
   basemapHints: {
     red: 'Mars-red relief',
     grey: 'Neutral grey relief: colour comes only from the data',
     contrast: 'Dark, strongly shaded relief so clouds stand out',
     topo: 'Elevation (MOLA): slate lowlands, sandy highlands, pale volcano summits. Useful for comparing cloud positions with Tharsis and Hellas',
+    briefing: 'Dark navy relief with contour lines of MOLA elevation: every 1 km, stronger every 5 km, adding 500 m lines as you zoom in. Thick cloud is the brightest',
     none: 'A plain neutral sphere, no surface texture: only the data layers show'
   },
   styleNames: { natural: 'Natural', ice: 'Ice', viridis: 'Viridis', cividis: 'Cividis', bands: 'Bands' },
@@ -332,6 +333,7 @@ export const EN: Dict = {
     cividis: 'Blue → yellow scale designed to read the same with colour-vision deficiency',
     bands: 'Nine classes with contour lines: read values like a weather map'
   },
+  styleHintIceDark: 'One blue hue from deep (thin) to pale (thick): thick cloud is the brightest on the dark planet',
   play: 'Play',
   pause: 'Pause',
   animation: 'Animation',
@@ -404,6 +406,7 @@ export const EN: Dict = {
   legendThin: 'thin',
   legendThick: 'thick',
   legendNoData: 'no observation',
+  legendNoDataHatched: 'hatched = no observation',
   legendFilled: 'faded = filled',
   legendModel: 'stippled = typical / model',
   legendCap: 'polar cap (steady for the season)',

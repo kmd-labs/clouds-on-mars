@@ -13,6 +13,7 @@ This document defines the mandatory UI, architectural, and engineering conventio
   - Apps that opt in must expose the theme preference **only inside an existing Settings popup** (never as a standalone header theme toggle button) and persist under `<app-slug>.theme` in `localStorage`.
   - Canvas/WebGL renderers read design tokens at runtime via `ThemeService.getTokenColor(token)` and re-apply them inside an `effect()` watching `ThemeService.mode()`.
 - **Unified Typography (`Inter`):** All UI elements and `<canvas>` 2D/3D text labels use a single font family (`$font-family: "Inter", sans-serif;` emitted as `--font-family` on `:root`). Canvas renderers must use `ThemeService.getFontFamily()` instead of hardcoding system font stacks like `"Segoe UI"`.
+  - **This project's exception (owner-approved):** display text (titles, headings, header menus, controls, map labels, chart axis titles) is set in **Chakra Petch** (`--font-display`, `src/styles/_hud.scss`; canvas text via `core/utils/fonts.ts`). Descriptions, tooltips and article text stay Inter; aligned numbers stay mono.
   - The splash uses the official `assets/design-system/logo/kmd-black-orange.svg` logotype in light mode (and `kmd-white-orange.svg` when dark mode is active) with a letter-by-letter handwritten stroke reveal. Numeric readouts use the monospaced face (`$font-family-mono`, emitted as `--font-family-mono`); all other text remains Inter.
 
 ---

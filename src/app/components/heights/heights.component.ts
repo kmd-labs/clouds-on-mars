@@ -2,6 +2,7 @@ import { AfterViewInit, Component, ElementRef, OnDestroy, computed, effect, inje
 import { LucideAngularModule, Info } from 'lucide-angular';
 import { ButtonComponent, BreakpointService, SwitcherComponent, SwitcherOption, ThemeService, TooltipDirective } from '@kmd/design-system';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { displayFont } from '../../core/utils/fonts';
 import { HEIGHTS_DATASETS, MarsStateService } from '../../core/services/mars-state.service';
 import { CitedComponent } from '../cited/cited.component';
 import { McsProfilesService, ProfileSection, decodeLog } from '../../core/services/mcs-profiles.service';
@@ -426,7 +427,10 @@ export class HeightsComponent implements AfterViewInit, OnDestroy {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = dim;
+    const title = displayFont();
+    ctx.font = `600 ${fs}px ${title}`;
     ctx.fillText(h.axisHeight, L.left - (mobile ? 24 : 34), L.top - 8);
+    ctx.font = `${fs}px ${font}`;
 
     // Olympus Mons: Mars's highest summit, for scale
     ctx.save();
@@ -446,7 +450,7 @@ export class HeightsComponent implements AfterViewInit, OnDestroy {
     // Earth ruler, same km scale
     const rx = L.rulerX;
     ctx.fillStyle = text;
-    ctx.font = `600 ${fs}px ${font}`;
+    ctx.font = `600 ${fs}px ${title}`;
     ctx.textBaseline = 'alphabetic';
     ctx.textAlign = 'left';
     ctx.fillText(h.earth, rx, L.top - 8);

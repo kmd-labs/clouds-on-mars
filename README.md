@@ -36,8 +36,8 @@ npm run build:gh-pages                    # production build with --base-href /c
 | **Gaps** | Raw · **A** last N days (3/5/7, older = fainter) · **C** interpolation (push-pull) · **D** typical season (MY34–36 average, stippled) · **E** (default) statistical model (seasonal average scaled per latitude by today's observations, stippled). D and E are for water ice only. |
 | **Analysis mode** | Day by day, or **Seasonal baseline**: the dataset's own average per 5° Ls bin, over a **10-day** window (the bin, about 10 sols) or a **30-day** window (default; every observation within ±15 days of the bin's centre date, smoothed lightly in space with a Gaussian of about 1 cell = 0.5°, holes of up to 2 cells filled, nothing grown into unobserved areas). Built by `scripts/lib/grid.mjs` (`baseline-NN` and `baseline30-NN` files per dataset, listed in `meta.json`); hash `m=base`, `bw=10` (30 is the default and is omitted) |
 | **Colours** | Natural · Ice (one hue, default) · Viridis · Cividis (colour-vision safe) · Bands (9 classes + contours); near-zero values stay see-through |
-| **Planet** | Red · Grey · Contrast · Topography (MOLA elevation re-tinted: slate lowlands, sand highlands, pale summits) |
-| **Polar caps** | Always option **B**: a steady seasonal cap (MY34–36, interpolated by Ls, ±5-day smoothing, polar night = CO₂ frost) whose **edges** follow recent observations; the edge is outlined and tinted blue where it advanced, amber where it retreated over 10 days |
+| **Planet** | Red · Grey · Contrast · Topography (MOLA elevation re-tinted: slate lowlands, sand highlands, pale summits) · Briefing (dark navy relief with MOLA contour lines every 1 km, stronger every 5 km, 500 m as you zoom in; the Ice and dust scales run dark to bright) · Nothing |
+| **Polar caps** | Off at start (switch in Visual > Show). Always option **B**: a steady seasonal cap (MY34–36, interpolated by Ls, ±5-day smoothing, polar night = CO₂ frost) whose **edges** follow recent observations; the edge is outlined and tinted blue where it advanced, amber where it retreated over 10 days |
 | **Timeline** | Mars calendar above the line (northern seasons, Ls, Mars Year), Earth calendar below (months, days), daily coverage strip |
 
 ## Data pipeline
@@ -58,8 +58,9 @@ them into the shipped datasets (`src/assets/data/datasets/<id>/meta.json` + `chu
 | `npm run fetch:wind` (layer not enabled yet) | NASA Ames Mars Climate Modeling Center FV3 model, Beta Output Release 1 ([DOI](https://doi.org/10.25966/rjgg-r639)); `atmos_average.nc` only | Model wind, not a measurement: 5-day mean zonal/meridional wind binned by Ls on a 3° grid, for the lowest model layer and about 25 km above the local ground, in a year without large dust storms. Physics heritage: [Haberle et al. 2019](https://doi.org/10.1016/j.icarus.2019.03.026). |
 | `npm run build:datasets` | — | Builds all datasets; the merged one uses EXI where it observed and MCS elsewhere, mapped onto the EXI scale by quantile matching over the period. |
 | `npm run fetch:rovers` | NASA MMGIS | Daily in CI (`update-rovers.yml`). |
-| `npm run fetch:basemap` | USGS HRSC/MOLA hillshade | Once. |
+| `npm run fetch:basemap` | USGS HRSC/MOLA hillshade; MOLA elevation grid ([MEGDR](https://pds-geosciences.wustl.edu/missions/mgs/megdr.html), NASA PDS, [Smith et al. 2001](https://doi.org/10.1029/2000JE001364)) | Once. |
 | `npm run build:hero` | the app's own globe | Re-takes the landing page's picture (`src/assets/figures/hero-{900,1600}.jpg`) from the running dev server with headless Chrome or Edge. The data shown is set in the script and in `src/app/core/constants/hero.ts`. |
+| `npm run build:og-image` | MOLA grid and MARCI clouds | Redraws the social preview `src/assets/og-image.png` (`scripts/build-og-image.mjs`). |
 
 ### EMM SDC account
 
@@ -74,6 +75,10 @@ EMM_SDC_PASSWORD=...
 `scripts/lib/emm-client.mjs` logs in (AWS Cognito hosted UI → OAuth code → token), lists and downloads.
 Also available there and not used yet: EMIRS L3 grids (ice/dust/vapour on the same 0.5° grid, Sep 2023 –
 Mar 2025) and EMUS.
+
+## Fonts
+
+Self-hosted under `src/assets/fonts`, both SIL OFL 1.1: **Chakra Petch** (display text; `chakra-petch-OFL.txt`) and **Inter** (descriptions and longer text; `OFL.txt`).
 
 ## Caveats
 

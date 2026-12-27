@@ -107,10 +107,17 @@ export class DockComponent {
     };
   });
 
-  /** CSS class for the legend ramp: the natural look depends on the species, value scales do not. */
+  /**
+   * CSS class for the legend ramp: the natural look depends on the species, value scales do not. On the dark
+   * briefing planet the Ice and dust ramps run the other way (as in the globe shader).
+   */
   readonly rampClass = computed(() => {
     const style = this.state.style();
-    return style === 'natural' ? `dock__ramp--natural-${this.state.species()}` : `dock__ramp--${style}`;
+    const species = this.state.species();
+    const dark = this.state.basemap() === 'briefing';
+    if (style === 'natural') return `dock__ramp--natural-${species}` + (dark ? ' dock__ramp--dark' : '');
+    if (dark && style === 'ice') return `dock__ramp--${species === 'dust' ? 'dust' : 'ice'} dock__ramp--dark`;
+    return `dock__ramp--${style}`;
   });
 
   readonly legendKeysText = computed(() => {
@@ -118,7 +125,9 @@ export class DockComponent {
     const lg = this.legend();
     // The scale's unit and source live here, not in the panel itself
     const about = lg ? [`${t.panel.unit}: ${lg.unitLine}`, `${t.panel.source}: ${lg.source}`] : [];
-    return [...about, t.legendNoData, t.legendFilled, t.legendModel, t.legendCap, `${t.legendCapGrow} / ${t.legendCapShrink}`].join(' · ');
+    const noData = this.state.basemap() === 'briefing' ? t.legendNoDataHatched : t.legendNoData;
+    const caps = this.state.layers().caps ? [t.legendCap, `${t.legendCapGrow} / ${t.legendCapShrink}`] : [];
+    return [...about, noData, t.legendFilled, t.legendModel, ...caps].join(' · ');
   });
 
   readonly timelineLabels = computed<DualTimelineLabels>(() => {

@@ -22,7 +22,8 @@
     "fetch:wind": "node scripts/fetch-wind.mjs",
     "check:refs": "node scripts/check-refs.mjs",
     "build:figures": "node scripts/build-figures.mjs",
-    "build:hero": "node scripts/capture-hero.mjs"
+    "build:hero": "node scripts/capture-hero.mjs",
+    "build:og-image": "node scripts/build-og-image.mjs"
   },
   "kmd": {
     "og": {

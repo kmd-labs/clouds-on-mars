@@ -42,7 +42,7 @@
       </app-switcher>
     </section>
 
-    <section class="pn__group" [attr.aria-labelledby]="uid + '-planet'">
+    <section class="pn__group vs__planet" [attr.aria-labelledby]="uid + '-planet'">
       <h3 class="pn__label" [id]="uid + '-planet'">{{ t.basemap }}</h3>
       <app-switcher size="sm" [fullWidth]="true" [options]="basemapOptions()" [value]="state.basemap()" [ariaLabel]="t.basemap" (valueChange)="$event && state.basemap.set($event)">
       </app-switcher>

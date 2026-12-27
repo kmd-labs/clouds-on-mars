@@ -1,4 +1,5 @@
 @use "variables" as *;
+@use "styles/hud";
 
 :host,
 .hm,
@@ -48,6 +49,7 @@
   line-height: 1.2;
   text-transform: uppercase;
   color: var(--hud-ice-dim);
+  @include hud.bracketed;
 }
 
 .hm__value {

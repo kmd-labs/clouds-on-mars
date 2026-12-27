@@ -11,6 +11,13 @@
   gap: 2px 8px;
 }
 
+// Six planets: two rows of three, in every language
+.vs__planet ::ng-deep .switcher {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+}
+
 .vs__error {
   color: color("danger-text");
 }

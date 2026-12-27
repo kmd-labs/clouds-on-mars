@@ -20,8 +20,9 @@ export type CloudStyle = 'natural' | 'ice' | 'viridis' | 'cividis' | 'bands';
 export const STYLES: CloudStyle[] = ['natural', 'ice', 'viridis', 'cividis', 'bands'];
 
 /** Basemap looks for the planet itself. */
-export type Basemap = 'red' | 'grey' | 'contrast' | 'topo' | 'none';
-export const BASEMAPS: Basemap[] = ['red', 'grey', 'contrast', 'topo', 'none'];
+export type Basemap = 'red' | 'grey' | 'contrast' | 'topo' | 'briefing' | 'none';
+/** The order is also the globe shader's uBase. */
+export const BASEMAPS: Basemap[] = ['red', 'grey', 'contrast', 'topo', 'briefing', 'none'];
 
 export interface Layers {
   clouds: boolean;
@@ -75,7 +76,7 @@ export const DEFAULT_START = {
   style: 'ice',
   basemap: 'red',
   speed: 0.5,
-  layers: { clouds: true, caps: true, rovers: true, landers: true },
+  layers: { clouds: true, caps: false, rovers: true, landers: true },
   /** Globe camera over this place, also what a double-click (or the 0 key) returns to. */
   camera: { lat: 5, lon: 150 }
 } as const;

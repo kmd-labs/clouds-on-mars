@@ -47,6 +47,12 @@
   --toggle-active-bg: #3f7cbd;
 }
 
+// Display face (owner-approved second font, AGENTS.md): headings, labels, controls and map text. Descriptions and
+// longer text stay Inter, aligned numbers mono. Canvas text reads the same token (core/utils/fonts.ts)
+:root {
+  --font-display: "Chakra Petch", var(--font-family);
+}
+
 // The angle of the play button's one-time hint (dock), registered so that it can be animated
 @property --hint-angle {
   syntax: "<angle>";
@@ -55,6 +61,31 @@
 }
 
 $dark: ':root[data-theme="dark"]';
+
+// A small capital label held in hairline brackets, "[ DATE ]". Drawn, not typed: nothing extra is read out
+@mixin bracketed {
+  &::before,
+  &::after {
+    content: "";
+    flex: none;
+    display: inline-block;
+    width: 3px;
+    height: 9px;
+    border: 1px solid var(--hud-ice-dim);
+    opacity: 0.75;
+    vertical-align: -0.5px;
+  }
+
+  &::before {
+    margin-right: 5px;
+    border-right: 0;
+  }
+
+  &::after {
+    margin-left: 4px;
+    border-left: 0;
+  }
+}
 
 // The signature panel: a hairline box whose top edge is lit
 @mixin panel {
@@ -177,6 +208,39 @@ $dark: ':root[data-theme="dark"]';
   .popup-dialog .task,
   .popup-dialog .hero__action-btn {
     border-radius: var(--hud-radius);
+  }
+
+  // ---- display face, on the app's own and the design system's components
+  h1,
+  h2,
+  h3,
+  h4,
+  .header__brand-expand,
+  .hm__caption,
+  .hm__value,
+  .dropdown__item,
+  .btn,
+  .switcher__option,
+  .pn__label,
+  .pn__chip,
+  .ds__name,
+  .dock__chip,
+  .dock__date,
+  .dock__legend-name,
+  .dock__badge,
+  .dock__section-title,
+  .dt__band-label,
+  .split__name,
+  .marker,
+  .map-overlay .f text,
+  .oc__kind,
+  .oc__name,
+  .bar__name,
+  .hero__kicker,
+  .fig__axis,
+  .popup-dialog__title,
+  .person__name {
+    font-family: var(--font-display);
   }
 
   :focus-visible,

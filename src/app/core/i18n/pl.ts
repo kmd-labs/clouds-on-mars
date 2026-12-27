@@ -316,12 +316,13 @@ export const PL: Dict = {
   datasetGroups: { recent: 'Najnowsze', archive: 'Archiwum' },
   style: 'Kolory',
   basemap: 'Planeta',
-  basemapNames: { red: 'Czerwona', grey: 'Szara', contrast: 'Kontrast', topo: 'Topografia', none: 'Brak' },
+  basemapNames: { red: 'Czerwona', grey: 'Szara', contrast: 'Kontrast', topo: 'Topografia', briefing: 'Odprawa', none: 'Brak' },
   basemapHints: {
     red: 'Czerwona rzeźba terenu Marsa',
     grey: 'Neutralna szara rzeźba: kolor pochodzi tylko z danych',
     contrast: 'Ciemna, mocno cieniowana rzeźba, na której chmury wyraźnie odstają',
     topo: 'Wysokości (MOLA): łupkowe niziny, piaskowe wyżyny, jasne szczyty wulkanów. Ułatwia porównanie położenia chmur z Tharsis i Hellas',
+    briefing: 'Ciemnogranatowa rzeźba z poziomicami wysokości MOLA: co 1 km, mocniejsze co 5 km, a po przybliżeniu także co 500 m. Gruba chmura jest najjaśniejsza',
     none: 'Gładka neutralna kula bez tekstury powierzchni: widać tylko warstwy danych'
   },
   styleNames: { natural: 'Naturalna', ice: 'Lód', viridis: 'Viridis', cividis: 'Cividis', bands: 'Pasma' },
@@ -332,6 +333,7 @@ export const PL: Dict = {
     cividis: 'Skala niebieski → żółty, czytelna tak samo przy zaburzeniach widzenia barw',
     bands: 'Dziewięć klas z liniami konturów: odczyt wartości jak z mapy pogody'
   },
+  styleHintIceDark: 'Jeden odcień błękitu od głębokiego (cienka) do jasnego (gruba): na ciemnej planecie gruba chmura jest najjaśniejsza',
   play: 'Odtwórz',
   pause: 'Pauza',
   animation: 'Animacja',
@@ -404,6 +406,7 @@ export const PL: Dict = {
   legendThin: 'cienkie',
   legendThick: 'grube',
   legendNoData: 'brak obserwacji',
+  legendNoDataHatched: 'kreskowane = brak obserwacji',
   legendFilled: 'blade = uzupełnione',
   legendModel: 'kropki = typowe / model',
   legendCap: 'czapa polarna (stała w danym sezonie)',

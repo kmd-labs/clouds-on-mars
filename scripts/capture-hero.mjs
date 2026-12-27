@@ -90,6 +90,8 @@ try {
     c.renderer.setPixelRatio(1);
     c.renderer.setSize(${RENDER}, ${RENDER}, false);
     c.stars.visible = false;
+    // The map starts with the polar caps off; the picture (and its caption) has them
+    c.marsMat.uniforms.uShowCaps.value = 1;
     c.trackGroup.visible = false;
     c.scene.background.set('${BACKGROUND}');
     const cam = c.camera;

@@ -246,6 +246,8 @@ export class EntryComponent {
       this.heroImg()?.nativeElement.decode(),
       document.fonts?.load('400 16px Inter', sample),
       document.fonts?.load('700 40px Inter', sample),
+      document.fonts?.load('600 16px "Chakra Petch"', sample),
+      document.fonts?.load('700 40px "Chakra Petch"', sample),
       stats
     ]);
     this.state.introReady.set(true);
