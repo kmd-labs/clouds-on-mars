@@ -61,6 +61,8 @@ export const COMPARE_DATE = '__date';
 export const SPEEDS = [0.5, 1, 3, 10] as const;
 /** Rolling-window lengths offered for gap mode A. */
 export const WINDOWS = [3, 5, 7] as const;
+/** Tops of the colour scale offered for the relative UV cloud index (lower shows thin cloud better). */
+export const INDEX_SCALES = [0.3, 0.5, 0.8] as const;
 
 /**
  * The map as a fresh visit finds it (no state in the URL): the signals below start with these values, and
@@ -74,6 +76,7 @@ export const DEFAULT_START = {
   species: 'h2o',
   gapMode: 'E',
   style: 'ice',
+  indexMax: 0.5,
   basemap: 'contrast',
   speed: 0.5,
   layers: { clouds: true, caps: false, rovers: true, landers: true },
@@ -84,8 +87,10 @@ export const DEFAULT_START = {
 /**
  * What a shared link means where it leaves a value out: the defaults of the versions that could write such links.
  * Do not change these along with DEFAULT_START.
+ * `indexMax` is the exception: links made before the colour-scale choice were drawn with a top of 1, which is
+ * no longer offered, so they open with 0.5.
  */
-export const LINK_DEFAULTS = { dataset: 'marci-my36', date: '2021-07-05', gapMode: 'raw', style: 'bands', basemap: 'red' } as const;
+export const LINK_DEFAULTS = { dataset: 'marci-my36', date: '2021-07-05', gapMode: 'raw', style: 'bands', basemap: 'red', indexMax: 0.5 } as const;
 
 /**
  * UI state: dataset, selected day, playback, gap mode and layer switches.
@@ -103,6 +108,8 @@ export class MarsStateService {
   readonly animation = signal(loadAnimation());
   readonly style = signal<CloudStyle>(DEFAULT_START.style);
   readonly gapMode = signal<GapMode>(DEFAULT_START.gapMode);
+  /** Top of the colour scale of the UV cloud index (hash `cs`; 0.5 is omitted). Other layers keep their own. */
+  readonly indexMax = signal<number>(DEFAULT_START.indexMax);
   readonly windowDays = signal<number>(WINDOWS[1]);
   readonly layers = signal<Layers>({ ...DEFAULT_START.layers });
   readonly species = signal<Species>(DEFAULT_START.species);
@@ -217,6 +224,7 @@ export class MarsStateService {
     this.species.set(d.species);
     this.gapMode.set(d.gapMode);
     this.style.set(d.style);
+    this.indexMax.set(d.indexMax);
     this.basemap.set(d.basemap);
     this.speed.set(d.speed);
     this.layers.set({ ...d.layers });

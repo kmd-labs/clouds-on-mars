@@ -87,7 +87,9 @@ export const PL: Dict = {
       map: 'Cała planeta na płaskiej mapie (odwzorowanie równoodległościowe). Przeciąganie przesuwa, kółko lub dwa palce przybliżają, dwuklik przywraca kadr',
       heights: 'Jak wysoko są chmury: przekrój według szerokości i wysokości, w porównaniu z Ziemią'
     },
-    show: 'Pokaż'
+    show: 'Pokaż',
+    cloudScale: 'Skala chmur',
+    cloudScaleHint: 'Wartość wskaźnika, przy której kolor jest najmocniejszy. Niższa lepiej pokazuje cienkie chmury, ale grube wyglądają wtedy podobnie i bardziej widać brzegi skanów. Dane się nie zmieniają.'
   },
   map: { scaleEquator: 'na równiku', scaleAt: 'na {lat}' },
   mode: {

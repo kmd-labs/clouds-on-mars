@@ -1,5 +1,5 @@
 import { Injectable, effect, inject, signal } from '@angular/core';
-import { BASEMAPS, Basemap, CloudStyle, LINK_DEFAULTS, MarsStateService, STYLES, View, WINDOWS } from './mars-state.service';
+import { BASEMAPS, Basemap, CloudStyle, INDEX_SCALES, LINK_DEFAULTS, MarsStateService, STYLES, View, WINDOWS } from './mars-state.service';
 import { LEGACY_VIEWS } from '../constants/map-places';
 import { GapMode } from '../utils/compose';
 import { Species } from '../models/clouds.model';
@@ -10,7 +10,7 @@ const GAPS: GapMode[] = ['raw', 'A', 'C', 'D', 'E'];
 const SPECIES: Species[] = ['h2o', 'co2', 'dust'];
 
 /**
- * Keeps the view in the URL hash (#d=dataset&t=date&v=view&s=species&m=base&g=gaps&w=window&c=colours&b=planet&wnd=sfc|cld),
+ * Keeps the view in the URL hash (#d=dataset&t=date&v=view&s=species&m=base&g=gaps&w=window&c=colours&cs=colour-scale-top&b=planet&wnd=sfc|cld),
  * so a reload restores it and a copied link opens the same day and settings.
  */
 @Injectable({ providedIn: 'root' })
@@ -36,6 +36,7 @@ export class UrlStateService {
       p.set('g', this.state.gapMode());
       if (this.state.gapMode() === 'A') p.set('w', String(this.state.windowDays()));
       p.set('c', this.state.style());
+      if (this.state.indexMax() !== LINK_DEFAULTS.indexMax) p.set('cs', String(this.state.indexMax()));
       p.set('b', this.state.basemap());
       if (this.state.windOn()) p.set('wnd', this.state.windLevel());
       const cmp = this.state.compareId();
@@ -76,6 +77,7 @@ export class UrlStateService {
     if (location.hash) {
       this.state.gapMode.set(gaps ?? LINK_DEFAULTS.gapMode);
       this.state.style.set(style ?? LINK_DEFAULTS.style);
+      this.state.indexMax.set(INDEX_SCALES.find(v => String(v) === p.get('cs')) ?? LINK_DEFAULTS.indexMax);
       this.state.basemap.set(base ?? LINK_DEFAULTS.basemap);
     }
     if (p.get('m') === 'base') this.state.displayMode.set('base');

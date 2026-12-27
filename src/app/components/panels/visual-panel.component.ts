@@ -1,9 +1,10 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { LucideAngularModule, BookOpen, Globe, Layers as LayersIcon, Map as MapIcon } from 'lucide-angular';
 import { PopupService, SwitcherComponent, SwitcherOption, ToggleComponent } from '@kmd/design-system';
+import { CloudsDataService } from '../../core/services/clouds-data.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { InfoTipComponent } from '../info/info-tip.component';
-import { BASEMAPS, Basemap, CloudStyle, Layers, MarsStateService, SPEEDS, STYLES, View } from '../../core/services/mars-state.service';
+import { BASEMAPS, Basemap, CloudStyle, INDEX_SCALES, Layers, MarsStateService, SPEEDS, STYLES, View } from '../../core/services/mars-state.service';
 import { WIND_LAYER_READY, WIND_LEVELS, WindLevel, WindService } from '../../core/services/wind.service';
 import { GlossaryComponent } from '../glossary/glossary.component';
 
@@ -25,6 +26,7 @@ export class VisualPanelComponent {
   readonly state = inject(MarsStateService);
   private readonly popup = inject(PopupService);
   private readonly windSvc = inject(WindService);
+  private readonly data = inject(CloudsDataService);
 
   readonly sheet = input(false);
   /** The view changed (the phone sheet closes to show it). */
@@ -48,6 +50,15 @@ export class VisualPanelComponent {
       { value: 'heights', label: t.visual.views.heights, icon: LayersIcon }
     ];
   });
+
+  /** The scale choice acts on water ice of a relative-index dataset, shown or compared. */
+  readonly showScale = computed(() => {
+    if (this.state.isImagery() || this.state.species() !== 'h2o') return false;
+    return [this.data.meta(), this.data.compareMeta()].some(m => !m?.imagery && m?.encoding.kind === 'index');
+  });
+
+  // Printed with a decimal point in every language, like the legend
+  readonly scaleOptions: SwitcherOption<number>[] = INDEX_SCALES.map(v => ({ value: v, label: String(v) }));
 
   readonly styleOptions = computed<SwitcherOption<CloudStyle>[]>(() => {
     const t = this.i18n.t();

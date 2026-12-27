@@ -236,7 +236,8 @@ export class DockComponent {
     const v = t.panel.variables;
     const kind = sp === 'co2' ? 'co2' : sp === 'dust' ? 'dust' : e.kind === 'tau' ? 'tau' : e.kind === 'tau-ir' ? 'tauIr' : 'index';
     const name = kind === 'co2' ? v.co2 : kind === 'dust' ? v.dust : kind === 'tau' ? v.h2o.tau : kind === 'tauIr' ? v.h2o.tauIr : v.h2o.index;
-    const maxText = max === undefined ? '' : max < 0.1 ? max.toFixed(3) : max.toFixed(max < 1 ? 2 : 0);
+    // The index scale is the visitor's choice and prints as offered (0.3 / 0.5 / 0.8)
+    const maxText = kind === 'index' ? String(this.state.indexMax()) : max === undefined ? '' : max < 0.1 ? max.toFixed(3) : max.toFixed(max < 1 ? 2 : 0);
     return {
       name,
       interp: t.panel.legendInterp[kind],

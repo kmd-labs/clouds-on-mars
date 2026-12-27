@@ -87,7 +87,9 @@ export const EN: Dict = {
       map: 'The whole planet, flat (equirectangular). Drag to pan, scroll or pinch to zoom, double-click to reframe',
       heights: 'How high the clouds are: a latitude and height section, compared with Earth'
     },
-    show: 'Show'
+    show: 'Show',
+    cloudScale: 'Cloud scale',
+    cloudScaleHint: 'The index value at which the colour is strongest. A lower value shows thin clouds better, but thick ones then look alike and the edges of the scans show more. The data do not change.'
   },
   map: { scaleEquator: 'at the equator', scaleAt: 'at {lat}' },
   mode: {

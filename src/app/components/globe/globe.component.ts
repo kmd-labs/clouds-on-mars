@@ -307,6 +307,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       this.state.baselineWindow();
       this.state.reloadNonce();
       this.state.comparePin();
+      this.state.indexMax();
       this.state.speed();
       this.data.meta();
       this.data.status();

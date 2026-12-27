@@ -81,6 +81,9 @@ export interface Dict {
     views: { globe: string; map: string; heights: string };
     viewHints: { globe: string; map: string; heights: string };
     show: string;
+    /** Top of the colour scale of the UV cloud index, and its (i) text. */
+    cloudScale: string;
+    cloudScaleHint: string;
   };
   /** 2D map scale bar: where its east-west length holds. {lat} = "30°N". */
   map: { scaleEquator: string; scaleAt: string };

@@ -11,7 +11,7 @@ import { ClimatologyBin, DatasetMeta, Frame, Species } from '../models/clouds.mo
  */
 export type GapMode = 'raw' | 'A' | 'C' | 'D' | 'E';
 
-/** Byte value per unit of display-normalized value x (x = value / displayMax). */
+/** Byte value per unit of display-normalized value x (x = value / the top of the colour scale). */
 export const X_SCALE = 200;
 
 /** Quality byte (texture alpha): 255 observed that day; fills are lower and drawn fainter. */
@@ -31,6 +31,8 @@ export interface ComposeInput {
   clim: ClimatologyBin | null;
   /** Playback persistence (mode A only): earlier days fade by age from fairly opaque, never stippled. */
   persist?: boolean;
+  /** Top of the colour scale chosen by the visitor; used only by index datasets (water ice). */
+  indexMax: number;
 }
 
 const DAY_MS = 86400000;
@@ -54,12 +56,17 @@ export function windowIndices(meta: DatasetMeta, index: number, windowDays: numb
   return out;
 }
 
+/** Water-ice value drawn with the strongest colour: the chosen one for a relative index, else the dataset's own. */
+function h2oMax(meta: DatasetMeta, indexMax: number): number {
+  return meta.encoding.kind === 'index' ? indexMax : meta.encoding.displayMax;
+}
+
 /** The plane and its byte -> display-unit factor for a species. */
-function field(meta: DatasetMeta, species: Species): { pick: (f: Frame) => Uint8Array | null; toX: number } {
+function field(meta: DatasetMeta, species: Species, indexMax: number): { pick: (f: Frame) => Uint8Array | null; toX: number } {
   const e = meta.encoding;
   if (species === 'dust') return { pick: f => f.dust, toX: (e.dustScale ?? 1) / (e.dustDisplayMax ?? 1) };
   if (species === 'co2') return { pick: f => f.co2, toX: (e.co2Scale ?? 1) / (e.co2DisplayMax ?? 1) };
-  return { pick: f => f.value, toX: e.scale / e.displayMax };
+  return { pick: f => f.value, toX: e.scale / h2oMax(meta, indexMax) };
 }
 
 /**
@@ -72,7 +79,7 @@ export function compose(inp: ComposeInput, out: Uint8Array, capOut: Uint8Array):
   const { width: W, height: H } = meta.grid;
   const n = W * H;
   const noData = meta.encoding.noData;
-  const { pick, toX } = field(meta, inp.species);
+  const { pick, toX } = field(meta, inp.species, inp.indexMax);
   const today = frames[0];
   const plane = pick(today);
 
@@ -94,7 +101,7 @@ export function compose(inp: ComposeInput, out: Uint8Array, capOut: Uint8Array):
     }
     else if (mode === 'C') pushPullFill(x, q, W, H);
     else if (CLIMATOLOGY_MODES.includes(mode) && inp.species === 'h2o' && inp.clim && meta.climGain) {
-      const gain = meta.climGain / meta.encoding.displayMax;
+      const gain = meta.climGain / h2oMax(meta, inp.indexMax);
       const climX = new Float32Array(n);
       for (let i = 0; i < n; i++) climX[i] = inp.clim.tau[i] * gain;
       const ratio = mode === 'E' ? zonalRatio(x, climX, W, H) : null;

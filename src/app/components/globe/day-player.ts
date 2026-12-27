@@ -23,6 +23,8 @@ interface Settings {
   baseOn: boolean;
   baselineWindow: BaselineWindow;
   persist: boolean;
+  /** Top of the colour scale for index datasets. */
+  indexMax: number;
   /** Comparison: the dataset on the right of the divider and, for a pinned day, its index. */
   compare: DatasetMeta | null;
   pin: number | null;
@@ -165,12 +167,13 @@ export class DayPlayer {
     const windowDays = persist ? PERSIST_DAYS : state.windowDays();
     const species = state.species();
     const baselineWindow = state.baselineWindow();
+    const indexMax = state.indexMax();
     const pin = imagery ? null : state.comparePin();
     let compare = imagery ? null : pin !== null ? meta : data.compareMeta();
     // The picture dataset has no numeric planes to compare
     if (compare?.imagery || (pin !== null && !meta.frames[pin])) compare = null;
-    const id = [meta.id, species, mode, mode === 'A' ? windowDays : 0, baseOn ? baselineWindow : 0, +persist, compare?.id ?? '', pin ?? '', state.reloadNonce()].join('|');
-    return { meta, species, mode, windowDays, baseOn, baselineWindow, persist, compare, pin, id };
+    const id = [meta.id, species, mode, mode === 'A' ? windowDays : 0, baseOn ? baselineWindow : 0, +persist, compare?.id ?? '', pin ?? '', indexMax, state.reloadNonce()].join('|');
+    return { meta, species, mode, windowDays, baseOn, baselineWindow, persist, indexMax, compare, pin, id };
   }
 
   private slot(s: Settings, index: number): Slot | undefined {
@@ -328,7 +331,7 @@ export class DayPlayer {
       if (CLIMATOLOGY_MODES.includes(mode) && s.species === 'h2o' && frames.length) clim = await data.climatology(meta.frames[index].ls);
     }
     if (!frames.length) return null;
-    const out = await this.composer.run({ meta, species: s.species, mode, windowDays: s.windowDays, frames, clim, persist });
+    const out = await this.composer.run({ meta, species: s.species, mode, windowDays: s.windowDays, frames, clim, persist, indexMax: s.indexMax });
     return { ...out, info };
   }
 

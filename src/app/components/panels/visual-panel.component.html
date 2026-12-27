@@ -42,6 +42,17 @@
       </app-switcher>
     </section>
 
+    @if (showScale()) {
+      <section class="pn__group" [attr.aria-labelledby]="uid + '-scale'">
+        <div class="pn__head">
+          <h3 class="pn__label" [id]="uid + '-scale'">{{ t.visual.cloudScale }}</h3>
+          <app-info-tip [label]="t.visual.cloudScale" [text]="t.visual.cloudScaleHint"></app-info-tip>
+        </div>
+        <app-switcher size="sm" [fullWidth]="true" [options]="scaleOptions" [value]="state.indexMax()" [ariaLabel]="t.visual.cloudScale" (valueChange)="$event !== undefined && state.indexMax.set($event)">
+        </app-switcher>
+      </section>
+    }
+
     <section class="pn__group vs__planet" [attr.aria-labelledby]="uid + '-planet'">
       <h3 class="pn__label" [id]="uid + '-planet'">{{ t.basemap }}</h3>
       <app-switcher size="sm" [fullWidth]="true" [options]="basemapOptions()" [value]="state.basemap()" [ariaLabel]="t.basemap" (valueChange)="$event && state.basemap.set($event)">
