@@ -9,8 +9,8 @@
   &__group {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-    padding: 10px 2px;
+    gap: var(--s-2);
+    padding: var(--s-3) 0;
 
     & + & {
       border-top: 1px solid color("line");
@@ -31,19 +31,19 @@
     align-items: baseline;
     gap: 2px 8px;
     margin: 0;
-    font-size: 10.5px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: var(--hud-caps);
     text-transform: uppercase;
-    color: color("accent");
+    color: var(--hud-ice);
   }
 
-  &__sub {
-    font-size: 11.5px;
-    font-weight: 500;
-    letter-spacing: 0;
-    text-transform: none;
-    color: color("text-dim");
+  // A heading with its explanation behind an "i"; the row keeps the heading's own height
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: var(--s-1);
+    height: 16px;
   }
 
   &__row {
@@ -65,7 +65,7 @@
     }
   }
 
-  // Pill buttons: actions, and the choices of lists too long for a segmented switcher
+  // Outlined buttons: actions, and the choices of lists too long for a segmented switcher
   &__chip {
     display: inline-flex;
     align-items: center;
@@ -74,7 +74,7 @@
     min-height: 28px;
     padding: 0 12px;
     border: 1px solid color("line-strong");
-    border-radius: radius("pill");
+    border-radius: var(--hud-radius-sm);
     font: inherit;
     font-size: 12px;
     font-weight: 600;
@@ -89,8 +89,8 @@
 
     &[aria-checked="true"] {
       color: color("text-bright");
-      background: color("btn-active-red");
-      border-color: color("btn-active-red-border");
+      background: color("btn-active-blue");
+      border-color: color("btn-active-blue-border");
     }
 
     &:disabled {
@@ -100,7 +100,7 @@
   }
 
   &__chip:focus-visible {
-    outline: 2px solid color("accent");
+    outline: 2px solid var(--hud-ice);
     outline-offset: 2px;
   }
 
@@ -112,7 +112,7 @@
   // Long labels (Polish, or five options on a phone) wrap onto a second line instead of widening the panel
   ::ng-deep .switcher--full {
     flex-wrap: wrap;
-    border-radius: radius("card");
+    border-radius: var(--hud-radius-sm);
   }
 }
 

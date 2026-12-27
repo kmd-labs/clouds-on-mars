@@ -288,7 +288,10 @@ export class HeightsComponent implements AfterViewInit, OnDestroy {
     const dark = this.theme.isDark();
     const font = this.theme.getFontFamily();
     const mobile = W <= 640;
-    const fs = mobile ? 10 : 11;
+    const fs = 11;
+    // Numbers on the scales: the mono face
+    const mono = getComputedStyle(document.documentElement).getPropertyValue('--font-family-mono').trim() || font;
+    const edge = this.theme.getTokenColor('line-strong', 'rgba(170,208,255,0.34)');
     const text = this.theme.getTokenColor('text-main', '#1e293b');
     const dim = this.theme.getTokenColor('text-dim', '#64748b');
     const line = this.theme.getTokenColor('line', 'rgba(0,0,0,0.12)');
@@ -389,15 +392,37 @@ export class HeightsComponent implements AfterViewInit, OnDestroy {
       ctx.lineTo(L.right + 4, y);
     }
     ctx.stroke();
-    for (let km = 0; km <= MAX_KM; km += kmStep) ctx.fillText(String(km), L.left - 5, yOf(km));
+    // Ruler ticks: every 5 km and every 10° of latitude
+    ctx.strokeStyle = edge;
+    ctx.beginPath();
+    for (let km = 0; km <= MAX_KM; km += 5) {
+      const y = Math.round(yOf(km)) + 0.5;
+      ctx.moveTo(L.left, y);
+      ctx.lineTo(L.left - (km % kmStep === 0 ? 4 : 2), y);
+    }
+    for (let latv = -90; latv <= 90; latv += 10) {
+      const x = Math.round(L.left + ((latv + 90) / 180) * pw) + 0.5;
+      ctx.moveTo(x, L.bottom);
+      ctx.lineTo(x, L.bottom + (latv % 30 === 0 ? 6 : 3));
+    }
+    ctx.stroke();
+    ctx.font = `${fs}px ${mono}`;
+    for (let km = 0; km <= MAX_KM; km += kmStep) ctx.fillText(String(km), L.left - 6, yOf(km));
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     for (let latv = -90; latv <= 90; latv += 30) {
       const x = L.left + ((latv + 90) / 180) * pw;
-      ctx.fillText(latv === 0 ? '0°' : `${Math.abs(latv)}°${latv < 0 ? h.south : h.north}`, Math.min(Math.max(x, L.left + 10), L.right - 10), L.bottom + 5);
+      ctx.fillText(latv === 0 ? '0°' : `${Math.abs(latv)}°${latv < 0 ? h.south : h.north}`, Math.min(Math.max(x, L.left + 10), L.right - 10), L.bottom + 8);
     }
+    ctx.font = `${fs}px ${font}`;
     ctx.strokeStyle = line;
     ctx.strokeRect(L.left + 0.5, L.top + 0.5, pw, ph);
+    // The lit top edge, as on the panels
+    ctx.strokeStyle = 'rgba(196, 224, 255, 0.62)';
+    ctx.beginPath();
+    ctx.moveTo(L.left, L.top + 0.5);
+    ctx.lineTo(L.right, L.top + 0.5);
+    ctx.stroke();
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = dim;

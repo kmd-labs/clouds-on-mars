@@ -1,0 +1,199 @@
+// Clouds on Mars — the interface look, in one place: tokens, then overrides of the design-system components
+// (the submodule is not edited).
+//
+// Colour roles: ice blue-white = structure, selection, focus. The accent orange = the present moment and live
+// things only (timeline cursor and progress, play, active rovers, the brand).
+// Shape: crisp navy panels, small radius, hairline border, one signature detail: a luminous top edge.
+
+:root[data-theme="dark"] {
+  // Spacing scale of the app's own panels
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+
+  --hud-radius: 3px;
+  --hud-radius-sm: 2px;
+  --hud-solid: #0f1b2e;
+  --hud-bg: linear-gradient(180deg, #0f1b2e 0%, #0a1322 100%);
+  --hud-inset: rgba(120, 175, 245, 0.06);
+  --hud-ice: #cfe5ff;
+  --hud-ice-dim: #8fb8e6;
+  --hud-ice-soft: rgba(140, 190, 255, 0.14);
+  --hud-edge: rgba(196, 224, 255, 0.62);
+  --hud-glow: rgba(120, 180, 255, 0.28);
+  --hud-caps: 0.12em;
+
+  // Design-system tokens, re-read in the same roles: every selected state is ice, not orange
+  --color-panel-bg: rgba(12, 22, 39, 0.94);
+  --color-panel-bg-solid: var(--hud-solid);
+  --color-panel-bg-heavy: rgba(12, 22, 39, 0.98);
+  --color-panel-inset: var(--hud-inset);
+  --color-panel-inset-strong: rgba(120, 175, 245, 0.12);
+  --color-surface-muted: #0e192a;
+  --color-surface-muted-strong: #1a2a44;
+  --color-line: rgba(160, 200, 255, 0.16);
+  --color-line-strong: rgba(170, 208, 255, 0.34);
+  --color-btn-bg: rgba(130, 185, 255, 0.05);
+  --color-btn-hover: rgba(140, 190, 255, 0.12);
+  --color-btn-active-blue: var(--hud-ice-soft);
+  --color-btn-active-blue-border: rgba(196, 224, 255, 0.6);
+  --color-btn-active-red: var(--hud-ice-soft);
+  --color-btn-active-red-border: rgba(196, 224, 255, 0.6);
+  --color-switcher-active-bg: #20344f;
+  --color-tooltip-bg: #0b1526;
+  --color-slider-thumb-bg: #eef6ff;
+  --color-popup-backdrop: rgba(3, 6, 12, 0.72);
+  --toggle-active-bg: #3f7cbd;
+}
+
+// The angle of the play button's one-time hint (dock), registered so that it can be animated
+@property --hint-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+$dark: ':root[data-theme="dark"]';
+
+// The signature panel: a hairline box whose top edge is lit
+@mixin panel {
+  border: 1px solid var(--color-line);
+  border-top-color: var(--hud-edge);
+  border-radius: var(--hud-radius);
+  background: var(--hud-bg);
+  box-shadow: 0 -1px 9px -3px var(--hud-glow), 0 12px 32px rgba(0, 0, 0, 0.42);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+#{$dark} {
+  .glass-panel,
+  .glass-panel.glass-panel--heavy,
+  .glass-panel--heavy,
+  .dropdown .dropdown__menu {
+    @include panel;
+  }
+
+  .header__brand.glass-panel,
+  .header__settings.glass-panel,
+  .header__view.glass-panel {
+    border-radius: var(--hud-radius);
+  }
+
+  .header__brand-btn,
+  .btn,
+  .btn--cta,
+  .btn--play.btn--icon,
+  .switcher,
+  .switcher__option,
+  .dropdown__item,
+  .toggle,
+  .popup-dialog__close {
+    border-radius: var(--hud-radius-sm);
+  }
+
+  .switcher .switcher__option.switcher__option--active {
+    box-shadow: inset 0 0 0 1px var(--color-btn-active-blue-border);
+  }
+
+  .toggle .toggle__track,
+  .toggle .toggle__thumb {
+    border-radius: 1px;
+  }
+
+  .popup-dialog__title,
+  .popup-dialog__header h2 {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: var(--hud-caps);
+    text-transform: uppercase;
+  }
+
+  .ui-tooltip {
+    border-radius: var(--hud-radius);
+    border-top-color: var(--hud-edge);
+    background: var(--color-tooltip-bg);
+    text-align: left;
+    line-height: 1.45;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  // ---- menus read as one piece with their trigger: the panel hangs from the pill and the seam is covered
+  .header__view:has(.hm__pop),
+  .header__settings--lang:has(.dropdown__menu) {
+    position: relative;
+    background: var(--hud-solid);
+    border-color: var(--color-line-strong);
+    border-top-color: var(--hud-edge);
+    border-bottom-color: transparent;
+    border-radius: var(--hud-radius) var(--hud-radius) 0 0;
+    box-shadow: 0 -1px 9px -3px var(--hud-glow);
+
+    &::after {
+      content: "";
+      position: absolute;
+      z-index: 61;
+      left: 0;
+      right: 0;
+      bottom: -2px;
+      height: 3px;
+      background: var(--hud-solid);
+    }
+  }
+
+  .header__settings--lang .dropdown .dropdown__menu {
+    top: calc(100% + 4px);
+    left: -5px;
+    border-top-color: var(--color-line-strong);
+    border-radius: 0 var(--hud-radius) var(--hud-radius) var(--hud-radius);
+    background: var(--hud-solid);
+    animation: none;
+  }
+
+  // ---- loading screen: the same navy, a hairline progress bar (brand orange)
+  .splash {
+    background: var(--color-bg-deep);
+
+    .splash__track {
+      height: 2px;
+      border-radius: 0;
+    }
+
+    .splash__fill {
+      background: var(--color-accent);
+    }
+
+    .splash__status {
+      letter-spacing: var(--hud-caps);
+      text-transform: uppercase;
+      font-size: 11px;
+    }
+  }
+
+  // ---- About modal (design system)
+  .popup-dialog .person__photo,
+  .popup-dialog .task,
+  .popup-dialog .hero__action-btn {
+    border-radius: var(--hud-radius);
+  }
+
+  :focus-visible,
+  :focus-visible + .toggle__track {
+    outline-color: var(--hud-ice) !important;
+  }
+}
+
+// Text kept for screen readers only
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}

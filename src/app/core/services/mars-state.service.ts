@@ -2,7 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { CloudsDataService } from './clouds-data.service';
 import { ComposeCounts, GapMode } from '../utils/compose';
 import { BaselineWindow, Species } from '../models/clouds.model';
-import { FOCUS, FocusKey, MapBox } from '../constants/map-places';
+import { MapBox } from '../constants/map-places';
 import type { WindLevel } from './wind.service';
 
 /** What the stage shows: the 3D globe, the flat 2D map, or the latitude x height chart of MCS profiles. */
@@ -76,7 +76,7 @@ export const DEFAULT_START = {
   basemap: 'red',
   speed: 0.5,
   layers: { clouds: true, caps: true, rovers: true, landers: true },
-  /** Globe camera over this place, also what "Reset view" returns to. */
+  /** Globe camera over this place, also what a double-click (or the 0 key) returns to. */
   camera: { lat: 5, lon: 150 }
 } as const;
 
@@ -135,15 +135,11 @@ export class MarsStateService {
   /** The entry has been passed once in this visit, so it may be closed without choosing. */
   readonly entryDone = signal(false);
   readonly openMenu = signal<HeaderMenu | null>(null);
-  /** Frame an area: the globe flies over it, the 2D map frames its box (the nonce lets it be asked twice). */
-  readonly focusRequest = signal<{ box: MapBox; lat: number; lon: number; nonce: number } | null>(null);
-
-  focusOn(key: FocusKey): void {
-    this.focusRequest.set({ ...FOCUS[key], nonce: Date.now() });
-  }
+  /** Frame an area on the 2D map (old links to regional views; the nonce lets it be asked twice). */
+  readonly focusRequest = signal<{ box: MapBox; nonce: number } | null>(null);
 
   focusBox(box: MapBox): void {
-    this.focusRequest.set({ box, lat: (box[2] + box[3]) / 2, lon: (box[0] + box[1]) / 2, nonce: Date.now() });
+    this.focusRequest.set({ box, nonce: Date.now() });
   }
   /** Height (CSS px) of the bottom dock over the stage, so the globe can be framed above it. */
   readonly stageInsetBottom = signal(0);
@@ -155,12 +151,6 @@ export class MarsStateService {
 
   flyTo(lat: number, lon: number, altitude: number): void {
     this.flyRequest.set({ lat, lon, altitude, nonce: Date.now() });
-  }
-  /** Bumped by `resetView()`; the globe returns to the default framing (globe or 2D map) on each new value. */
-  readonly resetRequest = signal(0);
-
-  resetView(): void {
-    this.resetRequest.update(n => n + 1);
   }
   readonly split = signal(0.5);
   /** Index of the frame whose textures are on the globe (playback waits for it). */

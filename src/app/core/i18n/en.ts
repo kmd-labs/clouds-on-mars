@@ -85,10 +85,6 @@ export const EN: Dict = {
       map: 'The whole planet, flat (equirectangular). Drag to pan, scroll or pinch to zoom, double-click to reframe',
       heights: 'How high the clouds are: a latitude and height section, compared with Earth'
     },
-    focus: 'Focus',
-    focusNames: { tharsis: 'Tharsis', north: 'North pole', south: 'South pole' },
-    resetView: 'Reset view',
-    resetViewHint: 'Return to the default framing',
     show: 'Show'
   },
   map: { scaleEquator: 'at the equator', scaleAt: 'at {lat}' },
@@ -247,6 +243,15 @@ export const EN: Dict = {
     'iuvs-color-2025': 'MAVEN IUVS · UV colour',
     'marci-my36': 'MRO MARCI · MY36'
   },
+  datasetType: {
+    mixUv: 'Two UV instruments combined',
+    merged: 'UV and infrared combined',
+    camera: 'UV camera',
+    sounder: 'Infrared sounder',
+    spectrograph: 'UV spectrograph',
+    imagery: 'False-colour imagery',
+    archive: 'Imaging archive'
+  },
   datasetDesc: {
     'mix-2025': 'UV images where available, infrared elsewhere; plus CO₂ and dust',
     'mix-uv-2025': 'Two UV instruments, both seeing bright ice over a dark surface: more of the planet each day (IUVS only before 6 Nov)',
@@ -370,7 +375,6 @@ export const EN: Dict = {
   gapOffImagery: 'Gap modes do not apply; narrow gaps between scans are already interpolated',
   speciesUnavailable: 'Not measured by this dataset',
   gaps: 'Gaps',
-  fullImages: 'Full images instead of stripes',
   gapNames: { raw: 'Raw', A: 'A · Recent', C: 'C · Interpolate', D: 'D · Typical', E: 'E · Model' },
   gapHints: {
     raw: 'Only what was observed that day',

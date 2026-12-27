@@ -1,6 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { BreakpointService, SwitcherComponent, SwitcherOption } from '@kmd/design-system';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { InfoTipComponent } from '../info/info-tip.component';
 import { CloudsDataService } from '../../core/services/clouds-data.service';
 import { BASELINE_WINDOWS, DisplayMode, MarsStateService, WINDOWS } from '../../core/services/mars-state.service';
 import { CLIMATOLOGY_MODES, GapMode } from '../../core/utils/compose';
@@ -17,7 +18,7 @@ let nextId = 0;
 @Component({
   selector: 'app-analysis-panel',
   standalone: true,
-  imports: [SwitcherComponent],
+  imports: [SwitcherComponent, InfoTipComponent],
   templateUrl: './analysis-panel.component.html',
   styleUrl: './analysis-panel.component.scss'
 })

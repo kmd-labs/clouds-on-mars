@@ -24,11 +24,12 @@
 .sb__card {
   padding: 10px 12px;
   border: 1px solid color("line");
-  border-radius: 12px;
+  border-radius: var(--hud-radius);
   background: color("panel-inset");
 
   &--active {
-    border-color: color("accent");
+    border-color: color("btn-active-blue-border");
+    border-top-color: var(--hud-edge);
   }
 }
 
@@ -56,13 +57,13 @@
 
 .sb__status {
   flex: none;
-  padding: 1px 8px;
-  border-radius: 999px;
+  padding: 1px var(--s-2);
+  border-radius: var(--hud-radius-sm);
   font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
 
-  &--in-app { color: color("on-accent"); background: color("accent"); }
+  &--in-app { color: color("on-info"); background: var(--hud-ice); }
   &--available { color: color("info"); background: color("info-soft"); }
   &--archive { color: color("text-dim"); background: color("surface-muted-strong"); }
   &--limited { color: color("warning-text"); background: color("warning-soft"); }
@@ -114,7 +115,7 @@
 .sb__show {
   padding: 4px 10px;
   border: 1px solid color("line-strong");
-  border-radius: 999px;
+  border-radius: var(--hud-radius-sm);
   background: color("btn-bg");
   color: color("text-main");
   font: inherit;
@@ -122,12 +123,13 @@
   cursor: pointer;
 
   &:hover {
-    border-color: color("accent");
+    border-color: var(--hud-edge);
   }
 
   &--on {
-    border-color: color("accent");
-    color: color("accent");
+    border-color: color("btn-active-blue-border");
+    background: color("btn-active-blue");
+    color: color("text-bright");
     font-weight: 600;
   }
 }

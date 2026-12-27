@@ -85,10 +85,6 @@ export const PL: Dict = {
       map: 'Cała planeta na płaskiej mapie (odwzorowanie równoodległościowe). Przeciąganie przesuwa, kółko lub dwa palce przybliżają, dwuklik przywraca kadr',
       heights: 'Jak wysoko są chmury: przekrój według szerokości i wysokości, w porównaniu z Ziemią'
     },
-    focus: 'Przybliż',
-    focusNames: { tharsis: 'Tharsis', north: 'Biegun północny', south: 'Biegun południowy' },
-    resetView: 'Przywróć widok',
-    resetViewHint: 'Wróć do domyślnego kadrowania',
     show: 'Pokaż'
   },
   map: { scaleEquator: 'na równiku', scaleAt: 'na {lat}' },
@@ -247,6 +243,15 @@ export const PL: Dict = {
     'iuvs-color-2025': 'MAVEN IUVS · barwy UV',
     'marci-my36': 'MRO MARCI · MY36'
   },
+  datasetType: {
+    mixUv: 'Połączone dwa instrumenty UV',
+    merged: 'Połączone UV i podczerwień',
+    camera: 'Kamera UV',
+    sounder: 'Sonda w podczerwieni',
+    spectrograph: 'Spektrograf UV',
+    imagery: 'Obrazy w fałszywych kolorach',
+    archive: 'Archiwum zdjęć'
+  },
   datasetDesc: {
     'mix-2025': 'Zdjęcia UV tam, gdzie są, a resztę podczerwień; do tego CO₂ i pył',
     'mix-uv-2025': 'Dwa instrumenty UV, oba widzą jasny lód na tle ciemnej powierzchni: więcej planety każdego dnia (przed 6 lis tylko IUVS)',
@@ -370,7 +375,6 @@ export const PL: Dict = {
   gapOffImagery: 'Tryby luk nie dotyczą tych obrazów; wąskie luki między skanami są już interpolowane',
   speciesUnavailable: 'Ten zbiór tego nie mierzy',
   gaps: 'Luki',
-  fullImages: 'Pełne obrazy zamiast pasów',
   gapNames: { raw: 'Surowe', A: 'A · Ostatnie', C: 'C · Interpolacja', D: 'D · Typowe', E: 'E · Model' },
   gapHints: {
     raw: 'Tylko to, co zaobserwowano danego dnia',

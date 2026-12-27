@@ -1,4 +1,4 @@
-import { Component, EffectRef, HostListener, afterNextRender, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, EffectRef, HostListener, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { LucideAngularModule, BookOpenText, Database, Globe, Languages, Layers, Map as MapIcon, SlidersHorizontal } from 'lucide-angular';
 import {
@@ -132,6 +132,7 @@ export class AppComponent {
   }
 
   private readonly url = inject(UrlStateService);
+  private readonly globe = viewChild(GlobeComponent);
 
   /** Create the globe: at once for a shared link, after the introduction is up on a landing visit. */
   readonly globeWanted = signal(!!location.hash);
@@ -192,7 +193,7 @@ export class AppComponent {
     this.state.entry.set('intro');
   }
 
-  /** Keyboard: space play/pause, arrows day (shift = week), Home/End, G globe, M 2D map, H cloud heights. */
+  /** Keyboard: space play/pause, arrows day (shift = week), Home/End, G globe, M 2D map, H cloud heights, 0 default framing. */
   @HostListener('document:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {
     const el = e.target instanceof HTMLElement ? e.target : null;
@@ -225,6 +226,9 @@ export class AppComponent {
       case 'g':
       case 'G':
         this.state.view.set('globe');
+        break;
+      case '0':
+        this.globe()?.reframe();
         break;
       case 'm':
       case 'M':

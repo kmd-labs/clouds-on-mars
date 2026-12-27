@@ -8,6 +8,10 @@ interface Tick {
   f: number;
   label?: string;
   major: boolean;
+  /** Every 5° of Ls among the 1° ticks. */
+  mid?: boolean;
+  /** Too close to the right end: the label goes to the left of its tick. */
+  end?: boolean;
 }
 
 interface Band {
@@ -106,12 +110,12 @@ export class DualTimelineComponent {
     return out;
   });
 
-  /** Ls ticks: minor every 5° (or 15° for long spans), labelled every 10/30°, plus Mars Year starts. */
+  /** Ls ticks: every 1° (15° for long spans), labelled every 5/10/30°, plus Mars Year starts. */
   readonly marsTicks = computed<Tick[]>(() => {
     const fr = this.frames();
     if (fr.length < 2) return [];
     const span = this.lsSpan(fr);
-    const minor = span > 120 ? 15 : 5;
+    const minor = span > 120 ? 15 : 1;
     const major = span > 120 ? 30 : span > 40 ? 10 : 5;
     const out: Tick[] = [];
     for (let i = 1; i < fr.length; i++) {
@@ -125,11 +129,12 @@ export class DualTimelineComponent {
         out.push({
           f: this.pos(i - 1 + (v - a) / Math.max(1e-6, b - a)),
           major: isMajor,
+          mid: ls % 5 === 0,
           label: yearStart ? `${this.labels().marsYear} ${fr[i].my}` : isMajor ? `Ls ${ls}°` : undefined
         });
       }
     }
-    return this.thin(out);
+    return this.fit(out);
   });
 
   /** Earth ticks: month starts labelled; days (short spans) or weeks as minor ticks. */
@@ -165,7 +170,7 @@ export class DualTimelineComponent {
       else if (isWeekLabel) out.push({ f: posOf(d.getTime()), major: false, label: fmtDay.format(d) });
       else if (minorEvery && (d.getUTCDate() - 1) % minorEvery === 0) out.push({ f: posOf(d.getTime()), major: false });
     }
-    return this.thin(out);
+    return this.fit(out);
   });
 
   /** Calendar holes: consecutive frames more than one UTC day apart. */
@@ -255,15 +260,22 @@ export class DualTimelineComponent {
     return span;
   }
 
-  /** Drop labels that would collide (keep ticks): at least ~64 px between label starts. */
-  private thin(ticks: Tick[]): Tick[] {
-    const minGap = 64 / this.width();
-    let last = -1;
-    return ticks.map(t => {
-      if (!t.label) return t;
-      if (last >= 0 && t.f - last < minGap) return { ...t, label: undefined };
-      last = t.f;
-      return t;
-    });
+  /**
+   * Keeps labels apart and inside the track: a label that would run past the right end goes left of its tick; one
+   * that would touch an earlier label is dropped (the tick stays). Major ticks are placed first.
+   */
+  private fit(ticks: Tick[]): Tick[] {
+    const w = this.width();
+    const taken: [number, number][] = [];
+    const out = ticks.map(t => ({ ...t }));
+    for (const t of out.filter(o => o.label).sort((a, b) => Number(b.major) - Number(a.major) || a.f - b.f)) {
+      const x = 8 + t.f * (w - 16);
+      const lw = t.label!.length * 6.7; // 11 px mono
+      t.end = x + 4 + lw > w;
+      const from = t.end ? x - 4 - lw : x + 4;
+      if (taken.some(([a, b]) => from < b + 10 && from + lw > a - 10)) t.label = undefined;
+      else taken.push([from, from + lw]);
+    }
+    return out;
   }
 }

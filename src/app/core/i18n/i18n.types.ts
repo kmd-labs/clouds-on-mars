@@ -71,15 +71,11 @@ export interface Dict {
   };
   /** Captions of the three header pills (and of the sections of the phone settings sheet). */
   menus: { dataset: string; analysis: string; visual: string };
-  /** The Visual panel: view, focus and what is drawn on top. */
+  /** The Visual panel: view and what is drawn on top. */
   visual: {
     view: string;
     views: { globe: string; map: string; heights: string };
     viewHints: { globe: string; map: string; heights: string };
-    focus: string;
-    focusNames: { tharsis: string; north: string; south: string };
-    resetView: string;
-    resetViewHint: string;
     show: string;
   };
   /** 2D map scale bar: where its east-west length holds. {lat} = "30°N". */
@@ -217,6 +213,8 @@ export interface Dict {
   comparePinPrev: string;
   comparePinNext: string;
   datasetShort: Record<string, string>;
+  /** Instrument type of a dataset, the first words of its tooltip. */
+  datasetType: { mixUv: string; merged: string; camera: string; sounder: string; spectrograph: string; imagery: string; archive: string };
   datasetDesc: Record<string, string>;
   loadingDay: string;
   legendKeys: string;
@@ -315,7 +313,6 @@ export interface Dict {
   gapOffImagery: string;
   speciesUnavailable: string;
   gaps: string;
-  fullImages: string;
   gapNames: { raw: string; A: string; C: string; D: string; E: string };
   gapHints: { raw: string; A: string; C: string; D: string; E: string };
   gapNeedsH2o: string;

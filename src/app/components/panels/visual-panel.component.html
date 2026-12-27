@@ -2,25 +2,15 @@
 
 <div class="pn" [class.pn--sheet]="sheet()">
   <section class="pn__group" [attr.aria-labelledby]="uid + '-view'">
-    <h3 class="pn__label" [id]="uid + '-view'">{{ t.visual.view }}</h3>
+    <div class="pn__head">
+      <h3 class="pn__label" [id]="uid + '-view'">{{ t.visual.view }}</h3>
+      <app-info-tip [label]="t.visual.view" [text]="t.visual.viewHints[state.view()]"></app-info-tip>
+    </div>
     <app-switcher size="sm" [fullWidth]="true" [options]="viewOptions()" [value]="state.view()" [ariaLabel]="t.visual.view" (valueChange)="$event && setView($event)">
     </app-switcher>
-    <p class="pn__hint">{{ t.visual.viewHints[state.view()] }}</p>
   </section>
 
   @if (!heights()) {
-    <section class="pn__group" [attr.aria-labelledby]="uid + '-focus'">
-      <h3 class="pn__label" [id]="uid + '-focus'">{{ t.visual.focus }}</h3>
-      <div class="pn__row">
-        @for (k of focusKeys; track k) {
-          <button type="button" class="pn__chip" (click)="focus(k)">{{ t.visual.focusNames[k] }}</button>
-        }
-        <button type="button" class="pn__chip" [title]="t.visual.resetViewHint" (click)="reset()">
-          <lucide-icon [img]="icons.RotateCcw" [size]="12" aria-hidden="true"></lucide-icon>{{ t.visual.resetView }}
-        </button>
-      </div>
-    </section>
-
     <section class="pn__group" [attr.aria-labelledby]="uid + '-show'">
       <h3 class="pn__label" [id]="uid + '-show'">{{ t.visual.show }}</h3>
       <div class="vs__toggles">
@@ -60,12 +50,14 @@
   }
 
   <section class="pn__group" [attr.aria-labelledby]="uid + '-speed'">
-    <h3 class="pn__label" [id]="uid + '-speed'">{{ t.speed }}</h3>
+    <div class="pn__head">
+      <h3 class="pn__label" [id]="uid + '-speed'">{{ t.speed }}</h3>
+      @if (!heights()) {
+        <app-info-tip [label]="t.speed" [text]="t.playbackHint"></app-info-tip>
+      }
+    </div>
     <app-switcher size="sm" [fullWidth]="true" [options]="speedOptions()" [value]="state.speed()" [ariaLabel]="t.speed" (valueChange)="$event !== undefined && state.speed.set($event)">
     </app-switcher>
-    @if (!heights()) {
-      <p class="pn__hint">{{ t.playbackHint }}</p>
-    }
   </section>
 
   <div class="pn__group">

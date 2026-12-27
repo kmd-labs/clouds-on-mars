@@ -11,7 +11,7 @@ $inset: calc(#{$thumb} / 2);
 
 .dt {
   position: relative;
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.2;
   color: color("text-dim");
   user-select: none;
@@ -23,6 +23,7 @@ $inset: calc(#{$thumb} / 2);
   height: 15px;
 }
 
+// Seasons: letterspaced names over a thin rule that spans each season
 .dt__band {
   position: absolute;
   top: 0;
@@ -30,19 +31,22 @@ $inset: calc(#{$thumb} / 2);
   left: calc(#{$inset} + (100% - #{$thumb}) * var(--from));
   right: calc(100% - #{$inset} - (100% - #{$thumb}) * var(--to));
   min-width: 2px;
-  border-radius: 3px;
   overflow: hidden;
   display: flex;
   align-items: center;
-  padding: 0 5px;
+  padding: 0 0 1px;
+  border-bottom: 1px solid var(--season);
   white-space: nowrap;
+  font-size: 10.5px;
   font-weight: 600;
-  color: color("text-main");
+  letter-spacing: var(--hud-caps);
+  text-transform: uppercase;
+  color: color("text-desc");
 
-  &--spring { background: rgba(92, 170, 120, 0.18); }
-  &--summer { background: rgba(230, 170, 60, 0.2); }
-  &--autumn { background: rgba(200, 110, 60, 0.2); }
-  &--winter { background: rgba(90, 130, 200, 0.2); }
+  &--spring { --season: rgba(108, 196, 140, 0.55); }
+  &--summer { --season: rgba(228, 196, 100, 0.55); }
+  &--autumn { --season: rgba(216, 134, 110, 0.55); }
+  &--winter { --season: rgba(110, 160, 240, 0.6); }
 }
 
 .dt__band-label {
@@ -61,12 +65,16 @@ $inset: calc(#{$thumb} / 2);
   // would resolve var(--f) there, where it is unset)
   left: calc(#{$inset} + (100% - #{$thumb}) * var(--f, 0));
   width: 1px;
-  height: 4px;
+  height: 3px;
   background: color("line-strong");
 
+  &--mid {
+    height: 5px;
+  }
+
   &--major {
-    height: 7px;
-    background: color("text-dim");
+    height: 8px;
+    background: var(--hud-ice-dim);
   }
 }
 
@@ -86,28 +94,30 @@ $inset: calc(#{$thumb} / 2);
   right: $inset;
 }
 
+// "Now": one orange line through the Mars scale, the track and the Earth scale
 .dt__sel {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 0;
+  left: -0.5px;
   width: 1px;
   background: color("accent");
-  opacity: 0.6;
+  box-shadow: 0 0 5px color("accent-glow");
 }
 
+// The grab mark on the line: a small lit diamond
 .dt__thumb {
   position: absolute;
   top: 50%;
-  left: calc(-#{$thumb} / 2);
-  width: $thumb;
-  height: $thumb;
-  margin-top: calc(-#{$thumb} / 2);
+  left: -5.5px;
+  width: 11px;
+  height: 11px;
+  margin-top: -5.5px;
   box-sizing: border-box;
-  border-radius: 50%;
   background: color("panel-bg-solid");
-  border: 3px solid color("accent");
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  border: 2px solid color("accent");
+  transform: rotate(45deg);
+  box-shadow: 0 0 9px color("accent-glow");
 }
 
 .dt__gap {
@@ -139,23 +149,30 @@ $inset: calc(#{$thumb} / 2);
   top: 0;
 }
 
+// Scale readings in the mono face, with a halo so the "now" line passes behind them
 .dt__label {
   position: absolute;
-  left: 3px;
+  left: 4px;
   white-space: nowrap;
+  font-family: var(--font-family-mono);
   font-variant-numeric: tabular-nums;
+  line-height: 13px;
+  text-shadow: 0 0 3px var(--hud-solid), 0 0 3px var(--hud-solid);
+
+  .dt__tick--end & {
+    left: auto;
+    right: 3px;
+  }
 }
 
 .dt__ticks--mars .dt__label {
   bottom: 1px;
-  color: color("accent");
-  font-weight: 600;
+  color: var(--hud-ice);
 }
 
 .dt__ticks--earth .dt__label {
   top: 2px;
-  color: var(--color-accent-cool);
-  font-weight: 600;
+  color: var(--hud-ice-dim);
 }
 
 // ---- the line itself
@@ -173,8 +190,8 @@ $inset: calc(#{$thumb} / 2);
   width: calc(100% - #{$thumb});
 
   path {
-    stroke: color("line-strong");
-    stroke-width: 0.7;
+    stroke: rgba(150, 195, 255, 0.3);
+    stroke-width: 0.8;
     vector-effect: non-scaling-stroke;
     fill: none;
   }
@@ -189,7 +206,7 @@ $inset: calc(#{$thumb} / 2);
   transform-origin: left;
   transform: scaleX(0);
   background: color("accent");
-  border-radius: 2px;
+  box-shadow: 0 0 6px color("accent-glow");
   pointer-events: none;
 }
 
@@ -204,14 +221,13 @@ $inset: calc(#{$thumb} / 2);
   cursor: pointer;
 
   &::-webkit-slider-runnable-track {
-    height: 2px;
-    background: color("line");
-    border-radius: 2px;
+    height: 1px;
+    background: rgba(190, 220, 255, 0.55);
   }
 
   &::-moz-range-track {
-    height: 2px;
-    background: color("line");
+    height: 1px;
+    background: rgba(190, 220, 255, 0.55);
   }
 
   // Hit area only: .dt__thumb is what shows
@@ -230,9 +246,8 @@ $inset: calc(#{$thumb} / 2);
   }
 
   &:focus-visible {
-    outline: 2px solid color("accent");
-    outline-offset: 2px;
-    border-radius: 4px;
+    outline: 2px solid var(--hud-ice);
+    outline-offset: 0;
   }
 }
 
@@ -245,9 +260,13 @@ $inset: calc(#{$thumb} / 2);
   flex-direction: column;
   align-items: center;
   padding: 4px 9px;
-  border-radius: 8px;
+  border: 1px solid color("line-strong");
+  border-top-color: var(--hud-edge);
+  border-radius: var(--hud-radius);
   background: color("tooltip-bg");
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   line-height: 1.3;
   white-space: nowrap;
@@ -256,7 +275,7 @@ $inset: calc(#{$thumb} / 2);
   z-index: 3;
 
   b {
-    color: color("accent");
+    color: color("text-bright");
   }
 
   .dt__bubble-gap {
@@ -266,8 +285,7 @@ $inset: calc(#{$thumb} / 2);
   }
 
   span {
-    color: var(--color-accent-cool);
-    font-weight: 600;
+    color: var(--hud-ice);
   }
 }
 
@@ -279,6 +297,7 @@ $inset: calc(#{$thumb} / 2);
 }
 
 @include respond-to("mobile") {
+  .dt__band { letter-spacing: 0.04em; }
   .dt__coverage { top: 12px; }
   .dt__progress { top: 19px; }
   .dt__gap { top: 18px; }

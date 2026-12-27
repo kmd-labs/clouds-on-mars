@@ -1,8 +1,8 @@
 import { Component, computed, inject, input, output } from '@angular/core';
-import { LucideAngularModule, BookOpen, Globe, Layers as LayersIcon, Map as MapIcon, RotateCcw } from 'lucide-angular';
+import { LucideAngularModule, BookOpen, Globe, Layers as LayersIcon, Map as MapIcon } from 'lucide-angular';
 import { PopupService, SwitcherComponent, SwitcherOption, ToggleComponent } from '@kmd/design-system';
-import { FOCUS_KEYS, FocusKey } from '../../core/constants/map-places';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { InfoTipComponent } from '../info/info-tip.component';
 import { BASEMAPS, Basemap, CloudStyle, Layers, MarsStateService, SPEEDS, STYLES, View } from '../../core/services/mars-state.service';
 import { WIND_LAYER_READY, WIND_LEVELS, WindLevel, WindService } from '../../core/services/wind.service';
 import { GlossaryComponent } from '../glossary/glossary.component';
@@ -10,13 +10,13 @@ import { GlossaryComponent } from '../glossary/glossary.component';
 let nextId = 0;
 
 /**
- * "Visual": how the data are shown. The view (globe, 2D map, cloud heights), where to look, what is drawn on top,
+ * "Visual": how the data are shown. The view (globe, 2D map, cloud heights), what is drawn on top,
  * colours, planet and playback speed. The heights chart has its own controls, so only what acts there stays.
  */
 @Component({
   selector: 'app-visual-panel',
   standalone: true,
-  imports: [LucideAngularModule, SwitcherComponent, ToggleComponent],
+  imports: [LucideAngularModule, SwitcherComponent, ToggleComponent, InfoTipComponent],
   templateUrl: './visual-panel.component.html',
   styleUrl: './visual-panel.component.scss'
 })
@@ -27,14 +27,13 @@ export class VisualPanelComponent {
   private readonly windSvc = inject(WindService);
 
   readonly sheet = input(false);
-  /** The view or the focus changed (the phone sheet closes to show it). */
+  /** The view changed (the phone sheet closes to show it). */
   readonly picked = output<void>();
   /** A popup is about to open over the panel: the host closes itself. */
   readonly leave = output<void>();
 
-  readonly icons = { BookOpen, RotateCcw };
+  readonly icons = { BookOpen };
   readonly uid = `visual-${nextId++}`;
-  readonly focusKeys = FOCUS_KEYS;
   readonly layerKeys: (keyof Layers)[] = ['clouds', 'caps', 'rovers', 'landers'];
   readonly windReady = WIND_LAYER_READY;
   readonly windStatus = this.windSvc.status;
@@ -73,16 +72,6 @@ export class VisualPanelComponent {
     // The heights chart also picks the MCS dataset
     if (v === 'heights') void this.state.openHeights();
     else this.state.view.set(v);
-    this.picked.emit();
-  }
-
-  focus(key: FocusKey): void {
-    this.state.focusOn(key);
-    this.picked.emit();
-  }
-
-  reset(): void {
-    this.state.resetView();
     this.picked.emit();
   }
 

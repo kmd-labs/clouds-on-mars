@@ -1,18 +1,31 @@
 import { Component, computed, inject, input, output } from '@angular/core';
-import { LucideAngularModule, Database } from 'lucide-angular';
+import { LucideAngularModule, LucideIconData, Archive, Blend, Camera, Database, Image, ScanLine, Thermometer } from 'lucide-angular';
+import { InfoTipComponent } from '../info/info-tip.component';
 import { PopupService } from '@kmd/design-system';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { Dict } from '../../core/i18n/i18n.types';
 import { CloudsDataService } from '../../core/services/clouds-data.service';
 import { COMPARE_DATE, MarsStateService } from '../../core/services/mars-state.service';
 import { SourcesBrowserComponent } from '../sources-browser/sources-browser.component';
 
 let nextId = 0;
 
+/** What kind of instrument each dataset comes from: the icon, and the first words of its tooltip. */
+const DATASET_TYPE: Record<string, { type: keyof Dict['datasetType']; icon: LucideIconData }> = {
+  'mix-2025': { type: 'merged', icon: Blend },
+  'mix-uv-2025': { type: 'mixUv', icon: Blend },
+  'exi-2025': { type: 'camera', icon: Camera },
+  'mcs-2025': { type: 'sounder', icon: Thermometer },
+  'iuvs-2025': { type: 'spectrograph', icon: ScanLine },
+  'iuvs-color-2025': { type: 'imagery', icon: Image },
+  'marci-my36': { type: 'archive', icon: Archive }
+};
+
 /** "Dataset": which observations are on the map, what they are compared with, and where they come from. */
 @Component({
   selector: 'app-dataset-panel',
   standalone: true,
-  imports: [LucideAngularModule],
+  imports: [LucideAngularModule, InfoTipComponent],
   templateUrl: './dataset-panel.component.html',
   styleUrl: './dataset-panel.component.scss'
 })
@@ -42,7 +55,9 @@ export class DatasetPanelComponent {
           .map(d => {
             const from = fmt.format(new Date(d.from));
             const to = fmt.format(new Date(d.to));
-            return { id: d.id, name: t.datasetShort[d.id] ?? d.title, description: t.datasetDesc[d.id], period: from === to ? from : `${from} – ${to}` };
+            const kind = DATASET_TYPE[d.id] ?? { type: 'archive' as const, icon: Database };
+            const description = `${t.datasetType[kind.type]}. ${t.datasetDesc[d.id] ?? ''}`;
+            return { id: d.id, name: t.datasetShort[d.id] ?? d.title, description, icon: kind.icon, period: from === to ? from : `${from} – ${to}` };
           })
       }))
       .filter(g => g.items.length);

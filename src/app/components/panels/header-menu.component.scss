@@ -42,11 +42,12 @@
 }
 
 .hm__caption {
-  font-size: 9px;
-  font-weight: font-weight("bold");
-  letter-spacing: 0.08em;
+  font-size: 11px;
+  font-weight: font-weight("medium");
+  letter-spacing: var(--hud-caps);
+  line-height: 1.2;
   text-transform: uppercase;
-  color: color("accent");
+  color: var(--hud-ice-dim);
 }
 
 .hm__value {
@@ -63,31 +64,32 @@
   }
 }
 
-// Opaque, so the globe and its labels never show through the text
+// Opaque, so the globe and its labels never show through the text. It hangs from the pill's lower edge and is the
+// same surface (styles/_hud.scss covers the seam): pill and panel read as one piece
 .hm__pop {
   position: absolute;
-  top: calc(100% + 10px);
-  right: -4px;
+  top: calc(100% + 4px);
+  right: -5px;
   z-index: 60;
   box-sizing: border-box;
   width: min(400px, calc(100vw - 24px));
-  max-height: calc(100dvh - 84px);
+  max-height: calc(100dvh - 76px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 12px 14px;
-  border-radius: radius("card");
+  padding: var(--s-4);
+  border-radius: var(--hud-radius) 0 var(--hud-radius) var(--hud-radius);
   border: 1px solid color("line-strong");
-  background: color("panel-bg-solid");
-  box-shadow: 0 18px 48px color("shadow-heavy"), 0 0 0 1px rgba(211, 116, 0, 0.06);
+  border-top-color: var(--hud-edge);
+  background: var(--hud-solid);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
   outline: none;
-  animation: hm-in 0.16s ease-out;
+  animation: hm-in 0.14s ease-out;
   @include custom-scrollbar;
 }
 
 @keyframes hm-in {
   from {
     opacity: 0;
-    transform: translateY(-4px);
   }
 }
 

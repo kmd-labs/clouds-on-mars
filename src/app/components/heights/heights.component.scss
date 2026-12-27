@@ -75,21 +75,22 @@
 .heights__legend-tech {
   display: block;
   margin-top: 2px;
-  font-size: 10px;
+  font-size: 11px;
   color: color("text-note");
 }
 
 .heights__ramp {
   display: block;
   height: 9px;
-  border-radius: 5px;
+  border-radius: 1px;
   border: 1px solid color("line");
 }
 
 .heights__ticks {
   position: relative;
   height: 13px;
-  font-size: 10px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
   color: color("text-dim");
 
   span {
@@ -111,7 +112,7 @@
   margin: 0;
   font-size: 11px;
   line-height: 1.35;
-  color: color("accent");
+  color: var(--hud-ice);
 }
 
 .heights__about {
@@ -197,7 +198,7 @@
   @include respond-to("mobile") {
     left: 10px;
     right: 10px;
-    font-size: 10px;
+    font-size: 11px;
   }
 }
 
@@ -217,7 +218,7 @@
 
 .heights__src {
   font-family: var(--font-family-mono);
-  font-size: 10.5px;
+  font-size: 11px;
 }
 
 .heights__caption {

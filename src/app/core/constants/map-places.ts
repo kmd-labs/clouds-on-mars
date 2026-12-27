@@ -1,5 +1,5 @@
 /**
- * Places on the maps: landmark labels on the 2D map and the areas the "Focus" buttons frame.
+ * Places on the maps: landmark labels on the 2D map and the areas old regional links frame.
  * Coordinates are planetocentric latitude and east longitude in -180..180 (USGS / IAU).
  */
 export interface Feature {
@@ -16,25 +16,15 @@ export type MapBox = [number, number, number, number];
 /** The whole planet. */
 export const WORLD: MapBox = [-180, 180, -90, 90];
 
-export type FocusKey = 'tharsis' | 'north' | 'south';
-export const FOCUS_KEYS: FocusKey[] = ['tharsis', 'north', 'south'];
-
-/** `box` is framed on the 2D map; the globe camera flies over (lat, lon). */
-export const FOCUS: Record<FocusKey, { box: MapBox; lat: number; lon: number }> = {
-  tharsis: { box: [-150, -70, -30, 50], lat: 10, lon: -110 },
-  north: { box: [-180, 180, 62, 90], lat: 90, lon: 0 },
-  south: { box: [-180, 180, -90, -62], lat: -90, lon: 0 }
-};
-
 /** Regional views of earlier versions: a shared link with one of these opens the 2D map framed on its box. */
 export const LEGACY_VIEWS: Record<string, MapBox> = {
   arsia: [-136, -104, -22, 6],
   alba: [-134, -86, 24, 56],
   olympus: [-150, -117, 6, 32],
   thaumasia: [-112, -58, -46, -12],
-  tharsis: FOCUS.tharsis.box,
-  'north-polar': FOCUS.north.box,
-  'south-polar': FOCUS.south.box
+  tharsis: [-150, -70, -30, 50],
+  'north-polar': [-180, 180, 62, 90],
+  'south-polar': [-180, 180, -90, -62]
 };
 
 export const FEATURES: Feature[] = [

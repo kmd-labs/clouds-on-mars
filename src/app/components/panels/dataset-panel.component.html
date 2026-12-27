@@ -5,23 +5,28 @@
     @for (g of groups(); track g.key) {
       <h3 class="pn__label" aria-hidden="true">{{ g.label }}</h3>
       @for (d of g.items; track d.id) {
-        <button type="button" role="radio" class="ds__item" [attr.aria-checked]="state.datasetId() === d.id" (click)="state.selectDataset(d.id)">
-          <span class="ds__name">{{ d.name }}</span>
-          <span class="ds__period">{{ d.period }}</span>
-          <span class="ds__desc">{{ d.description }}</span>
-        </button>
+        <div class="ds__row" [class.ds__row--on]="state.datasetId() === d.id">
+          <button type="button" role="radio" class="ds__item" [attr.aria-checked]="state.datasetId() === d.id" [attr.aria-describedby]="info.textId" (click)="state.selectDataset(d.id)">
+            <lucide-icon class="ds__type" [img]="d.icon" [size]="14" aria-hidden="true"></lucide-icon>
+            <span class="ds__name">{{ d.name }}</span>
+            <span class="ds__period">{{ d.period }}</span>
+          </button>
+          <app-info-tip #info [label]="d.name" [text]="d.description"></app-info-tip>
+        </div>
       }
     }
   </div>
 
   <section class="pn__group" [attr.aria-labelledby]="uid + '-compare'">
-    <h3 class="pn__label" [id]="uid + '-compare'">{{ t.compare }}</h3>
+    <div class="pn__head">
+      <h3 class="pn__label" [id]="uid + '-compare'">{{ t.compare }}</h3>
+      <app-info-tip [label]="t.compare" [text]="state.comparePin() !== null ? t.compareDateHint : t.compareHint"></app-info-tip>
+    </div>
     <div class="pn__row" role="radiogroup" [attr.aria-labelledby]="uid + '-compare'">
       @for (o of compareOptions(); track o.value) {
         <button type="button" role="radio" class="pn__chip" [attr.aria-checked]="compareValue() === o.value" (click)="setCompare(o.value)">{{ o.label }}</button>
       }
     </div>
-    <p class="pn__hint">{{ state.comparePin() !== null ? t.compareDateHint : t.compareHint }}</p>
   </section>
 
   <div class="pn__group">

@@ -41,26 +41,30 @@
 
 .oc__kind {
   display: inline-block;
-  padding: 1px 8px;
-  border-radius: 999px;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  padding: 1px var(--s-2);
+  border: 1px solid color("line-strong");
+  border-radius: var(--hud-radius-sm);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: var(--hud-caps);
   text-transform: uppercase;
-  color: color("text-dim");
-  background: color("surface-muted-strong");
+  color: var(--hud-ice-dim);
+  background: var(--hud-inset);
 
   &--active {
-    color: color("on-accent");
-    background: color("accent");
+    border-color: color("accent");
+    color: color("accent-hover");
+    background: color("accent-glow-soft");
   }
 }
 
 .oc__name {
   margin: 4px 0 0;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.15;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: var(--hud-caps);
+  line-height: 1.2;
+  text-transform: uppercase;
 }
 
 .oc__sub {
@@ -89,12 +93,16 @@
 .oc__facts {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 3px 10px;
+  align-items: baseline;
+  gap: var(--s-1) var(--s-3);
   margin: 0;
   font-size: 12.5px;
 
   dt {
-    color: color("text-dim");
+    font-size: 11px;
+    letter-spacing: var(--hud-caps);
+    text-transform: uppercase;
+    color: var(--hud-ice-dim);
   }
 
   dd {
@@ -113,11 +121,11 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: var(--hud-caps);
   text-transform: uppercase;
-  color: color("text-dim");
+  color: var(--hud-ice);
 }
 
 .oc__photos {
@@ -137,7 +145,7 @@
 
     &:hover img,
     &:focus-visible img {
-      outline: 2px solid color("accent");
+      outline: 2px solid var(--hud-ice);
       outline-offset: 1px;
     }
   }
@@ -146,7 +154,7 @@
     width: 100%;
     aspect-ratio: 4 / 3;
     object-fit: cover;
-    border-radius: 8px;
+    border-radius: var(--hud-radius-sm);
     background: color("surface-muted-strong");
   }
 }
@@ -154,7 +162,7 @@
 .oc__photo-cap {
   display: flex;
   flex-direction: column;
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.25;
   color: color("text-dim");
 
@@ -166,7 +174,7 @@
 
 .oc__credit {
   margin: -2px 0 0;
-  font-size: 10.5px;
+  font-size: 11px;
   color: color("text-dim");
 }
 

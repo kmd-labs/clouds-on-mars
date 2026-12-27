@@ -3,7 +3,10 @@
 <div class="pn" [class.pn--sheet]="sheet()">
   <!-- Atmospheric layer -->
   <section class="pn__group" [attr.aria-labelledby]="uid + '-layer'">
-    <h3 class="pn__label" [id]="uid + '-layer'">{{ t.mode.layer }}</h3>
+    <div class="pn__head">
+      <h3 class="pn__label" [id]="uid + '-layer'">{{ t.mode.layer }}</h3>
+      <app-info-tip [label]="t.mode.layer" [text]="layerHint()"></app-info-tip>
+    </div>
     <app-switcher
       size="sm"
       [fullWidth]="true"
@@ -12,12 +15,14 @@
       [ariaLabel]="t.mode.layer"
       (valueChange)="$event && state.species.set($event)">
     </app-switcher>
-    <p class="pn__hint">{{ layerHint() }}</p>
   </section>
 
   <!-- Analysis: the selected day, or the seasonal baseline of this dataset -->
   <section class="pn__group" [attr.aria-labelledby]="uid + '-analysis'">
-    <h3 class="pn__label" [id]="uid + '-analysis'">{{ t.mode.analysis }}</h3>
+    <div class="pn__head">
+      <h3 class="pn__label" [id]="uid + '-analysis'">{{ t.mode.analysis }}</h3>
+      <app-info-tip [label]="t.mode.analysis" [text]="analysisHint()"></app-info-tip>
+    </div>
     <app-switcher
       size="sm"
       [fullWidth]="true"
@@ -39,12 +44,14 @@
     @if (baselineLine(); as line) {
       <p class="an__line">{{ line }}</p>
     }
-    <p class="pn__hint">{{ analysisHint() }}</p>
   </section>
 
   <!-- Gap filling: "full images instead of stripes" -->
   <section class="pn__group" [attr.aria-labelledby]="uid + '-gaps'">
-    <h3 class="pn__label" [id]="uid + '-gaps'">{{ t.mode.gaps }}<span class="pn__sub">{{ t.fullImages }}</span></h3>
+    <div class="pn__head">
+      <h3 class="pn__label" [id]="uid + '-gaps'">{{ t.mode.gaps }}</h3>
+      <app-info-tip [label]="t.mode.gaps" [text]="t.gapHints[state.gapMode()]"></app-info-tip>
+    </div>
     <app-switcher
       size="sm"
       [fullWidth]="true"
@@ -61,6 +68,9 @@
         <span class="an__unit">{{ t.days }}</span>
       </div>
     }
-    <p class="pn__hint" [class.pn__hint--off]="!!gapOffNote()">{{ gapOffNote() ?? t.gapHints[state.gapMode()] }}</p>
+    <!-- Why the choices are disabled has to be seen at once, not behind the "i" -->
+    @if (gapOffNote(); as note) {
+      <p class="pn__hint pn__hint--off">{{ note }}</p>
+    }
   </section>
 </div>

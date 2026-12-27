@@ -13,14 +13,14 @@
     }
   </div>
   <div class="dt__ticks dt__ticks--mars" aria-hidden="true">
+    <span class="dt__glide"><span class="dt__ride" data-ride><span class="dt__sel"></span></span></span>
     @for (t of marsTicks(); track $index) {
-      <span class="dt__tick" [class.dt__tick--major]="t.major" [style.--f]="t.f">
+      <span class="dt__tick" [class.dt__tick--major]="t.major" [class.dt__tick--mid]="t.mid" [class.dt__tick--end]="t.end" [style.--f]="t.f">
         @if (t.label) {
           <span class="dt__label">{{ t.label }}</span>
         }
       </span>
     }
-    <span class="dt__glide"><span class="dt__ride" data-ride><span class="dt__sel"></span></span></span>
   </div>
 
   <!-- The line: coverage strip + range input -->
@@ -53,18 +53,18 @@
       (input)="onInput($event)"
       (keydown)="onKey($event)" />
     <!-- The visible thumb: moved by transform, so it glides while playing (the range input's own thumb is invisible) -->
-    <span class="dt__glide" aria-hidden="true"><span class="dt__ride" data-ride><span class="dt__thumb"></span></span></span>
+    <span class="dt__glide" aria-hidden="true"><span class="dt__ride" data-ride><span class="dt__sel"></span><span class="dt__thumb"></span></span></span>
   </div>
 
   <!-- Earth calendar (below the line) -->
   <div class="dt__ticks dt__ticks--earth" aria-hidden="true">
+    <span class="dt__glide"><span class="dt__ride" data-ride><span class="dt__sel"></span></span></span>
     @for (t of earthTicks(); track $index) {
-      <span class="dt__tick" [class.dt__tick--major]="t.major" [style.--f]="t.f">
+      <span class="dt__tick" [class.dt__tick--major]="t.major" [class.dt__tick--mid]="t.mid" [class.dt__tick--end]="t.end" [style.--f]="t.f">
         @if (t.label) {
           <span class="dt__label">{{ t.label }}</span>
         }
       </span>
     }
-    <span class="dt__glide"><span class="dt__ride" data-ride><span class="dt__sel"></span></span></span>
   </div>
 </div>

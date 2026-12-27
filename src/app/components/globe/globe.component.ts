@@ -54,6 +54,14 @@ type MarkerKind = 'rover' | 'lander';
 type Box = [number, number, number, number]; // left, top, right, bottom
 const hits = (a: Box, b: Box) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 
+/** Marker label offsets from the dot (CSS px), shared with globe.component.scss. */
+const LABEL_DX = 16;
+const LABEL_ABOVE = 21;
+const LABEL_BELOW = 7;
+
+/** Landmarks that name an area are set widely spaced over it; the rest are summits, marked at their point. */
+const AREA_NAME = /Planitia|Planum|Terra|Syrtis|Valles|Labyrinthus|Fossae|Sulci/;
+
 /** Kilometres per degree on Mars, and the closest 2D map zoom (degrees per CSS px). */
 const KM_PER_DEG = 59.2;
 const MAP_MIN_UPP = 0.04;
@@ -203,8 +211,6 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     e.stopPropagation();
   }
 
-  private handledReset = 0;
-
   // ---- modelled wind streaks (loaded the first time the layer is switched on)
   private wind?: WindLayer;
   private windU = new Float32Array(0);
@@ -262,6 +268,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       this.state.layers();
       this.state.selected();
       this.overlayKey = '';
+      // The selected object also shows its coordinates: measure the labels again
+      for (const m of this.markers) m.w = 0;
       if (this.renderer) this.applyOverlays();
     });
 
@@ -293,22 +301,6 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     effect(() => {
       this.state.focusRequest();
       if (this.renderer) this.ngZone.runOutsideAngular(() => this.applyFocus());
-    });
-
-    // "Reset view": back to the default framing (globe or whole map). Only a new nonce counts.
-    effect(() => {
-      const nonce = this.state.resetRequest();
-      if (nonce === this.handledReset) return;
-      this.handledReset = nonce;
-      if (!this.renderer) return;
-      this.ngZone.runOutsideAngular(() => {
-        if (this.mapOn) this.frameBox(WORLD, true);
-        else {
-          const c = this.canvasRef.nativeElement;
-          const home = DEFAULT_START.camera;
-          this.flyTo(home.lat, home.lon, this.fitDistance((c.clientWidth || window.innerWidth) / (c.clientHeight || window.innerHeight || 1)) - this.R);
-        }
-      });
     });
 
     effect(() => {
@@ -391,21 +383,47 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.requestRender();
   }
 
-  /** A "Focus" button (or an old regional link): frame the box on the 2D map, fly over the place on the globe. */
+  /** An old link to a regional view: frame its box on the 2D map. */
   private applyFocus(): void {
     const f = this.state.focusRequest();
-    if (!f || f.nonce === this.handledFocus) return;
+    if (!f || f.nonce === this.handledFocus || !this.mapOn) return;
     this.handledFocus = f.nonce;
+    this.frameBox(f.box, true);
+  }
+
+  /** Back to the default view: the starting side of the globe, or the whole 2D map. */
+  reframe(): void {
     if (this.mapOn) {
-      this.frameBox(f.box, true);
+      this.frameBox(WORLD, true);
       return;
     }
     const c = this.canvasRef.nativeElement;
-    const full = this.fitDistance((c.clientWidth || 1) / (c.clientHeight || 1)) - this.R;
-    const pole = Math.abs(f.lat) > 60;
-    // Just short of the pole (the orbit controls cannot look straight down the axis), keeping the current side up
-    const lon = pole ? Math.atan2(this.camera.position.z, -this.camera.position.x) / DEG - 180 : f.lon;
-    this.flyTo(pole ? Math.sign(f.lat) * 87 : f.lat, lon, full * (pole ? 0.7 : 0.55));
+    const home = DEFAULT_START.camera;
+    this.flyTo(home.lat, home.lon, this.fitDistance((c.clientWidth || window.innerWidth) / (c.clientHeight || window.innerHeight || 1)) - this.R);
+  }
+
+  /** Double-click or double-tap on the stage reframes (not every touch browser sends `dblclick` to a canvas). */
+  private initReframe(canvas: HTMLCanvasElement): void {
+    let down = { x: 0, y: 0, t: 0 };
+    let tap = { x: 0, y: 0, t: -1e9 };
+    let touched = -1e9;
+    canvas.addEventListener('dblclick', () => {
+      if (performance.now() - touched > 600) this.reframe();
+    });
+    canvas.addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'touch') return;
+      // A second finger means a pinch, not a tap
+      down = e.isPrimary ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : { x: 0, y: 0, t: -1e9 };
+      if (!e.isPrimary) tap.t = -1e9;
+    });
+    canvas.addEventListener('pointerup', e => {
+      if (e.pointerType !== 'touch') return;
+      touched = performance.now();
+      if (!e.isPrimary || e.timeStamp - down.t > 250 || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12) return;
+      const second = e.timeStamp - tap.t < 350 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 32;
+      tap = { x: e.clientX, y: e.clientY, t: second ? -1e9 : e.timeStamp };
+      if (second) this.reframe();
+    });
   }
 
   // ------------------------------------------------------------------ scene
@@ -450,6 +468,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     // Stars live in the globe group, so the 2D map (and its orthographic camera) never shows them
     this.initStars();
     this.initMap(canvas);
+    this.initReframe(canvas);
     this.initWind(w, h);
   }
 
@@ -944,7 +963,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.scene.add(mesh);
   }
 
-  /** Thin dusty limb glow. */
+  /** Thin limb glow. */
   private initAtmosphere(): void {
     this.atmoMat = new THREE.ShaderMaterial({
       vertexShader: `
@@ -965,7 +984,9 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
           // ndv is 0 at the shell's outline and about 0.27 where it meets the planet: fade out towards the outside,
           // so the glow has no hard rim
           float glow = pow(smoothstep(0.0, 0.3, ndv), 2.0);
-          gl_FragColor = vec4(vec3(0.93, 0.68, 0.48), glow * 0.28);
+          // Dusty warm next to the planet, thinning into the cool blue of the interface at the outer edge
+          vec3 tint = mix(vec3(0.40, 0.62, 0.98), vec3(0.93, 0.68, 0.48), smoothstep(0.1, 0.3, ndv));
+          gl_FragColor = vec4(tint, glow * 0.34 + 0.10 * smoothstep(0.0, 0.14, ndv) * (1.0 - smoothstep(0.14, 0.3, ndv)));
           #include <colorspace_fragment>
         }
       `,
@@ -1026,14 +1047,14 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         mapLine.renderOrder = 3;
         this.mapTrackGroup.add(mapLine);
       }
-      const title = `${rv.name} · ${t.solShort} ${rv.sol} · ${rv.distKm.toFixed(1)} km ${t.driven}`;
+      const title = `${rv.name} · ${this.countries(rv.name.toLowerCase())} · ${t.solShort} ${rv.sol} · ${rv.distKm.toFixed(1)} km ${t.driven}`;
       this.addMarker('rover', rv.name, title, rv.lat, rv.lon, !layers.rovers, () => {
         this.visit(rv.lat, rv.lon, 0.9, 0.1);
         this.ngZone.run(() => this.state.selected.set(rv.id));
       });
     }
     for (const l of LANDERS) {
-      this.addMarker('lander', l.name, `${l.name} · ${l.agency} · ${l.year}`, l.lat, l.lon, !layers.landers, () => {
+      this.addMarker('lander', l.name, `${l.name} · ${this.countries(l.id)} · ${l.agency} · ${l.year}`, l.lat, l.lon, !layers.landers, () => {
         this.visit(l.lat, l.lon, 3.2, 0.12);
         this.ngZone.run(() => this.state.selected.set(l.id));
       });
@@ -1064,24 +1085,38 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     dot.className = 'marker__dot';
     const label = document.createElement('span');
     label.className = 'marker__label';
-    // Country flags of rovers and landers, before the name (inline SVG; decorative, the title names the agency)
-    for (const code of OBJECT_FLAGS[this.markerId(kind, name)] ?? []) {
-      const flag = document.createElement('span');
-      flag.className = 'marker__flag';
-      flag.innerHTML = FLAGS[code].svg;
-      label.appendChild(flag);
-    }
-    label.appendChild(document.createTextNode(name));
-    el.append(dot, label);
+    const leader = document.createElement('span');
+    leader.className = 'marker__leader';
+    // Name in small capitals, coordinates under it (active rovers always; others on hover or selection)
+    const nameEl = document.createElement('span');
+    nameEl.className = 'marker__name';
+    nameEl.textContent = name;
+    const coord = document.createElement('span');
+    coord.className = 'marker__coord';
+    coord.textContent = this.coords(lat, lon);
+    label.append(nameEl, coord);
+    el.append(dot, leader, label);
     el.addEventListener('click', onClick);
     this.markersRef.nativeElement.appendChild(el);
     this.markers.push({ el, kind, id: this.markerId(kind, name), w: 0, h: 0, pos: this.latLonToVec(lat, lon, this.R * 1.002), flat: new THREE.Vector3(lon, lat, 0) });
   }
 
+  private countries(id: string): string {
+    const lang = this.i18n.t().htmlLang === 'pl' ? 'pl' : 'en';
+    return (OBJECT_FLAGS[id] ?? []).map(code => FLAGS[code].name[lang]).join(', ');
+  }
+
+  /** "4.66°S 137.37°E": planetocentric latitude, east longitude 0–360 as on the map's ruler. */
+  private coords(lat: number, lon: number): string {
+    const nf = new Intl.NumberFormat(this.i18n.t().htmlLang, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return `${nf.format(Math.abs(lat))}°${lat < 0 ? 'S' : 'N'} ${nf.format((lon + 360) % 360)}°E`;
+  }
+
   /**
    * Places the markers and keeps their labels apart. Labels are laid out by priority (selected object, rovers,
-   * landers): one that would cover an earlier label or another marker's dot moves to the left of its dot,
-   * and is hidden if that is taken too (the dot stays, with its tooltip). Markers at or behind the limb (globe) or
+   * landers): a label sits up and to the right of its dot, at the end of a leader line; one that would cover an
+   * earlier label or another marker's dot, or leave the screen (2D map: the map's frame), tries the other three
+   * diagonals and is hidden if all are taken (the dot stays, with its tooltip). Markers at or behind the limb (globe) or
    * outside the screen (2D map) are hidden.
    */
   private updateMarkers(): void {
@@ -1107,6 +1142,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       m.el.classList.toggle('marker--behind', !vis);
       if (!vis) continue;
       const rank = m.id && m.id === selected ? 0 : m.kind === 'rover' ? 1 : 2;
+      m.el.classList.toggle('marker--selected', rank === 0);
       shown.push({ m, x: (this.tmpV.x * 0.5 + 0.5) * w, y: (-this.tmpV.y * 0.5 + 0.5) * h, rank });
       if (!m.w) {
         const label = m.el.lastElementChild as HTMLElement;
@@ -1122,18 +1158,37 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       const r = pill.getBoundingClientRect();
       taken.push([r.left - origin.left, r.top - origin.top, r.right - origin.left, r.bottom - origin.top]);
     });
+    // Labels stay on screen, and on the 2D map inside its frame
+    const area = { l: 2, t: 2, r: w - 2, b: h - 2 };
+    if (this.mapOn) {
+      const c = this.orthoCam.position;
+      const upp = this.currentMapFrame()?.upp ?? 1;
+      area.l = Math.max(area.l, (-180 - c.x) / upp + w / 2 + 2);
+      area.r = Math.min(area.r, (180 - c.x) / upp + w / 2 - 2);
+      area.t = Math.max(area.t, h / 2 - (90 - c.y) / upp + 2);
+      area.b = Math.min(area.b, h / 2 - (-90 - c.y) / upp - 2);
+    }
+    // The 2D map's scale bar sits in the top right corner of the free area
+    if (this.mapOn) {
+      const r = Math.min(area.r, this.usableRect(w, h).r);
+      const t = Math.max(area.t, this.usableRect(w, h).t);
+      taken.push([r - this.scaleW - 20, t, r, t + 36]);
+    }
     for (const { m, x, y } of shown.sort((a, b) => a.rank - b.rank)) {
-      const right: Box = [x + 10, y - m.h / 2, x + 10 + m.w, y + m.h / 2];
-      const left: Box = [x - 10 - m.w, right[1], x - 10, right[3]];
-      const free = (box: Box) => box[0] >= 2 && box[2] <= w - 2 && !taken.some(t => hits(box, t));
-      const flip = !free(right) && free(left);
-      const box = flip ? left : right;
-      const clear = flip || free(right);
-      if (clear) taken.push(box);
-      m.el.classList.toggle('marker--flip', flip);
-      m.el.classList.toggle('marker--nolabel', !clear);
-      const shift = flip ? ' translate(calc(-100% + 5px), -50%)' : ' translateY(-50%)';
-      m.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)${shift}`;
+      // Up-right, up-left, down-right, down-left (the offsets match .marker__label in the stylesheet)
+      const boxes = [false, true].flatMap(below =>
+        [false, true].map(flip => {
+          const left = flip ? x - LABEL_DX - m.w : x + LABEL_DX;
+          const top = below ? y + LABEL_BELOW : y - LABEL_ABOVE;
+          return { flip, below, box: [left, top, left + m.w, top + m.h] as Box };
+        })
+      );
+      const spot = boxes.find(({ box }) => box[0] >= area.l && box[2] <= area.r && box[1] >= area.t && box[3] <= area.b && !taken.some(o => hits(box, o)));
+      if (spot) taken.push(spot.box);
+      m.el.classList.toggle('marker--flip', !!spot?.flip);
+      m.el.classList.toggle('marker--below', !!spot?.below);
+      m.el.classList.toggle('marker--nolabel', !spot);
+      m.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
     }
     // Dots, header pills and placed labels
     this.markerBoxes = taken;
@@ -1291,9 +1346,6 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       this.mapMoved = true;
     });
     this.mapControls.addEventListener('change', () => this.requestRender());
-    canvas.addEventListener('dblclick', () => {
-      if (this.mapOn) this.frameBox(WORLD, true);
-    });
   }
 
   private setView(view: string): void {
@@ -1319,9 +1371,11 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   /** Screen area not covered by the header and the dock (CSS px). */
   private usableRect(w: number, h: number): { l: number; t: number; r: number; b: number } {
     const dock = document.querySelector('.dock-wrap')?.getBoundingClientRect();
-    const l = 16;
-    const b = dock && dock.top > h * 0.35 ? dock.top - 12 : h - 16;
-    return { l, t: 70, r: w - 16, b };
+    // Margins leave room for the map's ruler: latitudes left, longitudes below
+    const mobile = isAtMost('mobile');
+    const l = mobile ? 40 : 56;
+    const b = (dock && dock.top > h * 0.35 ? dock.top - 12 : h - 16) - 16;
+    return { l, t: 76, r: w - (mobile ? 12 : l), b };
   }
 
   /** Degrees per px at which the box fits the usable area. */
@@ -1444,7 +1498,22 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     }
   }
 
-  /** Map edge, graticule, landmark labels and a scale bar, redrawn only when the view or the labels change. */
+  private textCtx?: CanvasRenderingContext2D | null;
+  /** Width of the scale bar and its label, which marker labels keep clear of. */
+  private scaleW = 170;
+
+  /** Width of a letterspaced capitals label, for keeping landmark names apart. */
+  private capsWidth(text: string, size: number, spacingEm: number): number {
+    this.textCtx ??= document.createElement('canvas').getContext('2d');
+    if (!this.textCtx) return text.length * size * 0.8;
+    this.textCtx.font = `600 ${size}px ${this.theme.getFontFamily()}`;
+    return this.textCtx.measureText(text.toUpperCase()).width + text.length * size * spacingEm;
+  }
+
+  /**
+   * The 2D map's drawing over the data: framed neatline, graticule, ruler with degree labels, landmark names and a
+   * scale bar. Redrawn only when the view or the labels change.
+   */
   private updateOverlay(): void {
     const canvas = this.canvasRef.nativeElement;
     const w = canvas.clientWidth;
@@ -1454,36 +1523,72 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     const c = this.orthoCam;
     const upp = cur.upp;
     const t = this.i18n.t();
-    const key = `${t.htmlLang}|${c.position.x.toFixed(3)}|${c.position.y.toFixed(3)}|${upp.toFixed(5)}|${w}|${h}|${this.markers.length}`;
+    const key = `${t.htmlLang}|${c.position.x.toFixed(3)}|${c.position.y.toFixed(3)}|${upp.toFixed(5)}|${w}|${h}|${this.markers.length}|${document.fonts.status}`;
     if (key === this.overlayKey) return;
     this.overlayKey = key;
 
     const sx = (lon: number) => (lon - c.position.x) / upp + w / 2;
     const sy = (lat: number) => h / 2 - (lat - c.position.y) / upp;
     const rect = this.usableRect(w, h);
-    // The part of the map that is on screen, and the part of that which the header and dock leave free
-    const map = { l: Math.max(0, sx(-180)), r: Math.min(w, sx(180)), t: Math.max(0, sy(90)), b: Math.min(h, sy(-90)) };
+    // The whole map's edges, the part of it that is on screen, and the part the header and dock leave free
+    const edge = { l: sx(-180), r: sx(180), t: sy(90), b: sy(-90) };
+    const map = { l: Math.max(0, edge.l), r: Math.min(w, edge.r), t: Math.max(0, edge.t), b: Math.min(h, edge.b) };
     const vis = { l: Math.max(map.l, rect.l), r: Math.min(map.r, rect.r), t: Math.max(map.t, rect.t), b: Math.min(map.b, rect.b) };
+    // A ruler sits outside the map where the map's own edge is in view, else just inside the free area
+    const out = { l: edge.l >= rect.l - 1, r: edge.r <= rect.r + 1, t: edge.t >= rect.t - 1, b: edge.b <= rect.b + 1 };
 
-    // Grid step: the finest one whose lines stay at least 70 px apart
+    // Grid step: the finest one whose lines stay at least 70 px apart; the ruler has five ticks to a step
     const step = [1, 2, 5, 10, 15, 30, 60, 90].find(st => st / upp >= 70) ?? 90;
+    const minor = step === 15 || step === 60 || step === 90 ? step / 3 : step / 5;
     const fmtLat = (v: number) => `${Math.abs(v)}°${v > 0 ? 'N' : v < 0 ? 'S' : ''}`;
     const fmtLon = (v: number) => `${(((v % 360) + 360) % 360).toFixed(0)}°E`;
     const n = (v: number) => v.toFixed(1);
+    const line = (cls: string, x1: number, y1: number, x2: number, y2: number) => `<line class="${cls}" x1="${n(x1)}" y1="${n(y1)}" x2="${n(x2)}" y2="${n(y2)}"/>`;
+    const onStep = (v: number) => Math.abs(v / step - Math.round(v / step)) < 1e-6;
     const parts: string[] = [];
-    for (let lon = -180; lon <= 180; lon += step) {
+
+    // Graticule, then the luminous frame
+    for (let lon = -180 + step; lon < 180; lon += step) {
       const x = sx(lon);
-      if (x < map.l - 0.5 || x > map.r + 0.5) continue;
-      if (Math.abs(lon) < 180) parts.push(`<line class="g" x1="${n(x)}" y1="${n(map.t)}" x2="${n(x)}" y2="${n(map.b)}"/>`);
-      if (x > vis.l + 40 && x < vis.r - 20) parts.push(`<text class="gl" x="${n(x)}" y="${n(vis.b - 6)}" text-anchor="middle">${fmtLon(lon)}</text>`);
+      if (x > map.l && x < map.r) parts.push(line('g', x, map.t, x, map.b));
     }
-    for (let lat = -Math.floor(90 / step) * step; lat <= 90; lat += step) {
+    for (let lat = -Math.floor(89 / step) * step; lat < 90; lat += step) {
       const y = sy(lat);
-      if (y < map.t - 0.5 || y > map.b + 0.5) continue;
-      if (Math.abs(lat) < 90) parts.push(`<line class="g" x1="${n(map.l)}" y1="${n(y)}" x2="${n(map.r)}" y2="${n(y)}"/>`);
-      if (y > vis.t + 14 && y < vis.b - 22) parts.push(`<text class="gl" x="${n(vis.l + 4)}" y="${n(y - 4)}">${fmtLat(lat)}</text>`);
+      if (y > map.t && y < map.b) parts.push(line(lat === 0 ? 'g g--eq' : 'g', map.l, y, map.r, y));
     }
-    parts.push(`<rect class="edge" x="${n(sx(-180))}" y="${n(sy(90))}" width="${n(360 / upp)}" height="${n(180 / upp)}"/>`);
+    const box = `x="${n(edge.l)}" y="${n(edge.t)}" width="${n(edge.r - edge.l)}" height="${n(edge.b - edge.t)}"`;
+    parts.push(`<rect class="edge-glow" ${box}/><rect class="edge" ${box}/>`);
+
+    // Ruler: longitude ticks above and below, latitude ticks left and right; degrees below and left
+    // Inside the map (zoomed) the ticks need their own axis line; outside, the map's frame is that line
+    if (!out.b) parts.push(line('rt', vis.l, vis.b, vis.r, vis.b));
+    if (!out.t) parts.push(line('rt', vis.l, vis.t, vis.r, vis.t));
+    if (!out.l) parts.push(line('rt', vis.l, vis.t, vis.l, vis.b));
+    if (!out.r) parts.push(line('rt', vis.r, vis.t, vis.r, vis.b));
+    for (let i = Math.ceil(-180 / minor); i <= 180 / minor; i++) {
+      const lon = i * minor;
+      const x = sx(lon);
+      if (x < vis.l - 0.5 || x > vis.r + 0.5) continue;
+      const major = onStep(lon);
+      const len = major ? 8 : 4;
+      parts.push(line(major ? 'rt rt--major' : 'rt', x, vis.b, x, vis.b + (out.b ? len : -len)));
+      parts.push(line(major ? 'rt rt--major' : 'rt', x, vis.t, x, vis.t + (out.t ? -len : len)));
+      if (major && x > vis.l + (out.b ? 2 : 56) && x < vis.r - (out.b ? 2 : 20)) {
+        parts.push(`<text class="gl" x="${n(x)}" y="${n(out.b ? vis.b + 20 : vis.b - 12)}" text-anchor="middle">${fmtLon(lon)}</text>`);
+      }
+    }
+    for (let i = Math.ceil(-90 / minor); i <= 90 / minor; i++) {
+      const lat = i * minor;
+      const y = sy(lat);
+      if (y < vis.t - 0.5 || y > vis.b + 0.5) continue;
+      const major = onStep(lat);
+      const len = major ? 8 : 4;
+      parts.push(line(major ? 'rt rt--major' : 'rt', vis.l, y, vis.l + (out.l ? -len : len), y));
+      parts.push(line(major ? 'rt rt--major' : 'rt', vis.r, y, vis.r + (out.r ? len : -len), y));
+      if (major && y > vis.t + 6 && y < vis.b - (out.b ? 4 : 30)) {
+        parts.push(`<text class="gl" x="${n(out.l ? vis.l - 11 : vis.l + 11)}" y="${n(y + 4)}" text-anchor="${out.l ? 'end' : 'start'}">${fmtLat(lat)}</text>`);
+      }
+    }
 
     // Scale bar, top right of the free map area. East-west distances shrink with latitude in this projection, so
     // the bar is for the latitude in the middle of the view and says so
@@ -1494,36 +1599,44 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     const len = nice / kmPerPx;
     const note = midLat === 0 ? t.map.scaleEquator : t.map.scaleAt.replace('{lat}', fmtLat(midLat));
     const label = `${new Intl.NumberFormat(t.htmlLang).format(nice)} km ${note}`;
-    const boxW = Math.max(len, label.length * 6.2) + 16;
-    const boxX = vis.r - boxW - 8;
-    const boxY = vis.t + 8;
-    const bx = boxX + (boxW - len) / 2;
-    const by = boxY + 18;
-    // The longitude labels along the bottom and the scale bar are kept clear as well
-    const taken: Box[] = [...this.markerBoxes, [boxX, boxY, boxX + boxW, boxY + 30], [vis.l, vis.b - 20, vis.r, vis.b]];
+    const barR = vis.r - 14;
+    const barY = vis.t + 28;
+    const barW = Math.max(len, label.length * 6.7);
+    this.scaleW = barW;
+    // The scale bar and, where it lies over the map, the ruler are kept clear as well
+    const taken: Box[] = [...this.markerBoxes, [barR - barW - 6, vis.t, vis.r, barY + 10]];
+    if (!out.b) taken.push([vis.l, vis.b - 28, vis.r, vis.b]);
+    if (!out.l) taken.push([vis.l, vis.t, vis.l + 44, vis.b]);
 
-    // Landmarks: only the major ones until zoomed in; a label that would cover another one is left out
+    // Landmarks: only the major ones until zoomed in; a name that would cover another label is left out
     for (const f of [...FEATURES].sort((a, b) => Number(!!b.major) - Number(!!a.major))) {
       if (!f.major && upp > 0.16) continue;
       const x = sx(f.lon);
       const y = sy(f.lat);
       if (x < vis.l || x > vis.r || y < vis.t || y > vis.b) continue;
-      const tw = f.name.length * (f.major ? 7 : 6);
-      const right: Box = [x - 3, y - 8, x + 7 + tw, y + 8];
-      const left: Box = [x - 7 - tw, y - 8, x + 3, y + 8];
-      const free = (b: Box) => b[0] >= vis.l && b[2] <= vis.r && !taken.some(o => hits(b, o));
-      const flip = !free(right) && free(left);
-      if (!flip && !free(right)) continue;
-      taken.push(flip ? left : right);
+      const area = AREA_NAME.test(f.name);
+      const size = f.major ? 11.5 : 11;
+      const tw = this.capsWidth(f.name, size, area ? 0.24 : 0.06);
+      const free = (b: Box) => b[0] >= vis.l + 2 && b[2] <= vis.r - 2 && b[1] >= map.t && b[3] <= map.b && !taken.some(o => hits(b, o));
+      // Areas: centred on the place (or a line above or below it). Summits: beside their mark
+      const spots: { box: Box; tx: number; ty: number; anchor: string }[] = area
+        ? [0, -14, 14].map(dy => ({ box: [x - tw / 2, y + dy - 8, x + tw / 2, y + dy + 8] as Box, tx: x, ty: y + dy + 4, anchor: 'middle' }))
+        : [
+            { box: [x - 4, y - 8, x + 8 + tw, y + 8] as Box, tx: x + 8, ty: y + 4, anchor: 'start' },
+            { box: [x - 8 - tw, y - 8, x + 4, y + 8] as Box, tx: x - 8, ty: y + 4, anchor: 'end' }
+          ];
+      const spot = spots.find(s => free(s.box));
+      if (!spot) continue;
+      taken.push(spot.box);
+      const mark = area ? '' : `<path d="M${n(x)} ${n(y - 3.5)}l3.5 6h-7z"/>`;
       parts.push(
-        `<g class="${f.major ? 'f f--major' : 'f'}"><circle cx="${n(x)}" cy="${n(y)}" r="3"/><text x="${n(flip ? x - 7 : x + 7)}" y="${n(y + 4)}"${flip ? ' text-anchor="end"' : ''}>${f.name}</text></g>`
+        `<g class="f${f.major ? ' f--major' : ''}${area ? ' f--area' : ''}">${mark}<text x="${n(spot.tx)}" y="${n(spot.ty)}" text-anchor="${spot.anchor}">${f.name}</text></g>`
       );
     }
     parts.push(
-      `<g class="sb"><rect x="${n(boxX)}" y="${n(boxY)}" width="${n(boxW)}" height="30" rx="8"/>` +
-        `<text x="${n(boxX + boxW / 2)}" y="${n(boxY + 13)}" text-anchor="middle">${label}</text>` +
-        `<line x1="${n(bx)}" y1="${n(by + 4)}" x2="${n(bx + len)}" y2="${n(by + 4)}"/>` +
-        `<line x1="${n(bx)}" y1="${n(by)}" x2="${n(bx)}" y2="${n(by + 8)}"/><line x1="${n(bx + len)}" y1="${n(by)}" x2="${n(bx + len)}" y2="${n(by + 8)}"/></g>`
+      `<g class="sb">${line('', barR - len, barY, barR, barY)}${line('', barR - len, barY - 5, barR - len, barY + 1)}` +
+        `${line('', barR - len / 2, barY - 3, barR - len / 2, barY)}${line('', barR, barY - 5, barR, barY + 1)}` +
+        `<text x="${n(barR)}" y="${n(barY - 9)}" text-anchor="end">${label}</text></g>`
     );
     const svg = this.overlayRef.nativeElement;
     svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
