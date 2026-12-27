@@ -74,7 +74,9 @@ export const PL: Dict = {
     covBaselineNote: 'Komórki z co najmniej jedną obserwacją w oknie Ls; średnio {n} dni na komórkę',
     imgTitle: 'Obraz w barwach UV',
     imgBody: 'Fałszywe barwy z trzech pasm średniego UV, rozciągane osobno dla każdej orbity; wagi barw, beżowy odcień i biały brzeg tarczy dobrano dla wyglądu. Jasne, białoniebieskie plamy to zwykle chmury lodowe lub mgła; beżowe tło to powierzchnia. Ku terminatorowi i biegunom barwa przechodzi w szarość. Luki między skanami do ok. 3,5° są interpolowane.',
-    imgNote: 'To obraz poglądowy, nie pomiar. Styl inspirowany projektem Cloudspotting on Mars: Shapes (Zooniverse).'
+    imgNote: 'To obraz poglądowy, nie pomiar. Styl inspirowany projektem Cloudspotting on Mars: Shapes (Zooniverse).',
+    imgAbout: 'Jasność jest tu rozciągana kontrastowo osobno dla każdej orbity. Nie pokazuje ilości chmur. Biała obwódka wynika głównie z geometrii obserwacji.',
+    legendIndexZero: '0 to typowa jasność z danego dnia, a nie czyste niebo. Cienkiej, rozległej mgły nie widać',
   },
   menus: { dataset: 'Dane', analysis: 'Analiza', visual: 'Widok' },
   visual: {
@@ -254,10 +256,10 @@ export const PL: Dict = {
   },
   datasetDesc: {
     'mix-2025': 'Zdjęcia UV tam, gdzie są, a resztę podczerwień; do tego CO₂ i pył',
-    'mix-uv-2025': 'Dwa instrumenty UV, oba widzą jasny lód na tle ciemnej powierzchni: więcej planety każdego dnia (przed 6 lis tylko IUVS)',
-    'exi-2025': 'Kamera UV całej tarczy na orbiterze Hope (ZEA)',
+    'mix-uv-2025': 'Dwa instrumenty UV, oba widzą jasny lód na tle ciemnej powierzchni: więcej planety każdego dnia (przed 6 lis tylko IUVS). Zero to typowa jasność z dnia, nie czyste niebo',
+    'exi-2025': 'Kamera UV całej tarczy na orbiterze Hope (ZEA). Zero to typowa jasność z dnia, nie czyste niebo',
     'mcs-2025': 'Radiometr podczerwieni obserwujący horyzont: lód wodny, warunki dla CO₂, pył',
-    'iuvs-2025': 'Ostatnie dwa miesiące misji MAVEN (poglądowo)',
+    'iuvs-2025': 'Ostatnie dwa miesiące misji MAVEN (poglądowo). Zero to typowa jasność z dnia, nie czyste niebo',
     'iuvs-color-2025': 'Dzienne obrazy w fałszywych barwach z trzech pasm UV (poglądowo)',
     'marci-my36': 'Dzienne skalibrowane mapy chmur, archiwum (2021–2022)'
   },
@@ -426,7 +428,7 @@ export const PL: Dict = {
   sourceRefs: 'Publikacje',
   glossaryTerms: [
     { term: 'Chmury z lodu wodnego', def: 'Najczęstsze chmury na Marsie: drobne kryształki lodu, zwykle o rozmiarach kilku mikrometrów, powstające na ziarnach pyłu. Na ogół są optycznie cienkie [@clancy2017,@wolff2019].' },
-    { term: 'Grubość optyczna (τ)', def: 'Miara tego, jak mocno słup atmosfery osłabia przechodzące przez niego światło; 0 to czyste niebo. Mapy MARCI podają τ lodu wodnego przy 320 nm [@wolff2019]. Wskaźniki EXI i IUVS w tej aplikacji to skale względne, nie τ.' },
+    { term: 'Grubość optyczna (τ)', def: 'Miara tego, jak mocno słup atmosfery osłabia przechodzące przez niego światło; 0 to czyste niebo. Mapy MARCI podają τ lodu wodnego przy 320 nm [@wolff2019]. Wskaźniki EXI i IUVS w tej aplikacji to skale względne, nie τ: ich zero to typowa jasność z danego dnia, a nie czyste niebo.' },
     { term: 'Pas chmur aphelium', def: 'Pas chmur lodu wodnego na małych szerokościach w okresie północnej wiosny i lata, gdy Mars jest daleko od Słońca (z grubsza Ls 40–140°) [@clancy1996,@wang2002]. W danych MARCI jest przesunięty ku późniejszemu północnemu latu, w pobliże Ls 120° [@wolff2019].' },
     { term: 'Kaptur polarny', def: 'Chmury lodu wodnego nad dużymi szerokościami, głównie w chłodniejszej części roku [@benson2010,@benson2011].' },
     { term: 'Chmury z lodu CO₂', def: 'Gdy jest dostatecznie zimno, zamarza główny gaz atmosfery: w mezosferze nad równikiem, powyżej ok. 80 km [@montmessin2007], oraz nisko nad biegunem południowym zimą [@hayne2012].' },

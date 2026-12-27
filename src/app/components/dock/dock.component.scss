@@ -485,6 +485,7 @@ $label-col: 72px; // two 28 px step buttons + the slider's margin + its 8 px ins
   &--natural-co2 { background: linear-gradient(90deg, #a2563a 0%, #9ea8f8 55%, #dbe5ff 100%); }
   &--natural-dust { background: linear-gradient(90deg, #a2563a 0%, #cc8550 50%, #edb373 100%); }
   &--ice { background: linear-gradient(90deg, #e0f0ff 0%, #7aa7d9 50%, #14389a 100%); }
+  &--dust { background: linear-gradient(90deg, #fadba8 0%, #bd8a5d 50%, #803814 100%); }
   &--viridis { background: linear-gradient(90deg, #440154 0%, #3b528b 25%, #21918c 50%, #5ec962 75%, #fde725 100%); }
   &--cividis { background: linear-gradient(90deg, #00224e 0%, #35456c 20%, #666970 40%, #948e77 60%, #c8b866 80%, #fee838 100%); }
   // Nine classes, drawn as equal blocks like a weather-map key (edges in the globe shader)

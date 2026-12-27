@@ -185,7 +185,10 @@
 
               @if (ig) {
                 <div class="dock__legend dock__legend--imagery" role="group" [attr.aria-label]="t.panel.legendTitle">
-                  <span class="dock__legend-head"><span class="dock__legend-name">{{ ig.title }}</span></span>
+                  <span class="dock__legend-head">
+                    <span class="dock__legend-name">{{ ig.title }}</span>
+                    <app-info-tip [label]="ig.title" [text]="t.panel.imgAbout"></app-info-tip>
+                  </span>
                   <span class="dock__legend-interp">{{ ig.body }}</span>
                   <span class="dock__legend-foot">{{ ig.note }} <app-cited [text]="ig.refs" mode="author" /></span>
                 </div>

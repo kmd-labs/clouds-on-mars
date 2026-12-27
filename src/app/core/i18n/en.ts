@@ -74,7 +74,9 @@ export const EN: Dict = {
     covBaselineNote: 'Cells with at least one observation in the Ls window; on average {n} days each',
     imgTitle: 'UV colour image',
     imgBody: 'False colour from three mid-UV bands, stretched separately for each orbit; colour weights, the tan tint and the white limb are chosen for the look. Bright, bluish-white patches are usually ice cloud or haze; the tan background is the surface. Colour fades to grey toward the terminator and poles. Gaps between scans up to ~3.5° wide are interpolated.',
-    imgNote: 'Display imagery, not a measurement. Style inspired by Cloudspotting on Mars: Shapes (Zooniverse).'
+    imgNote: 'Display imagery, not a measurement. Style inspired by Cloudspotting on Mars: Shapes (Zooniverse).',
+    imgAbout: 'Brightness here is contrast-stretched for each orbit. It does not show the amount of cloud. The white rim is mostly viewing geometry.',
+    legendIndexZero: '0 is the typical brightness of that day, not a clear sky. Thin, widespread haze does not show',
   },
   menus: { dataset: 'Dataset', analysis: 'Analysis', visual: 'Visual' },
   visual: {
@@ -254,10 +256,10 @@ export const EN: Dict = {
   },
   datasetDesc: {
     'mix-2025': 'UV images where available, infrared elsewhere; plus CO₂ and dust',
-    'mix-uv-2025': 'Two UV instruments, both seeing bright ice over a dark surface: more of the planet each day (IUVS only before 6 Nov)',
-    'exi-2025': 'UV full-disk camera of the UAE Hope orbiter',
+    'mix-uv-2025': 'Two UV instruments, both seeing bright ice over a dark surface: more of the planet each day (IUVS only before 6 Nov). Zero is the day’s typical brightness, not a clear sky',
+    'exi-2025': 'UV full-disk camera of the UAE Hope orbiter. Zero is the day’s typical brightness, not a clear sky',
     'mcs-2025': 'Infrared limb sounder: water ice, CO₂ conditions, dust',
-    'iuvs-2025': 'Last two months of the MAVEN mission (preview)',
+    'iuvs-2025': 'Last two months of the MAVEN mission (preview). Zero is the day’s typical brightness, not a clear sky',
     'iuvs-color-2025': 'Daily false-colour pictures from three UV bands (display imagery)',
     'marci-my36': 'Daily calibrated cloud maps, archive (2021–2022)'
   },
@@ -426,7 +428,7 @@ export const EN: Dict = {
   sourceRefs: 'References',
   glossaryTerms: [
     { term: 'Water-ice clouds', def: 'The common Martian clouds: small ice crystals, typically a few micrometres across, condensed on dust grains. Most are optically thin [@clancy2017,@wolff2019].' },
-    { term: 'Optical depth (τ)', def: 'How strongly a column of the atmosphere dims light passing through it; 0 is clear. The MARCI maps give τ of water ice at 320 nm [@wolff2019]. The EXI and IUVS indices in this app are relative scales, not τ.' },
+    { term: 'Optical depth (τ)', def: 'How strongly a column of the atmosphere dims light passing through it; 0 is clear. The MARCI maps give τ of water ice at 320 nm [@wolff2019]. The EXI and IUVS indices in this app are relative scales, not τ: their zero is the typical brightness of that day, not a clear sky.' },
     { term: 'Aphelion cloud belt', def: 'A low-latitude belt of water-ice cloud around northern spring and summer, when Mars is far from the Sun (roughly Ls 40–140°) [@clancy1996,@wang2002]. In MARCI data it is weighted towards later northern summer, near Ls 120° [@wolff2019].' },
     { term: 'Polar hood', def: 'Water-ice cloud over high latitudes, mainly in the colder part of the year [@benson2010,@benson2011].' },
     { term: 'CO₂-ice clouds', def: 'Where it is cold enough, the main gas of the atmosphere freezes: in the equatorial mesosphere, above about 80 km [@montmessin2007], and low over the south pole in winter [@hayne2012].' },

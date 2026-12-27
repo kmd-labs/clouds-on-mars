@@ -170,7 +170,7 @@ export const INSTRUMENT_NOTES: InstrumentNote[] = [
     steps: [
       { en: 'F320 (320 nm) images are projected pixel by pixel using their latitude and longitude backplanes.', pl: 'Zdjęcia F320 (320 nm) są rzutowane piksel po pikselu na podstawie dołączonych map szerokości i długości.' },
       { en: 'Each pixel is divided by the image’s median brightness for the same viewing geometry (bins of incidence × emission angle, |lat| < 50°).', pl: 'Każdy piksel jest dzielony przez medianę jasności zdjęcia dla tej samej geometrii obserwacji (przedziały kąta padania × kąta emisji, |szer.| < 50°).' },
-      { en: 'Ice clouds are bright over the UV-dark surface, so the result is a relative cloud index. It is not a calibrated optical depth.', pl: 'Chmury lodowe są jasne na tle ciemnej w UV powierzchni, więc wynikiem jest względny wskaźnik zachmurzenia. Nie jest to skalibrowana grubość optyczna.' }
+      { en: 'Ice clouds are bright over the UV-dark surface, so the result is a relative cloud index. It is not a calibrated optical depth. Zero is the typical brightness for that view, so thin haze over the whole disk does not show.', pl: 'Chmury lodowe są jasne na tle ciemnej w UV powierzchni, więc wynikiem jest względny wskaźnik zachmurzenia. Nie jest to skalibrowana grubość optyczna. Zero to typowa jasność dla danej geometrii, więc cienkiej mgły na całej tarczy nie widać.' }
     ],
     limitation: {
       en: 'A relative, dimensionless brightness index. Frost and the polar caps are also bright in the ultraviolet.',

@@ -11,6 +11,7 @@
  * (bins of cos incidence x cos emission over the |lat| < 50 disk). This removes illumination and the UV
  * limb brightening (longer atmospheric path near the disk edge) that would otherwise read as cloud.
  * 1 = typical surface for that geometry; clouds and ice reach 1.5-3.
+ * Limit: 1 is relative to the image itself, so haze spread over the whole disk is normalised away.
  * Several images a day (different local times and sub-spacecraft longitudes) are merged per pixel,
  * weighted toward near-nadir, well-lit views.
  *

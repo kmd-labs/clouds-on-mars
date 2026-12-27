@@ -14,6 +14,8 @@
  * + quadratic terms in both logs, fitted by least squares over |lat| < 50 with two passes rejecting bright (cloudy)
  * pixels. 1 = typical surface; clouds reach 1.3+. (Geometry bins, as used for EXI, left concentric steps in these
  * coarser scans.) Each pixel fills the grid cells inside its corners.
+ * Limit: the model is fitted to the orbit itself (and build-datasets.mjs divides by the day's median), so haze
+ * spread over the whole disk is normalised away.
  *
  * Edge treatment (on by default, `--edge-clean off` for the old planes): the first/last 2 integrations of each swath
  * and 2 slit pixels at each end are dropped (they were brighter and drew bright lines along the scan seams),

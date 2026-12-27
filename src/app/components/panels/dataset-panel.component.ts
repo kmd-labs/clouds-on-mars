@@ -56,7 +56,8 @@ export class DatasetPanelComponent {
             const from = fmt.format(new Date(d.from));
             const to = fmt.format(new Date(d.to));
             const kind = DATASET_TYPE[d.id] ?? { type: 'archive' as const, icon: Database };
-            const description = `${t.datasetType[kind.type]}. ${t.datasetDesc[d.id] ?? ''}`;
+            const about = kind.type === 'imagery' ? `. ${t.panel.imgAbout}` : '';
+            const description = `${t.datasetType[kind.type]}. ${t.datasetDesc[d.id] ?? ''}${about}`;
             return { id: d.id, name: t.datasetShort[d.id] ?? d.title, description, icon: kind.icon, period: from === to ? from : `${from} – ${to}` };
           })
       }))

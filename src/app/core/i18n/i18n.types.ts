@@ -68,6 +68,10 @@ export interface Dict {
     /** {r} {g} {b} = wavelength ranges in nm. */
     imgBody: string;
     imgNote: string;
+    /** (i) of the UV-colour pictures: what their brightness and white rim do not mean. */
+    imgAbout: string;
+    /** Added to the legend (i) of the relative indices: what zero means. */
+    legendIndexZero: string;
   };
   /** Captions of the three header pills (and of the sections of the phone settings sheet). */
   menus: { dataset: string; analysis: string; visual: string };

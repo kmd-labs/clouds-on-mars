@@ -13,6 +13,7 @@ import { AnalysisPanelComponent } from '../panels/analysis-panel.component';
 import { DatasetPanelComponent } from '../panels/dataset-panel.component';
 import { VisualPanelComponent } from '../panels/visual-panel.component';
 import { CitedComponent } from '../cited/cited.component';
+import { InfoTipComponent } from '../info/info-tip.component';
 import { citeToken } from '../../core/utils/cite';
 import { playHint } from './play-hint';
 
@@ -27,7 +28,7 @@ const DATA_REFS: Record<string, string[]> = {
 @Component({
   selector: 'app-dock',
   standalone: true,
-  imports: [LucideAngularModule, ButtonComponent, ToggleComponent, TooltipDirective, DualTimelineComponent, AnalysisPanelComponent, DatasetPanelComponent, VisualPanelComponent, CitedComponent],
+  imports: [LucideAngularModule, ButtonComponent, ToggleComponent, TooltipDirective, DualTimelineComponent, AnalysisPanelComponent, DatasetPanelComponent, VisualPanelComponent, CitedComponent, InfoTipComponent],
   templateUrl: './dock.component.html',
   styleUrl: './dock.component.scss'
 })
@@ -116,7 +117,8 @@ export class DockComponent {
     const species = this.state.species();
     const dark = this.state.basemap() === 'briefing';
     if (style === 'natural') return `dock__ramp--natural-${species}` + (dark ? ' dock__ramp--dark' : '');
-    if (dark && style === 'ice') return `dock__ramp--${species === 'dust' ? 'dust' : 'ice'} dock__ramp--dark`;
+    // The Ice colours draw the dust layer in browns, on every planet
+    if (style === 'ice') return `dock__ramp--${species === 'dust' ? 'dust' : 'ice'}` + (dark ? ' dock__ramp--dark' : '');
     return `dock__ramp--${style}`;
   });
 
@@ -127,6 +129,7 @@ export class DockComponent {
     const about = lg ? [`${t.panel.unit}: ${lg.unitLine}`, `${t.panel.source}: ${lg.source}`] : [];
     const noData = this.state.basemap() === 'briefing' ? t.legendNoDataHatched : t.legendNoData;
     const caps = this.state.layers().caps ? [t.legendCap, `${t.legendCapGrow} / ${t.legendCapShrink}`] : [];
+    if (lg && this.data.meta()?.encoding.kind === 'index' && this.state.species() === 'h2o') about.push(t.panel.legendIndexZero);
     return [...about, noData, t.legendFilled, t.legendModel, ...caps].join(' · ');
   });
 
