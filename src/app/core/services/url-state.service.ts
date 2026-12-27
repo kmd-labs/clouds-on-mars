@@ -1,6 +1,6 @@
 import { Injectable, effect, inject, signal } from '@angular/core';
-import { BASEMAPS, Basemap, CloudStyle, MarsStateService, STYLES, View, WINDOWS } from './mars-state.service';
-import { REGIONS } from '../constants/regions';
+import { BASEMAPS, Basemap, CloudStyle, LINK_DEFAULTS, MarsStateService, STYLES, View, WINDOWS } from './mars-state.service';
+import { LEGACY_VIEWS } from '../constants/map-places';
 import { GapMode } from '../utils/compose';
 import { Species } from '../models/clouds.model';
 import { WIND_LAYER_READY, WIND_LEVELS, WindLevel } from './wind.service';
@@ -58,19 +58,27 @@ export class UrlStateService {
       const v = p.get(key) as T | null;
       return v && allowed.includes(v) ? v : null;
     };
-    const views: View[] = ['globe', 'heights', ...REGIONS.map(r => r.id)];
+    const views: View[] = ['globe', 'map', 'heights'];
     const view = pick('v', views);
+    const legacy = LEGACY_VIEWS[p.get('v') ?? ''];
     const species = pick('s', SPECIES);
     const gaps = pick('g', GAPS);
     const style = pick<CloudStyle>('c', STYLES);
     const base = pick<Basemap>('b', BASEMAPS);
     const win = Number(p.get('w'));
     if (view) this.state.view.set(view);
+    else if (legacy) {
+      this.state.view.set('map');
+      this.state.focusBox(legacy);
+    }
     if (species) this.state.species.set(species);
-    if (gaps) this.state.gapMode.set(gaps);
+    // A link that leaves these out keeps the meaning it had when it was made, not today's starting state
+    if (location.hash) {
+      this.state.gapMode.set(gaps ?? LINK_DEFAULTS.gapMode);
+      this.state.style.set(style ?? LINK_DEFAULTS.style);
+    }
     if (p.get('m') === 'base') this.state.displayMode.set('base');
     if (p.get('bw') === '10') this.state.baselineWindow.set(10);
-    if (style) this.state.style.set(style);
     if (base) this.state.basemap.set(base);
     const wnd = pick<WindLevel>('wnd', WIND_LEVELS);
     if (wnd && WIND_LAYER_READY) {

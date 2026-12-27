@@ -1,0 +1,24 @@
+<div class="hm">
+  <app-button
+    #trigger
+    class="hm__trigger"
+    variant="ghost"
+    [size]="size()"
+    [active]="open()"
+    [ariaLabel]="caption() + ': ' + value()"
+    [titleText]="open() ? null : detail()"
+    (btnClick)="toggle()">
+    <lucide-icon class="hm__icon" [img]="icon()" [size]="15" aria-hidden="true"></lucide-icon>
+    <span class="hm__text">
+      <span class="hm__caption">{{ caption() }}</span>
+      <span class="hm__value">{{ value() }}</span>
+    </span>
+    <lucide-icon class="hm__chevron" [class.hm__chevron--open]="open()" [img]="chevron" [size]="13" aria-hidden="true"></lucide-icon>
+  </app-button>
+
+  @if (open()) {
+    <div #pop class="hm__pop" role="dialog" aria-modal="true" tabindex="-1" [attr.aria-label]="caption()" (keydown)="onPopKeydown($event)">
+      <ng-container [ngTemplateOutlet]="panel()"></ng-container>
+    </div>
+  }
+</div>

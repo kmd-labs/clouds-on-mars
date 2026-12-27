@@ -1,6 +1,6 @@
-import { Component, HostListener, afterNextRender, computed, effect, inject } from '@angular/core';
+import { Component, EffectRef, HostListener, afterNextRender, computed, effect, inject, signal, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { LucideAngularModule, Satellite, Archive, Globe, Mountain, BookOpenText, Layers, Languages } from 'lucide-angular';
+import { LucideAngularModule, BookOpenText, Database, Globe, Languages, Layers, Map as MapIcon, SlidersHorizontal } from 'lucide-angular';
 import {
   BrandComponent,
   ButtonComponent,
@@ -22,12 +22,13 @@ import { Lang } from './core/i18n/i18n.types';
 import { GlobeComponent } from './components/globe/globe.component';
 import { HeightsComponent } from './components/heights/heights.component';
 import { DockComponent } from './components/dock/dock.component';
-import { RegionCardComponent } from './components/region-card/region-card.component';
 import { ObjectCardComponent } from './components/object-card/object-card.component';
 import { EntryComponent } from './components/entry/entry.component';
-import { ModeMenuComponent } from './components/mode-menu/mode-menu.component';
-import { REGIONS, regionName } from './core/constants/regions';
-import { DEFAULT_START, View } from './core/services/mars-state.service';
+import { HeaderMenuComponent } from './components/panels/header-menu.component';
+import { DatasetPanelComponent } from './components/panels/dataset-panel.component';
+import { AnalysisPanelComponent } from './components/panels/analysis-panel.component';
+import { VisualPanelComponent } from './components/panels/visual-panel.component';
+import { LINK_DEFAULTS } from './core/services/mars-state.service';
 import { UrlStateService } from './core/services/url-state.service';
 import { CloudsDataService } from './core/services/clouds-data.service';
 import { RoversService } from './core/services/rovers.service';
@@ -52,10 +53,12 @@ const SPLASH_MAX_MS = 15000;
     GlobeComponent,
     HeightsComponent,
     DockComponent,
-    RegionCardComponent,
     ObjectCardComponent,
     EntryComponent,
-    ModeMenuComponent
+    HeaderMenuComponent,
+    DatasetPanelComponent,
+    AnalysisPanelComponent,
+    VisualPanelComponent
   ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss'
@@ -83,24 +86,37 @@ export class AppComponent {
       canonicalUrl: 'https://kmd-labs.github.io/clouds-on-mars/'
     });
     void this.start();
-    // Keep the loading screen up until the first cloud map is on the globe (not an empty planet),
-    // with a status line; never longer than SPLASH_MAX_MS, and an error also lets it go.
-    effect(() => {
+    // Loading screen. On a landing visit it waits for the introduction only (image, fonts); a shared link waits
+    // until its first cloud map is on the globe. Never longer than SPLASH_MAX_MS, and an error also lets it go.
+    this.splashWatch = effect(() => {
       const t = this.i18n.t();
-      const shown = this.state.shownIndex() >= 0;
-      const failed = this.clouds.status() === 'error';
+      const intro = this.state.freshStart;
+      const done = intro ? this.state.introReady() : this.state.shownIndex() >= 0 || this.clouds.status() === 'error';
       queueMicrotask(() => {
-        if (shown || failed) {
+        if (this.mapReady) return;
+        if (done) {
           this.mapReady = true;
           this.splash.setProgress(100);
           this.tryFinishSplash();
+        } else if (intro) {
+          this.splash.setProgress(40, t.splashStatus.intro);
         } else {
           const ready = this.clouds.status() === 'ready';
           this.splash.setProgress(ready ? 70 : 30, ready ? t.splashStatus.map : t.splashStatus.data);
         }
       });
     });
+    // The globe and the starting map load behind the landing page, once the page itself is there
+    const introWatch = effect(() => {
+      if (!this.state.introReady() || !this.state.freshStart) return;
+      introWatch.destroy();
+      untracked(() => {
+        this.globeWanted.set(true);
+        setTimeout(() => void this.state.prepareMap());
+      });
+    });
     setTimeout(() => {
+      this.state.introReady.set(true);
       this.mapReady = true;
       this.tryFinishSplash();
     }, SPLASH_MAX_MS);
@@ -117,6 +133,9 @@ export class AppComponent {
 
   private readonly url = inject(UrlStateService);
 
+  /** Create the globe: at once for a shared link, after the introduction is up on a landing visit. */
+  readonly globeWanted = signal(!!location.hash);
+  private splashWatch?: EffectRef;
   private logoRevealed = false;
   private mapReady = false;
 
@@ -128,6 +147,9 @@ export class AppComponent {
 
   private tryFinishSplash(): void {
     if (!this.logoRevealed || !this.mapReady) return;
+    // Later loading screens ("Open the map") are driven by the landing page
+    this.splashWatch?.destroy();
+    this.splashWatch = undefined;
     // One more frame so the freshly uploaded cloud texture is on screen under the fade
     // (with a timer as well: background tabs pause requestAnimationFrame)
     requestAnimationFrame(() => this.splash.finish());
@@ -137,16 +159,23 @@ export class AppComponent {
   private async start(): Promise<void> {
     const fresh = !location.hash;
     // A fresh visit starts at the landing page; a shared link opens the map directly
-    if (fresh) this.state.entry.set('intro');
+    if (fresh) {
+      this.state.freshStart = true;
+      this.state.entry.set('intro');
+    }
     const wanted = this.url.restore();
+    // The starting map is loaded once the landing page is up (state.prepareMap)
+    if (fresh) {
+      this.url.track();
+      return;
+    }
     await this.clouds.init();
     const idx = this.clouds.index();
     const has = (d: string | null) => !!d && !!idx?.datasets.some(x => x.id === d);
-    // A shared link opens exactly what it names; a fresh visit opens the default start view
-    const id = has(wanted.dataset) ? wanted.dataset! : has(DEFAULT_START.dataset) ? DEFAULT_START.dataset : idx?.default;
-    const date = wanted.date ?? (id === DEFAULT_START.dataset ? DEFAULT_START.date : null);
+    // A shared link opens exactly what it names
+    const id = has(wanted.dataset) ? wanted.dataset! : has(LINK_DEFAULTS.dataset) ? LINK_DEFAULTS.dataset : idx?.default;
+    const date = wanted.date ?? (id === LINK_DEFAULTS.dataset ? LINK_DEFAULTS.date : null);
     if (id) await this.state.selectDataset(id, date);
-    if (fresh && DEFAULT_START.autoplay && this.state.entry() === null) this.state.togglePlay();
     if (wanted.compare && wanted.compare !== id && idx?.datasets.some(d => d.id === wanted.compare)) {
       await this.state.selectCompare(wanted.compare);
     }
@@ -163,7 +192,7 @@ export class AppComponent {
     this.state.entry.set('intro');
   }
 
-  /** Keyboard: space play/pause, arrows day (shift = week), Home/End, G globe, 1-4 regions. */
+  /** Keyboard: space play/pause, arrows day (shift = week), Home/End, G globe, M 2D map, H cloud heights. */
   @HostListener('document:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {
     const el = e.target instanceof HTMLElement ? e.target : null;
@@ -174,7 +203,8 @@ export class AppComponent {
     const onControl = tag === 'BUTTON' || el?.getAttribute('role') === 'switch' || el?.getAttribute('role') === 'radio';
     switch (e.key) {
       case 'Escape':
-        if (!this.state.selected()) return;
+        // An open header panel takes Escape for itself
+        if (this.state.openMenu() || !this.state.selected()) return;
         this.state.selected.set(null);
         break;
       case ' ':
@@ -196,18 +226,13 @@ export class AppComponent {
       case 'G':
         this.state.view.set('globe');
         break;
+      case 'm':
+      case 'M':
+        this.state.view.set('map');
+        break;
       case 'h':
       case 'H':
         void this.state.openHeights();
-        break;
-      case '1':
-      case '2':
-      case '3':
-      case '4':
-      case '5':
-      case '6':
-      case '7':
-        this.state.view.set(REGIONS[Number(e.key) - 1].id);
         break;
       default:
         return;
@@ -218,42 +243,31 @@ export class AppComponent {
   /** The language pill (top left): EN / PL, each with its own name in the menu. */
   readonly langOptions: DropdownOption<Lang>[] = this.i18n.langs.map(id => ({ value: id, label: this.i18n.dicts[id].langName, shortLabel: id.toUpperCase() }));
 
-  /** The top-right switcher picks the dataset (recent multi-source mixes or the MARCI archive). */
-  readonly viewOptions = computed<DropdownOption<string>[]>(() => {
-    const t = this.i18n.t();
-    const fmt = new Intl.DateTimeFormat(t.htmlLang, { month: 'short', year: 'numeric', timeZone: 'UTC' });
-    return (this.clouds.index()?.datasets ?? []).map(d => {
-      const from = fmt.format(new Date(d.from));
-      const to = fmt.format(new Date(d.to));
-      return {
-        value: d.id,
-        label: t.datasetShort[d.id] ?? d.title,
-        shortLabel: t.datasetShort[d.id] ?? d.title,
-        description: t.datasetDesc[d.id],
-        badge: from === to ? from : `${from} – ${to}`,
-        icon: d.group === 'archive' ? Archive : Satellite
-      };
-    });
+  readonly menuIcons = { dataset: Database, analysis: SlidersHorizontal, views: { globe: Globe, map: MapIcon, heights: Layers } };
+
+  readonly datasetName = computed(() => {
+    const id = this.state.datasetId();
+    return id ? (this.i18n.t().datasetShort[id] ?? id) : '';
   });
 
-  readonly currentViewIcon = computed(
-    () => this.viewOptions().find(o => o.value === this.state.datasetId())?.icon ?? Satellite
-  );
+  /** "H₂O ice · Day by day" (with the gap-filling letter when one is on: "H₂O ice · Day by day · C"). */
+  readonly analysisSummary = computed(() => {
+    const m = this.i18n.t().mode;
+    if (this.state.isImagery()) return `${m.imagery} · ${m.short.day}`;
+    const base = this.state.baselineOn();
+    const gap = this.state.gapMode();
+    const window = this.state.baselineWindow() === 10 ? m.baselineWindows.w10 : m.baselineWindows.w30;
+    return [m.layerShort[this.state.species()], base ? `${m.short.base} (${window})` : m.short.day, ...(!base && gap !== 'raw' ? [gap] : [])].join(' · ');
+  });
 
-  /** Globe, one of the regional map views, or the latitude x height chart of MCS profiles. */
-  readonly regionOptions = computed<DropdownOption<View>[]>(() => [
-    { value: 'globe', label: this.i18n.t().viewGlobe, icon: Globe },
-    { value: 'heights', label: this.i18n.t().heights.view, shortLabel: this.bp.mobile() ? this.i18n.t().heights.viewShort : undefined, description: this.i18n.t().heights.viewDesc, icon: Layers },
-    ...REGIONS.map(r => ({ value: r.id as View, label: regionName(r, this.i18n.lang() === 'pl' ? 'pl' : 'en'), description: r.highlight[this.i18n.lang() === 'pl' ? 'pl' : 'en'], icon: Mountain }))
-  ]);
-
-  readonly currentRegionIcon = computed(() => (this.state.view() === 'globe' ? Globe : this.state.view() === 'heights' ? Layers : Mountain));
-
-  /** The view dropdown: the heights chart also picks the MCS dataset; the others just switch the view. */
-  setView(v: View): void {
-    if (v === 'heights') void this.state.openHeights();
-    else this.state.view.set(v);
-  }
+  /** Full wording for the Analysis pill's tooltip. */
+  readonly analysisDetail = computed(() => {
+    const t = this.i18n.t();
+    const analysis = t.displayModeNames[this.state.baselineOn() ? 'base' : 'day'];
+    const gaps = this.state.baselineOn() || this.state.isImagery() ? '—' : t.gapNames[this.state.gapMode()];
+    const layer = this.state.isImagery() ? t.panel.imgTitle : t.speciesNames[this.state.species()];
+    return `${t.mode.layer}: ${layer} · ${t.mode.analysis}: ${analysis} · ${t.mode.gaps}: ${gaps}`;
+  });
 
   readonly isPopupOpen = computed(() => this.popup.config() !== null);
 }

@@ -4,9 +4,17 @@
   position: fixed;
   inset: 0;
   z-index: 300;
+  // Opaque: the app behind (loading or left as it was) never shows through
+  background: color("bg-deep");
+  transition: background-color 0.7s ease;
+
+  &:has(.landing--leaving) {
+    background-color: transparent;
+    pointer-events: none;
+  }
 }
 
-$hero-w: 600px; // keep in step with HERO_W in the component
+$hero-w: 600px; // text column beside the picture
 $col: 1088px; // tables and figures
 $measure: 68ch; // running text
 
@@ -18,11 +26,12 @@ $measure: 68ch; // running text
   font-family: var(--font-family);
   color: color("text-main");
   outline: none;
+  background: color("bg-deep");
   animation: landing-in 0.4s ease-out;
   transition: transform 0.7s cubic-bezier(0.7, 0, 0.3, 1), opacity 0.7s ease;
   @include custom-scrollbar;
 
-  // Touch screens scroll without a visible bar: a transparent gutter would let a strip of the globe show through
+  // Touch screens scroll without a visible bar
   @include respond-to("tablet") {
     scrollbar-width: none;
 
@@ -74,7 +83,7 @@ a {
   min-height: 56px;
   padding: 0 20px;
   border-bottom: 1px solid transparent;
-  // A soft scrim keeps the bar readable over the globe before the page scrolls
+  // A soft scrim keeps the bar readable over the picture before the page scrolls
   background: linear-gradient(180deg, color-mix(in srgb, var(--color-bg-deep) 82%, transparent), transparent);
 
   .landing--scrolled & {
@@ -220,16 +229,6 @@ a {
   align-items: center;
   scroll-margin-top: 64px;
 
-  // A scrim for the text; the globe shows on the right
-  &::before {
-    content: "";
-    position: absolute;
-    inset: -56px auto 0 0;
-    width: min(100%, #{$hero-w + 240px});
-    background: linear-gradient(90deg, color("bg-deep") 0%, color("bg-deep") 62%, transparent 100%);
-    pointer-events: none;
-  }
-
   &__text {
     position: relative;
     width: min(100%, $hero-w);
@@ -267,44 +266,65 @@ a {
     color: color("text-dim");
   }
 
-  &__globe-cap b {
-    margin-right: 4px;
+  // The picture fills the space right of the text, under the top bar; its caption sits at the bottom right
+  &__figure {
+    position: absolute;
+    inset: -56px 0 0 #{$hero-w};
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 16px 16px 6px;
+    pointer-events: none;
   }
 
-  &__globe-cap {
-    position: absolute;
-    right: 16px;
-    bottom: 6px;
-    max-width: calc(100% - #{$hero-w + 32px});
-    margin: 0;
+  // The file's background is the page's; the mask removes any step left by JPEG rounding
+  &__img {
+    width: min(100%, calc(100dvh - 90px));
+    height: auto;
+    margin: auto;
+    mask-image: radial-gradient(closest-side, #000 95%, transparent 100%);
+  }
+
+  &__cap {
+    align-self: flex-end;
     padding: 4px 10px;
     text-align: right;
-    background: color-mix(in srgb, var(--color-bg-deep) 80%, transparent);
     font-size: 12px;
     line-height: 1.5;
     color: color("text-desc");
+    pointer-events: auto;
+
+    b {
+      margin-right: 4px;
+    }
   }
 
-  // Narrow screens: globe on top, its caption under it, then the text on a solid ground
+  // Narrow screens: picture on top, its caption under it, then the text
   @include respond-to("tablet") {
     flex-direction: column;
     align-items: stretch;
     justify-content: flex-start;
 
-    &::before {
-      inset: -96px 0 0;
-      width: 100%;
-      background: linear-gradient(180deg, transparent 0, transparent calc(44dvh + 40px), color("bg-deep") calc(44dvh + 96px));
+    &__figure {
+      position: static;
+      order: -1;
+      padding: 0;
     }
 
-    &__globe-cap {
-      order: -1;
-      position: relative;
-      z-index: 1; // above the ground gradient (order: -1 would paint it underneath)
-      right: auto;
-      bottom: auto;
+    &__img {
+      width: min(100%, 44dvh);
+      margin: 0 auto;
+    }
+
+    &__cap {
+      align-self: stretch;
+      box-sizing: border-box;
       max-width: #{$measure};
-      margin: 40dvh 16px 0;
+      margin: 0 auto;
+      padding: 4px 16px 0;
+      text-align: left;
     }
 
     &__text {

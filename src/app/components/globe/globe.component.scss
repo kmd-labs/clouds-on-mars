@@ -89,41 +89,6 @@
     pointer-events: none;
   }
 
-  // Regions: a centred heading sitting on the top edge of the dashed box, no marker dot
-  ::ng-deep .marker--region {
-    z-index: 2;
-  }
-
-  ::ng-deep .marker--region .marker__dot {
-    display: none;
-  }
-
-  ::ng-deep .marker--region .marker__label {
-    position: absolute;
-    left: 0;
-    bottom: 5px;
-    transform: translateX(-50%);
-    padding: 2px 8px;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    color: #fff;
-    background: none;
-    box-shadow: none;
-    backdrop-filter: none;
-    text-shadow:
-      0 1px 2px rgba(30, 18, 10, 0.75),
-      0 0 8px rgba(30, 18, 10, 0.45);
-    transition: background 0.15s ease, text-shadow 0.15s ease;
-  }
-
-  ::ng-deep .marker--region:hover .marker__label,
-  ::ng-deep .marker--region:focus-visible .marker__label {
-    color: #fff;
-    background: color("accent");
-    text-shadow: none;
-  }
-
   ::ng-deep .marker--lander .marker__dot {
     background: #5b6478;
   }
@@ -173,10 +138,6 @@
   }
 }
 
-#c.is-pickable {
-  cursor: pointer;
-}
-
 #c.is-map {
   cursor: grab;
 
@@ -208,11 +169,10 @@
       stroke-width: 3px;
     }
 
-    .frame {
+    .edge {
       fill: none;
-      stroke: rgba(255, 255, 255, 0.85);
-      stroke-width: 1.5;
-      stroke-dasharray: 6 5;
+      stroke: rgba(255, 255, 255, 0.45);
+      stroke-width: 1;
     }
 
     .f {
@@ -234,20 +194,6 @@
     .f--major text {
       font-size: 12.5px;
       font-weight: 600;
-    }
-
-    .f--here {
-      circle {
-        r: 4.5;
-        fill: var(--color-accent, #d37400);
-        stroke: #fff;
-        stroke-width: 1.5;
-      }
-
-      text {
-        font-size: 14px;
-        font-weight: 700;
-      }
     }
 
     .sb {

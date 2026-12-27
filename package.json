@@ -21,7 +21,8 @@
     "fetch:iuvs-color": "node scripts/fetch-iuvs-color.mjs",
     "fetch:wind": "node scripts/fetch-wind.mjs",
     "check:refs": "node scripts/check-refs.mjs",
-    "build:figures": "node scripts/build-figures.mjs"
+    "build:figures": "node scripts/build-figures.mjs",
+    "build:hero": "node scripts/capture-hero.mjs"
   },
   "kmd": {
     "og": {

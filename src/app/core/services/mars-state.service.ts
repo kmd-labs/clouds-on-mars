@@ -2,11 +2,13 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { CloudsDataService } from './clouds-data.service';
 import { ComposeCounts, GapMode } from '../utils/compose';
 import { BaselineWindow, Species } from '../models/clouds.model';
-import { RegionId } from '../constants/regions';
+import { FOCUS, FocusKey, MapBox } from '../constants/map-places';
 import type { WindLevel } from './wind.service';
 
-/** What the stage shows: the 3D globe, a flat regional map, or the latitude x height chart of MCS profiles. */
-export type View = 'globe' | 'heights' | RegionId;
+/** What the stage shows: the 3D globe, the flat 2D map, or the latitude x height chart of MCS profiles. */
+export type View = 'globe' | 'map' | 'heights';
+/** The header pills' popovers (one open at a time). */
+export type HeaderMenu = 'dataset' | 'analysis' | 'visual';
 
 /** Datasets whose days have MCS vertical profiles (the "Cloud heights" view). */
 export const HEIGHTS_DATASETS = ['mcs-2025', 'mix-2025'] as const;
@@ -24,20 +26,8 @@ export const BASEMAPS: Basemap[] = ['red', 'grey', 'contrast', 'topo', 'none'];
 export interface Layers {
   clouds: boolean;
   caps: boolean;
-  regions: boolean;
   rovers: boolean;
   landers: boolean;
-}
-
-/** Interface detail: Basic shows the essentials, Advanced everything. Persisted under `mars-clouds.ui`. */
-export type UiMode = 'basic' | 'advanced';
-export const UI_KEY = 'mars-clouds.ui';
-function loadUiMode(): UiMode {
-  try {
-    return localStorage.getItem(UI_KEY) === 'advanced' ? 'advanced' : 'basic';
-  } catch {
-    return 'basic';
-  }
 }
 
 /** What a day shows: that day's observations, or the dataset's own average for the day's Ls window. */
@@ -62,8 +52,31 @@ export const SPEEDS = [0.5, 1, 3, 10] as const;
 /** Rolling-window lengths offered for gap mode A. */
 export const WINDOWS = [3, 5, 7] as const;
 
-/** What a visitor sees first (no state in the URL): MARCI MY36 in the aphelion cloud-belt season. */
-export const DEFAULT_START = { dataset: 'marci-my36', date: '2021-07-05', autoplay: true } as const;
+/**
+ * The map as a fresh visit finds it (no state in the URL): the signals below start with these values, and
+ * `applyStart()` puts them back when the landing page is left for the first time.
+ */
+export const DEFAULT_START = {
+  dataset: 'mix-uv-2025',
+  date: '2025-12-05',
+  view: 'globe',
+  displayMode: 'day',
+  species: 'h2o',
+  gapMode: 'E',
+  style: 'ice',
+  basemap: 'red',
+  speed: 0.5,
+  layers: { clouds: true, caps: true, rovers: true, landers: true },
+  /** Globe camera over this place, also what "Reset view" returns to. */
+  camera: { lat: 5, lon: 150 },
+  autoplay: true
+} as const;
+
+/**
+ * What a shared link means where it leaves a value out: the defaults of the versions that could write such links.
+ * Do not change these along with DEFAULT_START.
+ */
+export const LINK_DEFAULTS = { dataset: 'marci-my36', date: '2021-07-05', gapMode: 'raw', style: 'bands' } as const;
 
 /**
  * UI state: dataset, selected day, playback, gap mode and layer switches.
@@ -76,46 +89,52 @@ export class MarsStateService {
   readonly datasetId = signal<string | null>(null);
   readonly frameIndex = signal(0);
   readonly playing = signal(false);
-  readonly speed = signal<number>(SPEEDS[0]);
-  readonly style = signal<CloudStyle>('bands');
-  readonly gapMode = signal<GapMode>('raw'); // start with only what was observed that day
+  readonly speed = signal<number>(DEFAULT_START.speed);
+  readonly style = signal<CloudStyle>(DEFAULT_START.style);
+  readonly gapMode = signal<GapMode>(DEFAULT_START.gapMode);
   readonly windowDays = signal<number>(WINDOWS[1]);
-  readonly layers = signal<Layers>({ clouds: true, caps: true, regions: true, rovers: true, landers: true });
-  readonly species = signal<Species>('h2o');
+  readonly layers = signal<Layers>({ ...DEFAULT_START.layers });
+  readonly species = signal<Species>(DEFAULT_START.species);
   /** 'base' = seasonal baseline of the selected dataset (hash `m=base`). Ignored by the imagery dataset. */
-  readonly displayMode = signal<DisplayMode>('day');
+  readonly displayMode = signal<DisplayMode>(DEFAULT_START.displayMode);
   /** The Ls window and day count of the baseline on screen (set by the globe). */
   readonly baselineInfo = signal<BaselineInfo | null>(null);
   /** Averaging window of the baseline (hash `bw=10`; 30 is the default and is omitted). */
   readonly baselineWindow = signal<BaselineWindow>(30);
-  readonly basemap = signal<Basemap>('red');
+  readonly basemap = signal<Basemap>(DEFAULT_START.basemap);
   /** Modelled wind streaks (hash `wnd=sfc|cld`): switched on, and at which height. Off by default. */
   readonly windOn = signal(false);
   readonly windLevel = signal<WindLevel>('sfc');
-  readonly view = signal<View>('globe');
+  readonly view = signal<View>(DEFAULT_START.view);
   /** Set when opening the heights view switched the dataset to MCS (the view shows a one-line note). */
   readonly heightsNote = signal(false);
   /** Split-screen comparison: dataset shown right of the divider (null = off), divider position 0..1. */
   readonly compareId = signal<string | null>(null);
   /** Split-screen comparison with a pinned day of the same dataset: its frame index (null = off). */
   readonly comparePin = signal<number | null>(null);
-  readonly uiMode = signal<UiMode>(loadUiMode());
   /** Frame whose chunk could not be downloaded (null = none); cleared by the next successful day. */
   readonly dayError = signal<number | null>(null);
   /** Bumped to make the globe load the selected day again after a failed download. */
   readonly reloadNonce = signal(0);
   /** Per-day cell counts of the composed map (set by the globe once the day is on screen). */
   readonly coverage = signal<ComposeCounts | null>(null);
-  /** Observed cells inside each regional box for the shown day (raw plane of the shown species). */
-  readonly regionCoverage = signal<Record<string, { observed: number; total: number }>>({});
   /** Calendar days without any observation that the last step or playback tick passed over. */
   readonly gapNotice = signal<{ from: string; to: string } | null>(null);
   /** The entry screen: the choice of look, then the story; null once the map is on screen. */
   readonly entry = signal<'look' | 'intro' | null>(null);
   /** The entry has been passed once in this visit, so it may be closed without choosing. */
   readonly entryDone = signal(false);
-  /** Width (px) of a panel covering the left of the stage, so the globe can shift right of it. */
-  readonly stageInsetLeft = signal(0);
+  readonly openMenu = signal<HeaderMenu | null>(null);
+  /** Frame an area: the globe flies over it, the 2D map frames its box (the nonce lets it be asked twice). */
+  readonly focusRequest = signal<{ box: MapBox; lat: number; lon: number; nonce: number } | null>(null);
+
+  focusOn(key: FocusKey): void {
+    this.focusRequest.set({ ...FOCUS[key], nonce: Date.now() });
+  }
+
+  focusBox(box: MapBox): void {
+    this.focusRequest.set({ box, lat: (box[2] + box[3]) / 2, lon: (box[0] + box[1]) / 2, nonce: Date.now() });
+  }
   /** Height (CSS px) of the bottom dock over the stage, so the globe can be framed above it. */
   readonly stageInsetBottom = signal(0);
 
@@ -127,7 +146,7 @@ export class MarsStateService {
   flyTo(lat: number, lon: number, altitude: number): void {
     this.flyRequest.set({ lat, lon, altitude, nonce: Date.now() });
   }
-  /** Bumped by `resetView()`; the globe reframes the default view (or the region box) on each new value. */
+  /** Bumped by `resetView()`; the globe returns to the default framing (globe or 2D map) on each new value. */
   readonly resetRequest = signal(0);
 
   resetView(): void {
@@ -174,6 +193,43 @@ export class MarsStateService {
     this.frameIndex.set(Math.max(0, idx));
   }
 
+  /** The landing page's image, fonts and figures are ready: the app can start loading the map behind it. */
+  readonly introReady = signal(false);
+  /** A visit that began on the landing page and has not opened the map yet. */
+  freshStart = false;
+  private mapLoad: Promise<void> | null = null;
+
+  /** Load the starting map behind the landing page (once; again after a failed download). */
+  prepareMap(): Promise<void> {
+    return (this.mapLoad ??= (async () => {
+      await this.data.init();
+      if (this.data.index()) await this.applyStart();
+      else this.mapLoad = null;
+    })());
+  }
+
+  /** Put the map into its starting state. */
+  async applyStart(): Promise<void> {
+    const d = DEFAULT_START;
+    this.playing.set(false);
+    this.view.set(d.view);
+    this.displayMode.set(d.displayMode);
+    this.baselineWindow.set(30);
+    this.species.set(d.species);
+    this.gapMode.set(d.gapMode);
+    this.style.set(d.style);
+    this.basemap.set(d.basemap);
+    this.speed.set(d.speed);
+    this.layers.set({ ...d.layers });
+    this.windOn.set(false);
+    this.comparePin.set(null);
+    if (this.compareId()) void this.selectCompare(null);
+    await this.selectDataset(d.dataset, d.date);
+    const meta = this.data.meta();
+    const i = meta?.id === d.dataset ? this.data.indexForDate(meta, d.date) : -1;
+    if (i >= 0) this.setFrame(i);
+  }
+
   /**
    * Open the "Cloud heights (MCS)" view (also the entry point for the landing page). Only MCS has vertical
    * profiles, so any other dataset is replaced by mcs-2025 (staying near the current date when covered).
@@ -208,13 +264,6 @@ export class MarsStateService {
   /** UTC date (ISO) of a frame of the selected dataset. */
   dateAt(index: number): string | null {
     return this.data.frames()[index]?.date ?? null;
-  }
-
-  setUiMode(mode: UiMode): void {
-    this.uiMode.set(mode);
-    try {
-      localStorage.setItem(UI_KEY, mode);
-    } catch {}
   }
 
   /** Compare the current day with a pinned day of the same dataset (the pin starts at the current day). */

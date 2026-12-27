@@ -58,66 +58,71 @@
     transition: opacity transition("fast"), visibility transition("fast");
   }
 
-  // Right pills: view, dataset, mode (same height and glass as the brand pill)
+  // Right pills: dataset, analysis, visual (same height and glass as the brand pill)
   &__view {
     flex: 0 1 auto;
-    width: 230px;
-    min-width: 96px;
+    min-width: 0;
 
-    &--region {
-      width: 180px;
-      min-width: 92px;
+    &--dataset {
+      width: 230px;
     }
 
-    &--mode {
-      width: 310px;
-      min-width: 112px;
+    &--analysis {
+      width: 270px;
+    }
+
+    &--visual {
+      width: 190px;
     }
   }
 
   @include respond-to("desktop") {
     &__view {
-      width: 210px;
-
-      &--region {
-        width: 190px;
+      &--dataset {
+        width: 200px;
       }
 
-      &--mode {
-        width: 290px;
+      &--analysis {
+        width: 240px;
+      }
+
+      &--visual {
+        width: 180px;
       }
     }
   }
 
   @include respond-to("tablet") {
-    &__view {
-      width: 160px;
+    &__right {
+      gap: 6px;
+    }
 
-      &--region {
-        width: 120px;
+    &__view {
+      &--dataset {
+        width: 150px;
       }
 
-      &--mode {
-        width: 196px;
+      &--analysis {
+        width: 160px;
+      }
+
+      &--visual {
+        width: 160px;
+      }
+
+      ::ng-deep .hm__icon,
+      ::ng-deep .hm__chevron {
+        display: none;
       }
     }
   }
 
   @include respond-to("mobile") {
     &:not(.header--popup-open):has(::ng-deep .header__brand--expanded) {
-      .header__settings,
-      .header__view {
+      .header__settings {
         opacity: 0;
         visibility: hidden;
         pointer-events: none;
-      }
-    }
-
-    &__view {
-      width: 150px;
-
-      &--region {
-        width: 150px;
       }
     }
   }
@@ -134,24 +139,8 @@
   }
 }
 
-// On phones the dataset choice lives in the dock (Datasets tab); the header keeps the view switcher only
-.header__view--dataset {
-  @include respond-to("mobile") {
-    display: none;
-  }
-}
-
 .header__settings--lang {
   min-width: 0;
-}
-
-// The heights view's name is longer than a region's (PL "Wysokość chmur"); the mode pill is hidden there, so there is room
-.header__view.header__view--region.header__view--heights {
-  width: 220px;
-
-  @include respond-to("mobile") {
-    width: 150px;
-  }
 }
 
 .stage {
@@ -177,12 +166,11 @@
   pointer-events: none;
 }
 
-// While the entry (look choice and story) is open, only the globe stays on screen, not interactive
+// While the landing page is open the app behind it is hidden and not interactive
 .viewport--entry {
   app-heights,
   .header,
   .dock-wrap,
-  app-region-card,
   app-object-card,
   app-globe ::ng-deep .markers {
     opacity: 0;

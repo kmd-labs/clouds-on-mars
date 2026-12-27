@@ -40,7 +40,7 @@
     </div>
   </header>
 
-  <!-- Hero: the live globe shows through beside (or above) the text -->
+  <!-- Hero: the picture of the globe beside (or above) the text -->
   <section id="top" class="hero">
     <div class="hero__text">
       <h1 class="hero__title">{{ g.appName }}</h1>
@@ -81,9 +81,20 @@
         </figcaption>
       </figure>
     </div>
-    @if (globeCaption()) {
-      <p class="hero__globe-cap"><b>{{ g.figure }} 1.</b> <app-cited [text]="globeCaption()"></app-cited></p>
-    }
+    <figure class="hero__figure">
+      <!-- width/height reserve the square before the file arrives -->
+      <img
+        #heroImg
+        class="hero__img"
+        [attr.width]="hero.size"
+        [attr.height]="hero.size"
+        fetchpriority="high"
+        sizes="(max-width: 640px) 300px, (max-width: 960px) 44vh, 58vw"
+        [attr.srcset]="hero.srcset"
+        [attr.src]="hero.src"
+        [alt]="g.heroAlt" />
+      <figcaption class="hero__cap"><b>{{ g.figure }} 1.</b> <app-cited [text]="heroCaption()"></app-cited></figcaption>
+    </figure>
   </section>
 
   <div class="sheet">

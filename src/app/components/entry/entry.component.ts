@@ -1,4 +1,6 @@
-import { Component, ElementRef, HostListener, afterNextRender, effect, untracked, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
+import { SplashService } from '@kmd/design-system';
+import { HERO_IMAGE } from '../../core/constants/hero';
 import { LucideAngularModule, ArrowRight, X, ExternalLink } from 'lucide-angular';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { Lang } from '../../core/i18n/i18n.types';
@@ -15,8 +17,9 @@ import { CitedComponent, followedCite } from '../cited/cited.component';
 
 /** The landing slides up to reveal the map (ms; the SCSS uses the same). */
 const EXPLORE_MS = 700;
-/** Width (px) of the hero text column, so the live globe sits beside it. */
-const HERO_W = 600;
+/** Longest "Open the map" waits behind the loading screen (slow connections still get in). */
+const MAP_WAIT_MS = 30000;
+const wait = (ms: number) => new Promise<void>(done => setTimeout(done, ms));
 
 /** Geometry of the circulation schematic: a meridian half-disc (planet) with an exaggerated atmosphere shell. */
 const C = { x: 40, y: 100, ground: 56, low: 64, high: 82, shell: 90 };
@@ -39,9 +42,6 @@ const GEO = {
   planet: `M${C.x} ${C.y - C.ground} A${C.ground} ${C.ground} 0 0 1 ${C.x} ${C.y + C.ground}Z`,
   shell: `M${C.x} ${C.y - C.shell} A${C.shell} ${C.shell} 0 0 1 ${C.x} ${C.y + C.shell}`
 };
-
-/** The day the hero globe shows: MARCI MY36 near Ls 80°, the latest 30-day window of the aphelion season whose maps cover every longitude (the belt is weaker before, the source maps have gaps after). */
-const HERO_DAY = { dataset: DEFAULT_START.dataset, date: '2021-08-08' };
 
 /** Aphelion, in solar longitude. */
 const LS_APHELION = 71;
@@ -100,9 +100,9 @@ interface DatasetRow {
 }
 
 /**
- * The landing page over the live globe: title and "Open the map", then the clouds, the comparison with Earth,
- * the data and method, and the limitations with the bibliography. While it is open the globe shows the MARCI
- * 30-day seasonal mean near aphelion; closing it puts the map back exactly as it was.
+ * The landing page: title and "Open the map" beside a picture of the globe, then the clouds, the comparison with Earth,
+ * the data and method, and the limitations with the bibliography. It covers the app without changing it, so closing
+ * it shows the map as it was.
  */
 @Component({
   selector: 'app-entry',
@@ -115,6 +115,7 @@ export class EntryComponent {
   readonly i18n = inject(I18nService);
   readonly state = inject(MarsStateService);
   private readonly data = inject(CloudsDataService);
+  private readonly splash = inject(SplashService);
   readonly icons = { ArrowRight, X, ExternalLink };
 
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
@@ -223,95 +224,31 @@ export class EntryComponent {
     return p ? fill(this.i18n.t().landing.byline, { date: this.date(p.last) }) : 'KMD Labs';
   });
 
-  /** Caption of the globe behind the hero: what it shows right now, from the state. */
-  readonly globeCaption = computed(() => {
-    const g = this.i18n.t().landing;
-    if (this.state.datasetId() !== HERO_DAY.dataset) return '';
-    const info = this.state.baselineOn() ? this.state.baselineInfo() : null;
-    const day = info?.date ?? (this.state.baselineOn() ? undefined : this.state.frame()?.date);
-    if (!day) return '';
-    const c = marsClock(Date.parse(day));
-    return fill(info ? g.globeMean : g.globeDay, { date: this.date(day), my: c.my, ls: Math.round(c.ls) });
-  });
-
-  /** The map state the landing found, put back when it closes. */
-  private readonly saved = this.snapshot();
-  private readonly heroReady: Promise<void>;
+  /** The hero picture and its caption: a fixed capture, not the live map. */
+  readonly hero = HERO_IMAGE;
+  readonly heroCaption = computed(() =>
+    fill(this.i18n.t().landing.heroCaption, { date: this.date(HERO_IMAGE.date), my: HERO_IMAGE.marsYear, ls: HERO_IMAGE.ls })
+  );
+  private readonly heroImg = viewChild<ElementRef<HTMLImageElement>>('heroImg');
 
   constructor() {
-    this.heroReady = this.showHeroGlobe();
-    // The hero's own day is set once the dataset is on the globe (on a first visit the app is still opening it)
-    const heroDay = effect(() => {
-      const meta = this.data.meta();
-      if (meta?.id !== HERO_DAY.dataset || this.state.shownIndex() < 0) return;
-      heroDay.destroy();
-      if (this.state.entry() === null || this.leaving()) return;
-      untracked(() => this.state.setFrame(this.data.indexForDate(meta, HERO_DAY.date)));
+    const stats = this.loadStats();
+    afterNextRender(() => {
+      this.scroller()?.nativeElement.focus({ preventScroll: true });
+      void this.reportReady(stats);
     });
-    // The hero text covers the left of the stage: the live globe sits beside it
-    queueMicrotask(() => this.updateInset());
-    void this.loadStats();
-    afterNextRender(() => this.scroller()?.nativeElement.focus({ preventScroll: true }));
   }
 
-  private snapshot() {
-    const s = this.state;
-    return {
-      datasetId: s.datasetId(),
-      frameIndex: s.frameIndex(),
-      displayMode: s.displayMode(),
-      baselineWindow: s.baselineWindow(),
-      style: s.style(),
-      gapMode: s.gapMode(),
-      species: s.species(),
-      layers: s.layers(),
-      windOn: s.windOn(),
-      view: s.view(),
-      compareId: s.compareId(),
-      comparePin: s.comparePin()
-    };
-  }
-
-  /** A full, smooth picture for the hero: the MARCI 30-day seasonal mean near aphelion, natural colours. */
-  private async showHeroGlobe(): Promise<void> {
-    const s = this.state;
-    s.playing.set(false);
-    s.selected.set(null);
-    s.view.set('globe');
-    s.displayMode.set('base');
-    s.baselineWindow.set(30);
-    s.style.set('natural');
-    s.gapMode.set('raw');
-    s.species.set('h2o');
-    s.windOn.set(false);
-    s.layers.update(l => ({ ...l, clouds: true, caps: true, rovers: false, landers: false }));
-    s.comparePin.set(null);
-    // The default framing has Tharsis in view
-    s.resetView();
-    if (this.saved.compareId) void s.selectCompare(null);
-    // On a fresh visit no dataset is selected yet: the app opens this very day itself
-    if (this.saved.datasetId === null) return;
-    await s.selectDataset(HERO_DAY.dataset, HERO_DAY.date);
-  }
-
-  /** Put the map back as it was before the landing opened (dataset and day included). */
-  private async restore(): Promise<void> {
-    await this.heroReady;
-    const s = this.state;
-    const v = this.saved;
-    s.displayMode.set(v.displayMode);
-    s.baselineWindow.set(v.baselineWindow);
-    s.style.set(v.style);
-    s.gapMode.set(v.gapMode);
-    s.layers.set(v.layers);
-    s.windOn.set(v.windOn);
-    s.view.set(v.view);
-    if (v.datasetId === null) return;
-    await s.selectDataset(v.datasetId);
-    s.species.set(v.species);
-    s.frameIndex.set(v.frameIndex);
-    s.comparePin.set(v.comparePin);
-    if (v.compareId) void s.selectCompare(v.compareId);
+  /** Tell the loading screen when the hero can be shown whole: picture decoded, font loaded, figures read. */
+  private async reportReady(stats: Promise<void>): Promise<void> {
+    const sample = 'Aą';
+    await Promise.allSettled([
+      this.heroImg()?.nativeElement.decode(),
+      document.fonts?.load('400 16px Inter', sample),
+      document.fonts?.load('700 40px Inter', sample),
+      stats
+    ]);
+    this.state.introReady.set(true);
   }
 
   @HostListener('document:keydown.escape')
@@ -347,19 +284,12 @@ export class EntryComponent {
     return c && n ? fill(c.text[this.lang()], { n: this.num(n) }) : '';
   }
 
-  @HostListener('window:resize')
-  updateInset(): void {
-    const v = innerWidth > 960 && !this.scrolled() && !this.leaving() ? HERO_W : 0;
-    if (this.state.stageInsetLeft() !== v) this.state.stageInsetLeft.set(v);
-  }
-
   onScroll(): void {
     const el = this.scroller()?.nativeElement;
     if (el) {
       this.scrolled.set(el.scrollTop > el.clientHeight * 0.6);
       this.trackSection(el);
     }
-    this.updateInset();
   }
 
   private barHeight(el: HTMLElement): number {
@@ -412,36 +342,47 @@ export class EntryComponent {
   }
 
   /**
-   * "Open the map": the landing slides up and the map takes over. On the first visit it opens on the default
-   * start view and plays; reopened from the map, it returns to exactly what was there.
+   * "Open the map": the landing slides up and shows the map behind it, as the user left it. If the map is still
+   * loading (first visit), the KMD loading screen covers the change until it is drawn.
    */
-  explore(): Promise<void> {
-    if (this.leaving()) return Promise.resolve();
+  async explore(): Promise<void> {
+    if (this.leaving()) return;
     this.leaving.set(true);
-    const ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 150 : EXPLORE_MS;
-    return new Promise(done => {
-      setTimeout(async () => {
-        const first = this.saved.datasetId === null;
-        const restored = this.restore();
-        if (!first) await restored;
-        this.state.stageInsetLeft.set(0);
-        this.state.entryDone.set(true);
-        this.state.entry.set(null);
-        this.leaving.set(false);
-        if (first) {
-          await restored;
-          this.state.view.set('globe');
-          this.state.resetView();
-          this.state.style.set('bands');
-          const meta = this.data.meta();
-          if (meta?.id === DEFAULT_START.dataset) this.state.setFrame(this.data.indexForDate(meta, DEFAULT_START.date));
-          if (DEFAULT_START.autoplay && !this.state.playing()) this.state.togglePlay();
-        } else {
-          this.state.resetView();
-        }
-        done();
-      }, ms);
-    });
+    if (this.state.freshStart) void this.state.prepareMap();
+    if (this.mapShown()) {
+      await wait(matchMedia('(prefers-reduced-motion: reduce)').matches ? 150 : EXPLORE_MS);
+      this.close();
+      return;
+    }
+    this.splash.show();
+    // The logo has already played once, so the screen may close as soon as the map is there
+    this.splash.markRevealed();
+    const until = Date.now() + MAP_WAIT_MS;
+    while (!this.mapShown() && Date.now() < until) {
+      const t = this.i18n.t();
+      const ready = this.data.status() === 'ready';
+      this.splash.setProgress(ready ? 70 : 30, ready ? t.splashStatus.map : t.splashStatus.data);
+      await wait(100);
+    }
+    this.splash.setProgress(100);
+    this.close();
+    setTimeout(() => this.splash.finish(), 120);
+  }
+
+  /** The selected day is on the globe (or cannot be: then the map shows its own error and retry). */
+  private mapShown(): boolean {
+    if (this.data.status() === 'error') return true;
+    const i = this.state.frameIndex();
+    return (this.state.shownIndex() >= 0 && this.state.shownIndex() === i) || this.state.dayError() === i;
+  }
+
+  private close(): void {
+    this.state.entryDone.set(true);
+    this.state.entry.set(null);
+    this.leaving.set(false);
+    if (!this.state.freshStart) return;
+    this.state.freshStart = false;
+    if (DEFAULT_START.autoplay && !this.state.playing()) this.state.togglePlay();
   }
 
   /** "See cloud heights measured by MCS": closes the landing and opens the "Cloud heights (MCS)" view. */

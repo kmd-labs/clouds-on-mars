@@ -11,7 +11,6 @@ export interface Dict {
 
   // Top HUD & Navigation
   changeLanguage: string;
-  chooseView: string;
   stageAriaLabel: string;
 
   // Bottom Dock & Glossary
@@ -22,15 +21,8 @@ export interface Dict {
 
   // Application-specific keys (add below in both en.ts and pl.ts):
   dataset: string;
-  options: string;
   introOpen: string;
   panel: {
-    groups: { datasets: string; layers: string; visual: string };
-    groupsShort: { datasets: string; layers: string; visual: string };
-    uiLabel: string;
-    uiBasic: string;
-    uiAdvanced: string;
-    uiHint: string;
     sheetExpand: string;
     sheetCollapse: string;
     retry: string;
@@ -51,12 +43,6 @@ export interface Dict {
     noObsRange: string;
     noObsDay: string;
     noObsFrom: string;
-    resetView: string;
-    resetViewHint: string;
-    focus: string;
-    focusNames: { tharsis: string; north: string; south: string };
-    activeLayer: string;
-    observedCoverage: string;
     emptyNotMeasured: string;
     emptyNoObs: string;
     emptyNoObsFilled: string;
@@ -83,9 +69,23 @@ export interface Dict {
     imgBody: string;
     imgNote: string;
   };
-  /** The Mode menu (header pill; in the dock sheet on phones): analysis, gap filling and atmospheric layer. */
+  /** Captions of the three header pills (and of the sections of the phone settings sheet). */
+  menus: { dataset: string; analysis: string; visual: string };
+  /** The Visual panel: view, focus and what is drawn on top. */
+  visual: {
+    view: string;
+    views: { globe: string; map: string; heights: string };
+    viewHints: { globe: string; map: string; heights: string };
+    focus: string;
+    focusNames: { tharsis: string; north: string; south: string };
+    resetView: string;
+    resetViewHint: string;
+    show: string;
+  };
+  /** 2D map scale bar: where its east-west length holds. {lat} = "30°N". */
+  map: { scaleEquator: string; scaleAt: string };
+  /** The Analysis panel: atmospheric layer, analysis and gap filling. */
   mode: {
-    label: string;
     analysis: string;
     gaps: string;
     layer: string;
@@ -108,9 +108,9 @@ export interface Dict {
     lead: string;
     byline: string;
     figure: string;
-    /** `{date}`, `{my}`, `{ls}` describe the window on the globe behind the page. */
-    globeMean: string;
-    globeDay: string;
+    /** Caption of the hero picture; `{date}`, `{my}`, `{ls}` say which data it shows. */
+    heroCaption: string;
+    heroAlt: string;
     today: { title: string; line: string; note: string; orbit: string; lsName: string; perihelion: string; aphelion: string };
     clouds: { title: string };
     cycle: { alt: string; axes: string; scale: string; blank: string; caption: string };
@@ -216,25 +216,14 @@ export interface Dict {
   comparePinned: string;
   comparePinPrev: string;
   comparePinNext: string;
-  regionDataset: string;
-  regionCoverage: string;
-  regionCoverageValue: string;
-  regionNoObs: string;
   datasetShort: Record<string, string>;
   datasetDesc: Record<string, string>;
-  tabs: { data: string; look: string; layers: string };
   loadingDay: string;
   legendKeys: string;
   shortcuts: string;
   shortcutsBody: string;
-  viewLabel: string;
-  viewGlobe: string;
   /** "Cloud heights" view: latitude x height sections of MRO MCS profiles, compared with Earth. */
   heights: {
-    view: string;
-    /** Short form for the narrow phone header pill. */
-    viewShort: string;
-    viewDesc: string;
     quantityLabel: string;
     ice: string;
     dust: string;
@@ -283,15 +272,6 @@ export interface Dict {
     chartAria: string;
     latHeight: string;
   };
-  regionBack: string;
-  regionPrev: string;
-  regionNext: string;
-  regionHighlight: string;
-  regionBest: string;
-  regionInSeason: string;
-  regionJump: string;
-  regionNoSeason: string;
-  mapHint: string;
   datasetGroups: { recent: string; archive: string };
   style: string;
   basemap: string;
@@ -306,12 +286,10 @@ export interface Dict {
   speed: string;
   daysPerSecond: string;
   playbackPersistHint: string;
-  layers: string;
   layerClouds: string;
   layerCaps: string;
   layerRovers: string;
   layerLanders: string;
-  layerRegions: string;
   objRoverActive: string;
   objLanderPast: string;
   objLanded: string;
@@ -324,7 +302,6 @@ export interface Dict {
   objCredit: string;
   objZoom: string;
   objMission: string;
-  regionOpen: string;
   speciesNames: { h2o: string; co2: string; dust: string };
   speciesHints: { h2o: string; co2: string; dust: string };
   speciesImagery: string;
@@ -346,7 +323,7 @@ export interface Dict {
   marsYearShort: string;
   solShort: string;
   /** Loading-screen status lines while the first cloud map is fetched and drawn. */
-  splashStatus: { data: string; map: string };
+  splashStatus: { intro: string; data: string; map: string };
   driven: string;
   seasons: { spring: string; summer: string; autumn: string; winter: string };
   northernPrefix: string;
@@ -354,9 +331,7 @@ export interface Dict {
   seasonsNorthern: { spring: string; summer: string; autumn: string; winter: string };
   northernShort: string;
   aphelionSeason: string;
-  coverage: string;
   coverageHint: string;
-  mean: string;
   earth: string;
   mars: string;
   loading: string;

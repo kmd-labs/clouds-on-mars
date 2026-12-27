@@ -1,0 +1,123 @@
+// Shared by the three panels (header popovers; sections of the dock's settings sheet on phones)
+@use "variables" as *;
+
+.pn {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  color: color("text-main");
+
+  &__group {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: 10px 2px;
+
+    & + & {
+      border-top: 1px solid color("line");
+    }
+
+    &:first-child {
+      padding-top: 0;
+    }
+
+    &:last-child {
+      padding-bottom: 0;
+    }
+  }
+
+  &__label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    margin: 0;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: color("accent");
+  }
+
+  &__sub {
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: color("text-dim");
+  }
+
+  &__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  &__hint {
+    margin: 0;
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: color("text-desc");
+
+    &--off {
+      color: color("text-dim");
+      font-style: italic;
+    }
+  }
+
+  // Pill buttons: actions, and the choices of lists too long for a segmented switcher
+  &__chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 28px;
+    padding: 0 12px;
+    border: 1px solid color("line-strong");
+    border-radius: radius("pill");
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    color: color("text-main");
+    background: transparent;
+    cursor: pointer;
+    transition: background transition("fast"), border-color transition("fast");
+
+    &:hover:not(:disabled) {
+      background: color("btn-hover");
+    }
+
+    &[aria-checked="true"] {
+      color: color("text-bright");
+      background: color("btn-active-red");
+      border-color: color("btn-active-red-border");
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  }
+
+  &__chip:focus-visible {
+    outline: 2px solid color("accent");
+    outline-offset: 2px;
+  }
+
+  // Inside the phone settings sheet: finger-sized targets
+  &--sheet &__chip {
+    min-height: 40px;
+  }
+
+  // Long labels (Polish, or five options on a phone) wrap onto a second line instead of widening the panel
+  ::ng-deep .switcher--full {
+    flex-wrap: wrap;
+    border-radius: radius("card");
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pn__chip {
+    transition: none;
+  }
+}

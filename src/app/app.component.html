@@ -1,9 +1,7 @@
 @let t = i18n.t();
 
 <main class="viewport" [class.viewport--entry]="state.entry() !== null" [class.viewport--heights]="state.view() === 'heights'">
-  <app-splash (revealed)="onSplashRevealed()"></app-splash>
-
-  <!-- Top HUD: Left Logotype + Language, Right View Switcher -->
+  <!-- Top HUD: Left Logotype + Language, Right Dataset / Analysis / Visual -->
   <header class="header" [class.header--popup-open]="isPopupOpen()">
     <div class="header__left">
       <app-brand
@@ -38,58 +36,46 @@
       </div>
     </div>
 
-    <div class="header__right">
-      <div class="header__view header__view--region glass-panel" [class.header__view--heights]="state.view() === 'heights'">
-        <app-dropdown
-          variant="ghost"
-          [size]="bp.mobileLandscape() ? 'sm' : 'md'"
-          align="right"
-          [fullWidth]="true"
-          [options]="regionOptions()"
-          menuMinWidth="300px"
-          [value]="state.view()"
-          [icon]="currentRegionIcon()"
-          [ariaLabel]="t.viewLabel"
-          (valueChange)="setView($event)">
-        </app-dropdown>
-      </div>
-      <div class="header__view header__view--dataset glass-panel">
-        <app-dropdown
-          variant="ghost"
-          [size]="bp.mobileLandscape() ? 'sm' : 'md'"
-          align="right"
-          [fullWidth]="true"
-          [options]="viewOptions()"
-          menuMinWidth="340px"
-          [value]="state.datasetId() ?? ''"
-          [icon]="currentViewIcon()"
-          [ariaLabel]="t.dataset"
-          (valueChange)="state.selectDataset($event)">
-        </app-dropdown>
-      </div>
-      <!-- Mode: analysis, gap filling and atmospheric layer (on phones these live in the dock's settings sheet;
-           the cloud-heights chart has its own quantity and day/night switches) -->
-      @if (!bp.mobile() && state.view() !== 'heights') {
-        <div class="header__view header__view--mode glass-panel">
-          <app-mode-menu [size]="bp.mobileLandscape() ? 'sm' : 'md'"></app-mode-menu>
+    <!-- Three pills, one question each: which observations, how they are computed, how they are shown.
+         On phones they are sections of the dock's settings sheet instead. -->
+    @if (!bp.mobile()) {
+      <div class="header__right">
+        <div class="header__view header__view--dataset glass-panel">
+          <app-header-menu #datasetMenu menu="dataset" [size]="bp.mobileLandscape() ? 'sm' : 'md'" [caption]="t.menus.dataset" [value]="datasetName()" [icon]="menuIcons.dataset">
+            <ng-template><app-dataset-panel (leave)="datasetMenu.close(true)"></app-dataset-panel></ng-template>
+          </app-header-menu>
         </div>
-      }
-    </div>
+        <!-- The cloud-heights chart has its own quantity and day/night switches -->
+        @if (state.view() !== 'heights') {
+          <div class="header__view header__view--analysis glass-panel">
+            <app-header-menu menu="analysis" [size]="bp.mobileLandscape() ? 'sm' : 'md'" [caption]="t.menus.analysis" [value]="analysisSummary()" [detail]="analysisDetail()" [icon]="menuIcons.analysis">
+              <ng-template><app-analysis-panel></app-analysis-panel></ng-template>
+            </app-header-menu>
+          </div>
+        }
+        <div class="header__view header__view--visual glass-panel">
+          <app-header-menu #visualMenu menu="visual" [size]="bp.mobileLandscape() ? 'sm' : 'md'" [caption]="t.menus.visual" [value]="t.visual.views[state.view()]" [icon]="menuIcons.views[state.view()]">
+            <ng-template><app-visual-panel (leave)="visualMenu.close(true)"></app-visual-panel></ng-template>
+          </app-header-menu>
+        </div>
+      </div>
+    }
   </header>
 
   <!-- Fullscreen Visualization Stage -->
   <section class="stage" [attr.aria-label]="t.stageAriaLabel">
-    <app-globe></app-globe>
+    @if (globeWanted()) {
+      <app-globe></app-globe>
+    }
   </section>
 
   @if (state.view() === 'heights') {
     <app-heights></app-heights>
   }
 
-  <app-region-card></app-region-card>
   <app-object-card></app-object-card>
 
-  <!-- Bottom Dock: timeline, playback, layers, legend -->
+  <!-- Bottom Dock: timeline, playback, legend, coverage -->
   <footer class="dock-wrap">
     <app-dock></app-dock>
   </footer>
@@ -97,6 +83,9 @@
   @if (state.entry() !== null) {
     <app-entry></app-entry>
   }
+
+  <!-- After the landing page in the DOM, so it also covers it ("Open the map" before the map is ready) -->
+  <app-splash (revealed)="onSplashRevealed()"></app-splash>
 
   <app-popup [closeAriaLabel]="t.close"></app-popup>
   <app-tooltip [closeAriaLabel]="t.close"></app-tooltip>

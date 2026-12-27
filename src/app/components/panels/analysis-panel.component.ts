@@ -10,26 +10,26 @@ import { baselineLineText, sourceNames } from '../../core/utils/layer-text';
 let nextId = 0;
 
 /**
- * The Mode choices in three labelled groups: analysis (day by day or the seasonal baseline), gap filling
- * ("full images instead of stripes") and the atmospheric layer. Shown in the header Mode popover, and in the
- * dock's settings sheet on phones.
+ * "Analysis": how the numbers are made. The atmospheric layer, then day by day or the seasonal baseline, then gap
+ * filling ("full images instead of stripes"). Shown in the header Analysis pill, and in the dock's settings sheet
+ * on phones.
  */
 @Component({
-  selector: 'app-mode-panel',
+  selector: 'app-analysis-panel',
   standalone: true,
   imports: [SwitcherComponent],
-  templateUrl: './mode-panel.component.html',
-  styleUrl: './mode-panel.component.scss'
+  templateUrl: './analysis-panel.component.html',
+  styleUrl: './analysis-panel.component.scss'
 })
-export class ModePanelComponent {
+export class AnalysisPanelComponent {
   readonly i18n = inject(I18nService);
   readonly state = inject(MarsStateService);
   private readonly data = inject(CloudsDataService);
   private readonly bp = inject(BreakpointService);
 
-  /** Inside the phone settings sheet (no popover frame, full-width rows). */
+  /** Inside the phone settings sheet (bigger targets). */
   readonly sheet = input(false);
-  readonly uid = `mode-${nextId++}`;
+  readonly uid = `analysis-${nextId++}`;
 
   /** Day by day vs the seasonal baseline of the selected dataset. */
   readonly displayOptions = computed<SwitcherOption<DisplayMode>[]>(() => {

@@ -1,0 +1,78 @@
+@let t = i18n.t();
+
+<div class="pn" [class.pn--sheet]="sheet()">
+  <section class="pn__group" [attr.aria-labelledby]="uid + '-view'">
+    <h3 class="pn__label" [id]="uid + '-view'">{{ t.visual.view }}</h3>
+    <app-switcher size="sm" [fullWidth]="true" [options]="viewOptions()" [value]="state.view()" [ariaLabel]="t.visual.view" (valueChange)="$event && setView($event)">
+    </app-switcher>
+    <p class="pn__hint">{{ t.visual.viewHints[state.view()] }}</p>
+  </section>
+
+  @if (!heights()) {
+    <section class="pn__group" [attr.aria-labelledby]="uid + '-focus'">
+      <h3 class="pn__label" [id]="uid + '-focus'">{{ t.visual.focus }}</h3>
+      <div class="pn__row">
+        @for (k of focusKeys; track k) {
+          <button type="button" class="pn__chip" (click)="focus(k)">{{ t.visual.focusNames[k] }}</button>
+        }
+        <button type="button" class="pn__chip" [title]="t.visual.resetViewHint" (click)="reset()">
+          <lucide-icon [img]="icons.RotateCcw" [size]="12" aria-hidden="true"></lucide-icon>{{ t.visual.resetView }}
+        </button>
+      </div>
+    </section>
+
+    <section class="pn__group" [attr.aria-labelledby]="uid + '-show'">
+      <h3 class="pn__label" [id]="uid + '-show'">{{ t.visual.show }}</h3>
+      <div class="vs__toggles">
+        @for (k of layerKeys; track k) {
+          <app-toggle size="sm" [fullWidth]="true" [label]="layerLabel(k)" [swatchColor]="layerSwatch(k)" [checked]="state.layers()[k]" (checkedChange)="state.setLayer(k, $event)">
+          </app-toggle>
+        }
+        @if (windReady) {
+          <app-toggle size="sm" [fullWidth]="true" [label]="t.wind.label" [checked]="state.windOn()" [tooltipText]="t.wind.hint" (checkedChange)="setWind($event)">
+          </app-toggle>
+        }
+      </div>
+      @if (windReady && state.windOn()) {
+        <div class="pn__row">
+          <app-switcher size="sm" [options]="windLevelOptions()" [value]="state.windLevel()" [ariaLabel]="t.wind.height" (valueChange)="$event && state.windLevel.set($event)">
+          </app-switcher>
+          @if (windStatus() === 'loading') {
+            <span class="pn__hint" role="status">{{ t.wind.loading }}</span>
+          } @else if (windStatus() === 'error') {
+            <span class="pn__hint vs__error" role="alert">{{ t.wind.error }}</span>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="pn__group" [attr.aria-labelledby]="uid + '-style'">
+      <h3 class="pn__label" [id]="uid + '-style'">{{ t.style }}</h3>
+      <app-switcher size="sm" [fullWidth]="true" [options]="styleOptions()" [value]="state.style()" [ariaLabel]="t.style" (valueChange)="$event && state.style.set($event)">
+      </app-switcher>
+    </section>
+
+    <section class="pn__group" [attr.aria-labelledby]="uid + '-planet'">
+      <h3 class="pn__label" [id]="uid + '-planet'">{{ t.basemap }}</h3>
+      <app-switcher size="sm" [fullWidth]="true" [options]="basemapOptions()" [value]="state.basemap()" [ariaLabel]="t.basemap" (valueChange)="$event && state.basemap.set($event)">
+      </app-switcher>
+    </section>
+  }
+
+  <section class="pn__group" [attr.aria-labelledby]="uid + '-speed'">
+    <h3 class="pn__label" [id]="uid + '-speed'">{{ t.speed }}</h3>
+    <app-switcher size="sm" [fullWidth]="true" [options]="speedOptions()" [value]="state.speed()" [ariaLabel]="t.speed" (valueChange)="$event !== undefined && state.speed.set($event)">
+    </app-switcher>
+    @if (!heights()) {
+      <p class="pn__hint">{{ t.playbackPersistHint }}</p>
+    }
+  </section>
+
+  <div class="pn__group">
+    <div class="pn__row">
+      <button type="button" class="pn__chip" (click)="openGlossary()">
+        <lucide-icon [img]="icons.BookOpen" [size]="14" aria-hidden="true"></lucide-icon>{{ t.glossary }}
+      </button>
+    </div>
+  </div>
+</div>

@@ -1,27 +1,22 @@
 @use "variables" as *;
 
-// The trigger mirrors the design-system dropdown trigger used by the other two header pills
-:host {
+:host,
+.hm,
+.hm__trigger {
   display: flex;
   width: 100%;
   min-width: 0;
 }
 
-.mm {
+.hm {
   position: relative;
-  display: flex;
-  width: 100%;
-  min-width: 0;
 }
 
-.mm__trigger {
-  display: flex;
-  width: 100%;
-  min-width: 0;
-
+.hm__trigger {
   ::ng-deep .btn {
     width: 100%;
     min-width: 0;
+    gap: 8px;
     justify-content: space-between;
   }
 
@@ -30,21 +25,36 @@
   }
 }
 
-.mm__label {
+.hm__text {
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-width: 0;
-  padding-bottom: 1px;
+  text-align: left;
+  line-height: 1.15;
+}
+
+.hm__caption,
+.hm__value {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  text-align: left;
-  font-size: font-size("xs");
-  font-weight: font-weight("semibold");
-  letter-spacing: 0.02em;
-  line-height: 1.3;
 }
 
-.mm__chevron {
+.hm__caption {
+  font-size: 9px;
+  font-weight: font-weight("bold");
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color("accent");
+}
+
+.hm__value {
+  font-size: font-size("xs");
+  font-weight: font-weight("semibold");
+}
+
+.hm__chevron {
   color: color("text-dim");
   transition: transform transition("fast");
 
@@ -53,28 +63,28 @@
   }
 }
 
-.mm__pop {
+// Opaque, so the globe and its labels never show through the text
+.hm__pop {
   position: absolute;
   top: calc(100% + 10px);
   right: -4px;
   z-index: 60;
   box-sizing: border-box;
-  width: min(460px, calc(100vw - 24px));
-  max-height: calc(100dvh - 96px);
+  width: min(400px, calc(100vw - 24px));
+  max-height: calc(100dvh - 84px);
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 12px 14px;
   border-radius: radius("card");
   border: 1px solid color("line-strong");
-  background: color("panel-bg-heavy");
+  background: color("panel-bg-solid");
   box-shadow: 0 18px 48px color("shadow-heavy"), 0 0 0 1px rgba(211, 116, 0, 0.06);
-  backdrop-filter: blur(blur-token("base"));
-  -webkit-backdrop-filter: blur(blur-token("base"));
   outline: none;
-  animation: mm-in 0.16s ease-out;
+  animation: hm-in 0.16s ease-out;
   @include custom-scrollbar;
 }
 
-@keyframes mm-in {
+@keyframes hm-in {
   from {
     opacity: 0;
     transform: translateY(-4px);
@@ -82,8 +92,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mm__pop,
-  .mm__chevron {
+  .hm__pop,
+  .hm__chevron {
     animation: none;
     transition: none;
   }

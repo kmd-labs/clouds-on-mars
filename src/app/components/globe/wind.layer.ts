@@ -12,7 +12,7 @@ const LIFE_SPAN = 3.5;
 const MIN_FRAC = 0.04;
 /** Streaks stay clear of the poles on the globe (the lon/lat wind is ill-defined there). */
 const MAX_LAT = 84;
-/** Streaks in the regional map views, which show a small part of the planet. */
+/** Streaks on the 2D map. */
 const MAP_COUNT = 1100;
 /** Static (reduced-motion) streamlines. */
 const STATIC_COUNT = 900;
@@ -80,8 +80,8 @@ const FRAG = `
  * Animated wind streaks (Windy-style): a few thousand particles carried by a bilinearly interpolated
  * (u, v) field on the sphere, each leaving a fading trail. One instanced draw (a dark, wider copy under a
  * speed-coloured one) so the streaks read over every basemap and cloud colour.
- * Works on the globe (3D positions) and on the flat regional maps (x = lon, y = lat, same world units as the map;
- * longitude is not wrapped there, the maps draw the wrapped planet on both sides).
+ * Works on the globe (3D positions) and on the flat 2D map (x = lon, y = lat, same world units as the map;
+ * longitude is not wrapped there, streaks leaving the map are respawned).
  * With `reduced` (prefers-reduced-motion) nothing moves: short fading streamlines show the flow direction.
  */
 export class WindLayer {
@@ -223,7 +223,7 @@ export class WindLayer {
     return this.visible && this.hasField && !this.reduced;
   }
 
-  /** Show the layer on the globe (`box` = null) or on a regional map (`box` = region box); `on` false = hidden. */
+  /** Show the layer on the globe (`box` = null) or on the 2D map (`box` = its bounds); `on` false = hidden. */
   show(on: boolean, box: WindBox | null): void {
     const mapChanged = (box?.join() ?? '') !== (this.map?.join() ?? '');
     this.map = box;
@@ -273,12 +273,12 @@ export class WindLayer {
     return true;
   }
 
-  /** The box streaks are kept in on a map: the region box plus a margin. */
+  /** The box streaks are kept in on the map: the bounds plus a margin, cut to the planet. */
   private mapRect(): [number, number, number, number] {
     const [lo0, lo1, la0, la1] = this.map!;
     const pw = (lo1 - lo0) * MAP_PAD;
     const ph = (la1 - la0) * MAP_PAD;
-    return [lo0 - pw, lo1 + pw, Math.max(-88, la0 - ph), Math.min(88, la1 + ph)];
+    return [Math.max(-180, lo0 - pw), Math.min(180, lo1 + pw), Math.max(-88, la0 - ph), Math.min(88, la1 + ph)];
   }
 
   /** Area-uniform random point: over the globe, or over the (padded) region box on a map. */

@@ -127,19 +127,14 @@ $earth: var(--color-accent-cool);
   }
 }
 
-// ---------------------------------------------------------------- headline: the selected day
+// ---------------------------------------------------------------- the selected day on the two calendars
+// Both rows have a fixed height: the loading mark, badges and long dates never move the timeline
 .dock__head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 2px 20px;
-  min-height: 42px;
-}
-
-.dock__dates {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  height: 22px;
 }
 
 .dock__date {
@@ -162,7 +157,7 @@ $earth: var(--color-accent-cool);
   &--mars {
     font-size: 17px;
     font-weight: 650;
-    line-height: 1.3;
+    line-height: 22px;
     letter-spacing: -0.01em;
     color: color("text-bright");
 
@@ -172,9 +167,10 @@ $earth: var(--color-accent-cool);
   }
 
   &--earth {
+    height: 18px;
     font-size: 13px;
     font-weight: 500;
-    line-height: 1.35;
+    line-height: 18px;
     color: color("text-desc");
 
     i {
@@ -194,6 +190,7 @@ $earth: var(--color-accent-cool);
   flex: none;
   align-items: center;
   gap: 4px;
+  height: 18px;
   margin-left: 10px;
   font-size: 11px;
   color: color("text-dim");
@@ -205,26 +202,13 @@ $earth: var(--color-accent-cool);
 }
 
 .dock__meta {
-  display: grid;
-  justify-items: end;
-  gap: 3px;
-  min-width: 0;
-  max-width: 460px;
-}
-
-.dock__stats {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 12px;
-  height: 20px;
   white-space: nowrap;
   font-size: 12px;
   color: color("text-dim");
-
-  b {
-    color: color("text-main");
-    font-weight: 600;
-  }
 }
 
 .dock__badge {
@@ -232,31 +216,14 @@ $earth: var(--color-accent-cool);
   border-radius: radius("pill");
   font-size: 11px;
   font-weight: 650;
+  line-height: 15px;
   color: color("accent");
   background: color("accent-glow-soft");
   border: 1px solid rgba(211, 116, 0, 0.5);
 }
 
-.dock__mean {
-  font-variant-numeric: tabular-nums;
-
-  b {
-    display: inline-block;
-    min-width: 4ch;
-  }
-}
-
 .dock__shares {
   font-size: 11px;
-}
-
-.dock__layer {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 11.5px;
-  color: color("text-dim");
 }
 
 // ---------------------------------------------------------------- timeline
@@ -286,109 +253,25 @@ $earth: var(--color-accent-cool);
   border-top: 1px solid color("line");
 }
 
-.dock__bar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 14px;
-  min-height: 28px;
+// Phones: the header's three panels, as sections of the sheet
+.dock__sheet {
+  display: grid;
+  gap: 10px;
+  margin-top: 6px;
 }
 
-.dock__tabs {
-  padding-left: 14px;
-  border-left: 1px solid color("line");
+.dock__section {
+  padding: 10px 10px 12px;
+  border-radius: radius("card");
+  border: 1px solid color("line");
+  background: color("panel-inset");
 }
 
-.dock__tools {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: auto;
-}
-
-.dock__speed {
-  margin-right: 8px;
-}
-
-// Takes only the toolbar's leftover width (flex-basis 0), so it can never wrap the row
-.dock__playnote {
-  display: flex;
-  flex: 1 1 0;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-  min-width: 0;
-  font-size: 11.5px;
-  color: color("text-dim");
-  cursor: help;
-
-  lucide-icon {
-    display: inline-flex;
-    flex: none;
-  }
-
-  &--on lucide-icon {
-    color: var(--color-accent-cool);
-  }
-
-  &:focus-visible {
-    outline: 2px solid color("accent");
-    outline-offset: 2px;
-    border-radius: 6px;
-  }
-}
-
-.dock__playnote-text {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.dock__controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  align-content: flex-start;
-  gap: 8px 20px;
-  min-height: 28px;
-  animation: dock-fade 0.18s ease-out;
-}
-
-.dock__group {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.dock__group-label,
-.dock__unit {
-  font-size: 10.5px;
+.dock__section-title {
+  margin: 0 0 8px;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: color("text-dim");
-}
-
-.dock__unit {
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
-
-  &--error {
-    color: color("danger-text");
-  }
-}
-
-.dock__compare {
-  min-width: 170px;
-}
-
-.dock__layers {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
+  color: color("text-bright");
 }
 
 .dock__chip {
@@ -405,25 +288,11 @@ $earth: var(--color-accent-cool);
   color: color("text-main");
   background: transparent;
   cursor: pointer;
-  transition: background transition("fast"), border-color transition("fast"), color transition("fast");
+  transition: background transition("fast");
 
   &:hover {
     background: color("btn-hover");
   }
-
-  &--on,
-  &--on:hover {
-    color: color("text-bright");
-    background: color("btn-active-red");
-    border-color: color("btn-active-red-border");
-  }
-}
-
-.dock__modebox {
-  padding: 2px 12px;
-  border-radius: radius("card");
-  border: 1px solid color("line");
-  background: color("panel-inset");
 }
 
 // ---------------------------------------------------------------- legend + coverage
@@ -703,12 +572,6 @@ $earth: var(--color-accent-cool);
   line-height: 1.35;
 }
 
-.dock__dataset {
-  flex: 1 1 0;
-  min-width: 0;
-  max-width: 240px;
-}
-
 // ---------------------------------------------------------------- phone bottom sheet
 .dock__handle {
   position: relative;
@@ -771,14 +634,6 @@ $earth: var(--color-accent-cool);
     grid-auto-flow: row;
     gap: 10px;
   }
-
-  .dock__meta {
-    max-width: 320px;
-  }
-
-  .dock__controls {
-    min-height: 0;
-  }
 }
 
 @include respond-to("mobile") {
@@ -792,11 +647,6 @@ $earth: var(--color-accent-cool);
       overflow-y: auto;
       @include custom-scrollbar;
     }
-  }
-
-  .dock__head {
-    grid-template-columns: minmax(0, 1fr);
-    min-height: 0;
   }
 
   .dock__meta {
@@ -839,48 +689,12 @@ $earth: var(--color-accent-cool);
     margin: 0;
   }
 
-  .dock__tabs {
-    width: 100%;
-    padding-left: 0;
-    border-left: 0;
-  }
-
-  .dock__speed {
-    margin-right: 0;
-  }
-
-  .dock__playnote-text {
-    display: none;
-  }
-
-  .dock__tools {
-    flex-wrap: wrap;
-  }
-
-  .dock__group-label {
-    display: none;
-  }
-
-  .dock__controls {
-    gap: 6px 8px;
-  }
-
-  .dock__layers {
-    gap: 2px 8px;
-    min-height: 40px;
-  }
-
   .dock__side {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .dock__covp-head,
-  .dock__chip {
+  .dock__covp-head {
     min-height: 40px;
-  }
-
-  .dock__chip {
-    height: 40px;
   }
 
   .dock__notices {
@@ -897,13 +711,6 @@ $earth: var(--color-accent-cool);
 @keyframes dock-spin {
   to {
     transform: rotate(360deg);
-  }
-}
-
-@keyframes dock-fade {
-  from {
-    opacity: 0;
-    transform: translateY(2px);
   }
 }
 
@@ -924,7 +731,6 @@ $earth: var(--color-accent-cool);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dock__controls,
   .dock__notice,
   .dock__loading lucide-icon,
   .dock__loadbar::after,

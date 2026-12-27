@@ -24,17 +24,19 @@ npm run build:gh-pages                    # production build with --base-href /c
 
 | Control | Options |
 |---|---|
-| **View** (top right) | Globe · Cloud heights · flat regional maps of Arsia Mons, Alba Mons, Olympus Mons, Thaumasia Highlands, Tharsis and the two polar regions (card with what the area is known for, cited details, season + jump, graticule in °E, landmarks, km scale, pan/zoom, double-click to reframe) |
-| **Dataset** (top right) | Mix UV (Hope EXI + MAVEN IUVS) · Merged Hope EXI + MRO MCS · Hope EXI (from 6 Nov 2025) · MRO MCS (1 Nov – 19 Dec 2025) · MAVEN IUVS (last two months of the mission, 1 Oct – 5 Dec 2025, no data 5–6 Nov) · MAVEN UV colour (false-colour pictures of the same IUVS scans, no numeric scale) · MRO MARCI MY36 archive |
-| **View** extras | Cloud heights (MCS): latitude × height sections of ice, dust and temperature from MCS profiles (`fetch:mcs-profiles`) · Wind layer toggle: model wind streaks, **not enabled yet** (`WIND_LAYER_READY = false` until the model data are fetched) |
-| **Show** | H₂O ice clouds · CO₂ ice (cloud-forming conditions) · Dust (CO₂ and dust need MCS) |
-| **Gaps** | Raw (default) · **A** last N days (3/5/7, older = fainter) · **C** interpolation (push-pull) · **D** typical season (MY34–36 average, stippled) · **E** statistical model (seasonal average scaled per latitude by today's observations, stippled). D and E are for water ice only. |
-| **Mode > Analysis** | Day by day, or **Seasonal baseline**: the dataset's own average per 5° Ls bin, over a **10-day** window (the bin, about 10 sols) or a **30-day** window (default; every observation within ±15 days of the bin's centre date, smoothed lightly in space with a Gaussian of about 1 cell = 0.5°, holes of up to 2 cells filled, nothing grown into unobserved areas). Built by `scripts/lib/grid.mjs` (`baseline-NN` and `baseline30-NN` files per dataset, listed in `meta.json`); hash `m=base`, `bw=10` (30 is the default and is omitted) |
-| **Colours** | Natural · Ice (one hue) · Viridis · Cividis (colour-vision safe) · Bands (9 classes + contours); near-zero values stay see-through |
+| **Dataset** (top right) | Mix UV (Hope EXI + MAVEN IUVS) · Merged Hope EXI + MRO MCS · Hope EXI (from 6 Nov 2025) · MRO MCS (1 Nov – 19 Dec 2025) · MAVEN IUVS (last two months of the mission, 1 Oct – 5 Dec 2025, no data 5–6 Nov) · MAVEN UV colour (false-colour pictures of the same IUVS scans, no numeric scale) · MRO MARCI MY36 archive. The same panel holds **Compare** (split screen with another dataset or another date) and the **Data sources** catalogue of every source checked (in app, available, archive, no cloud data) |
+| **Analysis** (top right) | Atmospheric layer, then day by day or seasonal baseline, then gap filling |
+| **Visual** (top right) | **View**: Globe · 2D map (whole planet, equirectangular; graticule in °E, landmarks, scale bar for the latitude in view, rovers and landers, pan/zoom, double-click to reframe) · Cloud heights. **Focus**: Tharsis, North pole, South pole, reset view. **Show**, **Colours**, **Planet**, **Playback speed** and the glossary. Keys: G globe, M 2D map, H cloud heights |
+| **Cloud heights** | Latitude × height sections of ice, dust and temperature from MCS profiles (`fetch:mcs-profiles`) |
+| **Wind** | Model wind streaks, **not enabled yet** (`WIND_LAYER_READY = false` until the model data are fetched) |
+| **Starting state** | Mix UV (EXI + IUVS), 5 December 2025, globe, day by day, H₂O ice, gap mode E, Ice colours, Red planet, 0.5×, playing (`DEFAULT_START`). Phones have the three panels in the dock's settings sheet. Links to the former regional views open the 2D map framed on that area |
+| **Layer** | H₂O ice clouds · CO₂ ice (cloud-forming conditions) · Dust (CO₂ and dust need MCS) |
+| **Gaps** | Raw · **A** last N days (3/5/7, older = fainter) · **C** interpolation (push-pull) · **D** typical season (MY34–36 average, stippled) · **E** (default) statistical model (seasonal average scaled per latitude by today's observations, stippled). D and E are for water ice only. |
+| **Analysis mode** | Day by day, or **Seasonal baseline**: the dataset's own average per 5° Ls bin, over a **10-day** window (the bin, about 10 sols) or a **30-day** window (default; every observation within ±15 days of the bin's centre date, smoothed lightly in space with a Gaussian of about 1 cell = 0.5°, holes of up to 2 cells filled, nothing grown into unobserved areas). Built by `scripts/lib/grid.mjs` (`baseline-NN` and `baseline30-NN` files per dataset, listed in `meta.json`); hash `m=base`, `bw=10` (30 is the default and is omitted) |
+| **Colours** | Natural · Ice (one hue, default) · Viridis · Cividis (colour-vision safe) · Bands (9 classes + contours); near-zero values stay see-through |
 | **Planet** | Red · Grey · Contrast · Topography (MOLA elevation re-tinted: slate lowlands, sand highlands, pale summits) |
 | **Polar caps** | Always option **B**: a steady seasonal cap (MY34–36, interpolated by Ls, ±5-day smoothing, polar night = CO₂ frost) whose **edges** follow recent observations; the edge is outlined and tinted blue where it advanced, amber where it retreated over 10 days |
 | **Timeline** | Mars calendar above the line (northern seasons, Ls, Mars Year), Earth calendar below (months, days), daily coverage strip |
-| **Data sources** | Catalogue of every source checked (in app, available, archive, no cloud data), with a button to show each dataset |
 
 ## Data pipeline
 
@@ -55,6 +57,7 @@ them into the shipped datasets (`src/assets/data/datasets/<id>/meta.json` + `chu
 | `npm run build:datasets` | — | Builds all datasets; the merged one uses EXI where it observed and MCS elsewhere, mapped onto the EXI scale by quantile matching over the period. |
 | `npm run fetch:rovers` | NASA MMGIS | Daily in CI (`update-rovers.yml`). |
 | `npm run fetch:basemap` | USGS HRSC/MOLA hillshade | Once. |
+| `npm run build:hero` | the app's own globe | Re-takes the landing page's picture (`src/assets/figures/hero-{900,1600}.jpg`) from the running dev server with headless Chrome or Edge. The data shown is set in the script and in `src/app/core/constants/hero.ts`. |
 
 ### EMM SDC account
 

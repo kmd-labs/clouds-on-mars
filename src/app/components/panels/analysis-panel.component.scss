@@ -1,0 +1,19 @@
+@use "variables" as *;
+@use "panel";
+
+:host {
+  display: block;
+}
+
+.an__unit {
+  font-size: 11.5px;
+  color: color("text-dim");
+}
+
+.an__line {
+  margin: 0;
+  font-family: var(--font-family-mono);
+  font-size: 11px;
+  line-height: 1.4;
+  color: color("text-main");
+}
