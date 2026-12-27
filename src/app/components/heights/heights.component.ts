@@ -275,9 +275,8 @@ export class HeightsComponent implements AfterViewInit, OnDestroy {
         this.previous.height = canvas.height;
         this.previous.getContext('2d')?.drawImage(canvas, 0, 0);
         this.fadeFrom = now;
-        // While playing the fade lasts the whole day, so the chart never stands still
-        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        this.fadeMs = reduced ? 120 : this.state.playing() ? 1000 / this.state.speed() : 350;
+        const reduced = !this.state.animation() || matchMedia('(prefers-reduced-motion: reduce)').matches;
+        this.fadeMs = reduced ? 120 : this.state.playing() ? 600 / this.state.speed() : 350;
       }
       this.drawn = this.section();
     }

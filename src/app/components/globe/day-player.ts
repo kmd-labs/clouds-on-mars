@@ -72,6 +72,7 @@ export class DayPlayer {
   private index = 0;
   private playing = false;
   private signature = '';
+  private reduced = false;
   /** Offset from the middle of the selected day, in days (-0.5 … 0.5). */
   private u = 0;
   /** Current speed in days per second: eases towards the chosen one, and to a halt while a day is missing. */
@@ -89,7 +90,8 @@ export class DayPlayer {
     let i = state.frameIndex();
     if (i >= n) return false;
     const playing = state.playing();
-    const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Animation switched off (or reduced motion): days change one by one instead of blending
+    const reduced = !state.animation() || (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches);
     let settings = this.settings(meta, playing);
     const fadeFor = (s: number) => this.fade.start(reduced ? FADE_REDUCED_S : s);
 
@@ -106,12 +108,14 @@ export class DayPlayer {
       if (playing !== this.playing) {
         fadeFor(FADE_SETTLE_S);
         this.u = this.velocity = 0;
-      } else if (settings.id !== this.signature) fadeFor(playing ? FADE_SETTLE_S : FADE_STEP_S);
+      } else if (reduced !== this.reduced) fadeFor(FADE_REDUCED_S);
+      else if (settings.id !== this.signature) fadeFor(playing ? FADE_SETTLE_S : FADE_STEP_S);
     }
     this.meta = meta;
     this.index = i;
     this.playing = playing;
     this.signature = settings.id;
+    this.reduced = reduced;
 
     if (playing) {
       const ready = (k: number) => this.done(settings, k % n);
@@ -136,7 +140,7 @@ export class DayPlayer {
     this.fade.update(target, dt);
     this.apply(target);
     this.publish(settings, i, target);
-    if (state.playing()) state.emitPlayPosition(i + this.u);
+    if (state.playing()) state.emitPlayPosition(reduced ? i : i + this.u);
     else state.emitPlayPosition(null);
     return playing || this.fade.active || this.slots.some(s => s.loading);
   }

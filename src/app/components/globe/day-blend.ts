@@ -1,10 +1,9 @@
 /**
  * Which days are on screen, and how strongly. Pure timing and weights, no drawing.
  *
- * While playing, the clock is a continuous position in days (day `i` + `u`, u in [-0.5, 0.5)) and the picture is a
- * quadratic B-spline of the days i-1, i, i+1: at the middle of day i their weights are 1/8, 3/4, 1/8, and weights
- * and their rate of change are continuous from day to day, so nothing stops or jumps. The selected day (and so the
- * date label) is always the nearest one. Paused, the target is the selected day alone.
+ * While playing, the clock is a continuous position in days (day `i` + `u`, u in [-0.5, 0.5)). Around the middle of
+ * its day the picture is that day alone; around the change of date it eases into the next one. The selected day (and
+ * so the date label) is always the nearest one. Paused, the target is the selected day alone.
  *
  * Anything that is not the clock moving (a step, a drag, play, pause, a setting, the wrap to the first day) is a
  * soft crossfade from whatever is on screen to the new target.
@@ -20,9 +19,14 @@ export const FADE_REDUCED_S = 0.12;
 
 export type Weights<T> = Map<T, number>;
 
-/** B-spline weights of the previous, nearest and next day at offset `u` from the middle of the nearest. */
+/** Share of a day during which the picture changes to the next one; the rest of the time a day stands still. */
+const CHANGE = 0.6;
+
+/** Weights of the previous, nearest and next day at offset `u` from the middle of the nearest. */
 export function kernel(u: number): [number, number, number] {
-  return [0.5 * (0.5 - u) ** 2, 0.75 - u * u, 0.5 * (0.5 + u) ** 2];
+  const x = Math.max(0, (Math.abs(u) - (1 - CHANGE) / 2) / CHANGE); // 0 … 0.5, half way at the change of date
+  const w = x * x * (3 - 2 * x);
+  return u < 0 ? [w, 1 - w, 0] : [0, 1 - w, w];
 }
 
 export class Crossfade<T> {

@@ -281,6 +281,8 @@ export interface Dict {
   styleHints: { natural: string; ice: string; viridis: string; cividis: string; bands: string };
   play: string;
   pause: string;
+  animation: string;
+  animationHint: string;
   prevDay: string;
   nextDay: string;
   speed: string;

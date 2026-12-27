@@ -30,6 +30,15 @@ export interface Layers {
   landers: boolean;
 }
 
+const ANIMATION_KEY = 'mars-clouds.animation';
+function loadAnimation(): boolean {
+  try {
+    return localStorage.getItem(ANIMATION_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
 /** What a day shows: that day's observations, or the dataset's own average for the day's Ls window. */
 export type DisplayMode = 'day' | 'base';
 export const BASELINE_WINDOWS: readonly BaselineWindow[] = [10, 30];
@@ -89,6 +98,8 @@ export class MarsStateService {
   readonly frameIndex = signal(0);
   readonly playing = signal(false);
   readonly speed = signal<number>(DEFAULT_START.speed);
+  /** Days ease into each other (default); off: they change one by one. Remembered in this browser. */
+  readonly animation = signal(loadAnimation());
   readonly style = signal<CloudStyle>(DEFAULT_START.style);
   readonly gapMode = signal<GapMode>(DEFAULT_START.gapMode);
   readonly windowDays = signal<number>(WINDOWS[1]);
@@ -352,6 +363,15 @@ export class MarsStateService {
       }
     }
     return false;
+  }
+
+  setAnimation(on: boolean): void {
+    this.animation.set(on);
+    try {
+      localStorage.setItem(ANIMATION_KEY, on ? 'on' : 'off');
+    } catch {
+      // localStorage unavailable: for this visit only
+    }
   }
 
   togglePlay(): void {

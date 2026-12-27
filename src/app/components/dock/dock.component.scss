@@ -226,6 +226,18 @@ $earth: var(--color-accent-cool);
   font-size: 11px;
 }
 
+// The Earth date, with the animation switch under the playback buttons
+.dock__earth {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dock__anim {
+  flex: none;
+}
+
 // ---------------------------------------------------------------- timeline
 .dock__timeline {
   display: flex;
@@ -617,15 +629,6 @@ $earth: var(--color-accent-cool);
     border-color: color("line-strong");
     background: transparent;
   }
-}
-
-.dock__covtotal {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 16px;
-  font-size: 10.5px;
-  line-height: 1.35;
 }
 
 // ---------------------------------------------------------------- phone bottom sheet

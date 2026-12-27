@@ -104,14 +104,17 @@
       </div>
 
       @if (r) {
-        <p class="dock__date dock__date--earth" aria-live="polite">
-          <i>{{ t.earth }}</i><span class="dock__date-text">{{ r.earth }}</span>
-          @if (loadingDay()) {
-            <span class="dock__loading" role="status">
-              <lucide-icon [img]="icons.Loader" [size]="12" aria-hidden="true"></lucide-icon><span class="dock__loading-text">{{ t.loadingDay }}</span>
-            </span>
-          }
-        </p>
+        <div class="dock__earth">
+          <p class="dock__date dock__date--earth" aria-live="polite">
+            <i>{{ t.earth }}</i><span class="dock__date-text">{{ r.earth }}</span>
+            @if (loadingDay()) {
+              <span class="dock__loading" role="status">
+                <lucide-icon [img]="icons.Loader" [size]="12" aria-hidden="true"></lucide-icon><span class="dock__loading-text">{{ t.loadingDay }}</span>
+              </span>
+            }
+          </p>
+          <app-toggle class="dock__anim" size="sm" [label]="t.animation" [tooltipText]="t.animationHint" [checked]="state.animation()" (checkedChange)="state.setAnimation($event)"></app-toggle>
+        </div>
       }
 
       @if (bp.mobile() && !showOptions() && !heights() && lg) {
@@ -167,7 +170,6 @@
                   <span [class]="'dock__ramp ' + rampClass()" aria-hidden="true"></span>
                   <span class="dock__ramp-labels"><span>0 · {{ t.legendThin }}</span><span class="mono dock__range">{{ lg.range }}</span><span>{{ t.legendThick }} · {{ lg.max }}+</span></span>
                   <span class="dock__legend-interp">{{ lg.interp }}</span>
-                  <span class="dock__legend-foot">{{ t.panel.unit }}: {{ lg.unitLine }} · {{ t.panel.source }}: {{ lg.source }} <app-cited [text]="lg.refs" mode="author" /></span>
                 </div>
               }
 
@@ -192,7 +194,7 @@
 
             <!-- Coverage of this day: observed / estimated / missing cells -->
             <div class="dock__covp" role="group" [attr.aria-label]="t.panel.coverageTitle" [class.dock__covp--stale]="cv?.stale">
-              <button type="button" class="dock__covp-head" [attr.aria-expanded]="covOpen()" [attr.aria-label]="covOpen() ? t.panel.covHideDetail : t.panel.covShowDetail" [appTooltip]="t.coverageHint" (click)="covOpen.set(!covOpen())">
+              <button type="button" class="dock__covp-head" [attr.aria-expanded]="covOpen()" [attr.aria-label]="covOpen() ? t.panel.covHideDetail : t.panel.covShowDetail" [appTooltip]="t.coverageHint + '. ' + (cv?.note ?? t.panel.covEstimatedHint)" (click)="covOpen.set(!covOpen())">
                 <span class="dock__legend-name">{{ t.panel.coverageTitle }}</span>
                 <b class="mono dock__covp-pct">{{ cv ? cv.observedPct : '—' }}</b>
                 <lucide-icon [img]="covOpen() ? icons.ChevronUp : icons.ChevronDown" [size]="13" aria-hidden="true"></lucide-icon>
@@ -215,13 +217,6 @@
                     </li>
                   }
                 </ul>
-                @let covNote = cv?.note ?? t.panel.covEstimatedHint;
-                <span class="dock__covtotal">
-                  {{ t.panel.covCells }}: <span class="mono">{{ cv?.total ?? '—' }}</span>
-                  <span class="dock__legend-info" tabindex="0" role="img" [appTooltip]="covNote" [attr.aria-label]="covNote">
-                    <lucide-icon [img]="icons.Info" [size]="12" aria-hidden="true"></lucide-icon>
-                  </span>
-                </span>
               }
             </div>
           </div>

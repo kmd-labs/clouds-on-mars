@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { LucideAngularModule, Pause, Play, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ChevronUp, ChevronDown, Info, Loader, RefreshCw } from 'lucide-angular';
-import { ButtonComponent, TooltipDirective, BreakpointService } from '@kmd/design-system';
+import { ButtonComponent, ToggleComponent, TooltipDirective, BreakpointService } from '@kmd/design-system';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { CloudsDataService } from '../../core/services/clouds-data.service';
 import { WindService } from '../../core/services/wind.service';
@@ -16,7 +16,7 @@ import { CitedComponent } from '../cited/cited.component';
 import { citeToken } from '../../core/utils/cite';
 import { playHint } from './play-hint';
 
-/** Data set and key publication behind each instrument, linked next to the legend's "Source" line. */
+/** Data set and key publication behind each instrument, linked in the UV-colour pictures' legend. */
 const DATA_REFS: Record<string, string[]> = {
   marci: ['wolff2019', 'marci-maps'],
   mcs: ['mcs-ddr', 'kleinbohl2009'],
@@ -27,7 +27,7 @@ const DATA_REFS: Record<string, string[]> = {
 @Component({
   selector: 'app-dock',
   standalone: true,
-  imports: [LucideAngularModule, ButtonComponent, TooltipDirective, DualTimelineComponent, AnalysisPanelComponent, DatasetPanelComponent, VisualPanelComponent, CitedComponent],
+  imports: [LucideAngularModule, ButtonComponent, ToggleComponent, TooltipDirective, DualTimelineComponent, AnalysisPanelComponent, DatasetPanelComponent, VisualPanelComponent, CitedComponent],
   templateUrl: './dock.component.html',
   styleUrl: './dock.component.scss'
 })
@@ -115,7 +115,10 @@ export class DockComponent {
 
   readonly legendKeysText = computed(() => {
     const t = this.i18n.t();
-    return [t.legendNoData, t.legendFilled, t.legendModel, t.legendCap, `${t.legendCapGrow} / ${t.legendCapShrink}`].join(' · ');
+    const lg = this.legend();
+    // The scale's unit and source live here, not in the panel itself
+    const about = lg ? [`${t.panel.unit}: ${lg.unitLine}`, `${t.panel.source}: ${lg.source}`] : [];
+    return [...about, t.legendNoData, t.legendFilled, t.legendModel, t.legendCap, `${t.legendCapGrow} / ${t.legendCapShrink}`].join(' · ');
   });
 
   readonly timelineLabels = computed<DualTimelineLabels>(() => {
@@ -165,7 +168,6 @@ export class DockComponent {
       stale,
       note: this.state.baselineOn() && base ? t.panel.covBaselineNote.replace('{n}', pf.format(base.avgDays)) : t.panel.covEstimatedHint,
       observedPct: `${pf.format((c.observed / c.total) * 100)}%`,
-      total: nf.format(c.total),
       rows: [row('observed', t.panel.covObserved), row('estimated', t.panel.covEstimated), row('missing', t.panel.covMissing)],
       /** Screen-reader summary of the segmented bar. */
       summary: [row('observed', t.panel.covObserved), row('estimated', t.panel.covEstimated), row('missing', t.panel.covMissing)]
@@ -230,7 +232,6 @@ export class DockComponent {
       max: maxText,
       range: maxText ? `0–${maxText}` : '',
       source: this.sourceNames(),
-      refs: this.dataRefs(),
       raw: this.state.baselineOn() || this.state.gapMode() === 'raw',
       derived: sp === 'co2'
     };
