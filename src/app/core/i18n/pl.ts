@@ -91,6 +91,37 @@ export const PL: Dict = {
     cloudScale: 'Skala chmur',
     cloudScaleHint: 'Wartość wskaźnika, przy której kolor jest najmocniejszy. Niższa lepiej pokazuje cienkie chmury, ale grube wyglądają wtedy podobnie i bardziej widać brzegi skanów. Dane się nie zmieniają.'
   },
+  shapes: {
+    toggle: 'Kształty chmur',
+    toggleHint: 'Obrysowuje kształty wykryte w wybranym dniu: linia ciągła to chmury dyskowe, przerywana to pola fal grawitacyjnych.',
+    labels: { disk: 'Dysk', wave: 'Fale' },
+    about: 'Automatyczne wykrywanie KMD Labs według definicji kształtów z projektu „Cloudspotting on Mars: Shapes” na platformie Zooniverse. To nie są oznaczenia wolontariuszy. Część kształtów umyka, głównie przy lukach między skanami i w letnim pasie chmur, więc liczby i częstości są zaniżone. Fale grawitacyjne są wykrywane tylko w danych MRO MARCI, na szerokościach 30–62°. Smug ani chmur kropkowych, wirowych i zmierzchowych nie wykrywamy. W ślepym teście dwóch sędziów AI uznało 65 z 66 wykrytych dysków i 23 z 26 pól fal; to raczej nieco zawyżony wynik. Nie sprawdził ich żaden naukowiec.',
+    title: 'Częstość kształtów chmur',
+    off: 'Wył.',
+    classes: { disk: 'Chmury dyskowe', wave: 'Fale grawitacyjne' },
+    period: 'Okres',
+    periods: { season: 'Ta pora roku', year: 'Cały rok' },
+    mapHint: 'Mapa pokazuje, przez jaką część dni nadających się do analizy wykryto kształt w danym miejscu (MRO MARCI, 2017–2022); zastępuje warstwę chmur. „Ta pora roku” to 30-stopniowy przedział Ls wybranego dnia.',
+    blocked: {
+      species: 'Tylko dla warstwy lodu wodnego',
+      baseline: 'Niedostępne w średniej sezonowej',
+      dataset: 'Brak detekcji dla MCS: nie ma zdjęć chmur'
+    },
+    loading: 'Wczytywanie kształtów chmur…',
+    error: 'Nie udało się wczytać kształtów chmur. Wyłącz i włącz, aby spróbować ponownie.',
+    count: {
+      disk: { one: '{n} chmura dyskowa', few: '{n} chmury dyskowe', many: '{n} chmur dyskowych', other: '{n} chmury dyskowej' },
+      wave: { one: '{n} pole fal grawitacyjnych', few: '{n} pola fal grawitacyjnych', many: '{n} pól fal grawitacyjnych', other: '{n} pola fal grawitacyjnych' }
+    },
+    none: 'W tym dniu nie wykryto kształtów',
+    notAnalysed: 'Tego dnia nie analizowano pod kątem kształtów',
+    wavesSkipped: 'fal nie analizowano',
+    legendName: { disk: 'Jak często: chmury dyskowe', wave: 'Jak często: fale' },
+    legendInterp: 'Część dni nadających się do analizy, w których wykryto tu ten kształt',
+    legendSource: 'MRO MARCI, 2017–2022, około 15:00 czasu lokalnego',
+    noData: 'zasłonięte = za mało dni, by to ocenić',
+    noDataHatched: 'kreskowane = za mało dni, by to ocenić'
+  },
   map: { scaleEquator: 'na równiku', scaleAt: 'na {lat}' },
   mode: {
     analysis: 'Analiza',

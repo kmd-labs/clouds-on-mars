@@ -11,7 +11,10 @@
     @if (gapNote(); as note) {
       <p class="dock__notice"><lucide-icon [img]="icons.Info" [size]="13" aria-hidden="true"></lucide-icon>{{ note }}</p>
     }
-    @if (!heights() && emptyNotice(); as note) {
+    @if (bp.tablet() && shapeCount(); as note) {
+      <p class="dock__notice" [attr.aria-live]="state.playing() ? 'off' : null"><lucide-icon [img]="icons.Shapes" [size]="13" aria-hidden="true"></lucide-icon>{{ note }}</p>
+    }
+    @if (!heights() && !shapes.map() && emptyNotice(); as note) {
       <p class="dock__notice"><lucide-icon [img]="icons.Info" [size]="13" aria-hidden="true"></lucide-icon>{{ note }}</p>
     }
     @if (dayFailed()) {
@@ -55,6 +58,10 @@
         @if (r) {
           <p class="dock__date dock__date--mars" aria-live="polite"><i>{{ t.mars }}</i><span class="dock__date-text">{{ r.mars }}</span></p>
           <div class="dock__meta">
+            <!-- Wide screens: the day's count of detected shapes sits in this row, which keeps its height -->
+            @if (!bp.tablet() && shapeCount(); as note) {
+              <span class="dock__found" [attr.aria-live]="state.playing() ? 'off' : 'polite'"><lucide-icon [img]="icons.Shapes" [size]="13" aria-hidden="true"></lucide-icon>{{ note }}</span>
+            }
             @if (r.aphelion) {
               <span class="dock__badge">{{ t.aphelionSeason }}</span>
             }
@@ -117,7 +124,12 @@
         </div>
       }
 
-      @if (bp.mobile() && !showOptions() && !heights() && lg) {
+      @if (bp.mobile() && !showOptions() && !heights() && occLegend(); as oc) {
+        <div class="dock__legend dock__legend--compact" role="group" [attr.aria-label]="t.panel.legendTitle">
+          <span [class]="'dock__ramp ' + rampClass()" aria-hidden="true"></span>
+          <span class="dock__ramp-labels"><span>0%</span><span>{{ oc.name }}</span><span>{{ oc.max }}</span></span>
+        </div>
+      } @else if (bp.mobile() && !showOptions() && !heights() && lg) {
         <!-- Collapsed sheet: a compact legend ramp stays visible -->
         <div class="dock__legend dock__legend--compact" role="group" [attr.aria-label]="t.panel.legendTitle">
           <span [class]="'dock__ramp ' + rampClass()" aria-hidden="true"></span>
@@ -148,9 +160,23 @@
       @if (!heights() && (!bp.mobile() || showOptions())) {
         <div class="dock__panel">
           <!-- Legend(s) on the left, the day's coverage on the right -->
-          <div class="dock__side">
+          <div class="dock__side" [class.dock__side--one]="!!occLegend()">
             <div class="dock__legends">
-              @if (lg) {
+              @if (occLegend(); as oc) {
+                <!-- The occurrence map takes the place of the day's clouds, and its legend that of theirs -->
+                <div class="dock__legend" role="group" [attr.aria-label]="t.panel.legendTitle">
+                  <span class="dock__legend-head">
+                    <span class="dock__legend-name">{{ oc.name }}</span>
+                    <app-info-tip [label]="oc.name" [text]="oc.about"></app-info-tip>
+                  </span>
+                  <span [class]="'dock__ramp ' + rampClass()" aria-hidden="true"></span>
+                  <span class="dock__ramp-labels"><span>0%</span><span class="mono dock__range">{{ oc.period }}</span><span>{{ oc.max }}</span></span>
+                  <span class="dock__legend-interp">{{ t.shapes.legendInterp }}</span>
+                  <span class="dock__legend-foot">{{ t.shapes.legendSource }} · {{ oc.noData }}</span>
+                </div>
+              }
+
+              @if (lg && !occLegend()) {
                 <div class="dock__legend" role="group" [attr.aria-label]="t.panel.legendTitle">
                   <span class="dock__legend-head">
                     <span class="dock__legend-name">{{ lg.name }}</span>
@@ -183,7 +209,7 @@
                 </div>
               }
 
-              @if (ig) {
+              @if (ig && !occLegend()) {
                 <div class="dock__legend dock__legend--imagery" role="group" [attr.aria-label]="t.panel.legendTitle">
                   <span class="dock__legend-head">
                     <span class="dock__legend-name">{{ ig.title }}</span>
@@ -196,6 +222,7 @@
             </div>
 
             <!-- Coverage of this day: observed / estimated / missing cells -->
+            @if (!occLegend()) {
             <div class="dock__covp" role="group" [attr.aria-label]="t.panel.coverageTitle" [class.dock__covp--stale]="cv?.stale">
               <button type="button" class="dock__covp-head" [attr.aria-expanded]="covOpen()" [attr.aria-label]="covOpen() ? t.panel.covHideDetail : t.panel.covShowDetail" [appTooltip]="t.coverageHint + '. ' + (cv?.note ?? t.panel.covEstimatedHint)" (click)="covOpen.set(!covOpen())">
                 <span class="dock__legend-name">{{ t.panel.coverageTitle }}</span>
@@ -222,6 +249,7 @@
                 </ul>
               }
             </div>
+            }
           </div>
         </div>
       }

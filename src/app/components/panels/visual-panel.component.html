@@ -23,6 +23,18 @@
           </app-toggle>
         }
       </div>
+      <div class="vs__shapes">
+        <app-toggle size="sm" [fullWidth]="true" [label]="t.shapes.toggle" [checked]="state.shapesOn()" [disabled]="!!shapes.blocked()" (checkedChange)="setShapes($event)">
+        </app-toggle>
+        <app-info-tip [label]="t.shapes.toggle" [text]="t.shapes.toggleHint + ' ' + t.shapes.about"></app-info-tip>
+      </div>
+      @if (shapes.blocked(); as why) {
+        <p class="pn__hint pn__hint--off">{{ t.shapes.blocked[why] }}</p>
+      } @else if (shapes.outlinesFailed()) {
+        <p class="pn__hint vs__error" role="alert">{{ t.shapes.error }}</p>
+      } @else if (state.shapesOn() && shapes.loading()) {
+        <p class="pn__hint" role="status">{{ t.shapes.loading }}</p>
+      }
       @if (windReady && state.windOn()) {
         <div class="pn__row">
           <app-switcher size="sm" [options]="windLevelOptions()" [value]="state.windLevel()" [ariaLabel]="t.wind.height" (valueChange)="$event && state.windLevel.set($event)">
@@ -52,6 +64,24 @@
         </app-switcher>
       </section>
     }
+
+    <section class="pn__group" [attr.aria-labelledby]="uid + '-occ'">
+      <div class="pn__head">
+        <h3 class="pn__label" [id]="uid + '-occ'">{{ t.shapes.title }}</h3>
+        <app-info-tip [label]="t.shapes.title" [text]="t.shapes.mapHint + ' ' + t.shapes.about"></app-info-tip>
+      </div>
+      <app-switcher size="sm" [fullWidth]="true" [options]="shapeMapOptions()" [value]="state.shapeMap()" [ariaLabel]="t.shapes.title" (valueChange)="$event && setShapeMap($event)">
+      </app-switcher>
+      @if (state.species() !== 'h2o') {
+        <p class="pn__hint pn__hint--off">{{ t.shapes.blocked.species }}</p>
+      } @else if (state.shapeMap() !== 'off') {
+        <app-switcher size="sm" [fullWidth]="true" [options]="periodOptions()" [value]="state.shapePeriod()" [ariaLabel]="t.shapes.period" (valueChange)="$event && state.shapePeriod.set($event)">
+        </app-switcher>
+        @if (shapes.mapFailed()) {
+          <p class="pn__hint vs__error" role="alert">{{ t.shapes.error }}</p>
+        }
+      }
+    </section>
 
     <section class="pn__group vs__planet" [attr.aria-labelledby]="uid + '-planet'">
       <h3 class="pn__label" [id]="uid + '-planet'">{{ t.basemap }}</h3>

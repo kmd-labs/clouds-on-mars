@@ -10,7 +10,7 @@ const GAPS: GapMode[] = ['raw', 'A', 'C', 'D', 'E'];
 const SPECIES: Species[] = ['h2o', 'co2', 'dust'];
 
 /**
- * Keeps the view in the URL hash (#d=dataset&t=date&v=view&s=species&m=base&g=gaps&w=window&c=colours&cs=colour-scale-top&b=planet&wnd=sfc|cld),
+ * Keeps the view in the URL hash (#d=dataset&t=date&v=view&s=species&m=base&g=gaps&w=window&c=colours&cs=colour-scale-top&b=planet&wnd=sfc|cld&sh=shape-outlines&oc=occurrence-class&op=year),
  * so a reload restores it and a copied link opens the same day and settings.
  */
 @Injectable({ providedIn: 'root' })
@@ -39,6 +39,10 @@ export class UrlStateService {
       if (this.state.indexMax() !== LINK_DEFAULTS.indexMax) p.set('cs', String(this.state.indexMax()));
       p.set('b', this.state.basemap());
       if (this.state.windOn()) p.set('wnd', this.state.windLevel());
+      if (this.state.shapesOn()) p.set('sh', '1');
+      const occ = this.state.shapeMap();
+      if (occ !== 'off') p.set('oc', occ);
+      if (occ !== 'off' && this.state.shapePeriod() === 'year') p.set('op', 'year');
       const cmp = this.state.compareId();
       if (cmp) p.set('x', cmp);
       const pin = this.state.comparePin();
@@ -80,6 +84,9 @@ export class UrlStateService {
       this.state.indexMax.set(INDEX_SCALES.find(v => String(v) === p.get('cs')) ?? LINK_DEFAULTS.indexMax);
       this.state.basemap.set(base ?? LINK_DEFAULTS.basemap);
     }
+    this.state.shapesOn.set(p.get('sh') === '1');
+    this.state.shapeMap.set(pick('oc', ['disk', 'wave'] as const) ?? 'off');
+    this.state.shapePeriod.set(p.get('op') === 'year' ? 'year' : 'season');
     if (p.get('m') === 'base') this.state.displayMode.set('base');
     if (p.get('bw') === '10') this.state.baselineWindow.set(10);
     const wnd = pick<WindLevel>('wnd', WIND_LEVELS);

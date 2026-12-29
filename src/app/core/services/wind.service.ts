@@ -23,7 +23,7 @@ export interface WindIndex {
 }
 
 /** gunzip unless the server already inflated it (same rule as the other data services). */
-async function fetchBytes(url: string): Promise<Uint8Array> {
+export async function fetchBytes(url: string): Promise<Uint8Array> {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
   const raw = new Uint8Array(await r.arrayBuffer());

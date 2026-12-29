@@ -24,6 +24,11 @@ export type Basemap = 'red' | 'grey' | 'contrast' | 'topo' | 'briefing' | 'none'
 /** The order is also the globe shader's uBase. */
 export const BASEMAPS: Basemap[] = ['red', 'grey', 'contrast', 'topo', 'briefing', 'none'];
 
+/** Cloud shapes that are detected automatically (see ShapesService). */
+export type ShapeClass = 'disk' | 'wave';
+/** Period of the occurrence map: the 30° Ls bin of the selected day, or the whole year. */
+export type ShapePeriod = 'season' | 'year';
+
 export interface Layers {
   clouds: boolean;
   caps: boolean;
@@ -124,6 +129,11 @@ export class MarsStateService {
   readonly windOn = signal(false);
   readonly windLevel = signal<WindLevel>('sfc');
   readonly view = signal<View>(DEFAULT_START.view);
+  /** Outlines around the shapes detected on the shown day (hash `sh=1`). Off by default. */
+  readonly shapesOn = signal(false);
+  /** Map of how often a shape appears, in place of the cloud layer (hash `oc=disk|wave`, `op=year`). */
+  readonly shapeMap = signal<'off' | ShapeClass>('off');
+  readonly shapePeriod = signal<ShapePeriod>('season');
   /** Set when opening the heights view switched the dataset to MCS (the view shows a one-line note). */
   readonly heightsNote = signal(false);
   /** Split-screen comparison: dataset shown right of the divider (null = off), divider position 0..1. */
@@ -229,6 +239,9 @@ export class MarsStateService {
     this.speed.set(d.speed);
     this.layers.set({ ...d.layers });
     this.windOn.set(false);
+    this.shapesOn.set(false);
+    this.shapeMap.set('off');
+    this.shapePeriod.set('season');
     this.comparePin.set(null);
     if (this.compareId()) void this.selectCompare(null);
     await this.selectDataset(d.dataset, d.date);

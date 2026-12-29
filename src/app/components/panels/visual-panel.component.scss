@@ -18,6 +18,19 @@
   gap: 2px;
 }
 
+// The shapes switch, with its explanation beside it
+.vs__shapes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+
+  app-toggle {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
 .vs__error {
   color: color("danger-text");
 }

@@ -35,6 +35,8 @@ import { MarsStateService } from '../../core/services/mars-state.service';
 import { RoversService } from '../../core/services/rovers.service';
 import { WindLevel, WindService } from '../../core/services/wind.service';
 import { WindLayer } from './wind.layer';
+import { ShapesLayer } from './shapes.layer';
+import { OCC_H, OCC_MAX, OCC_NO_DATA, OCC_W, ShapesService } from '../../core/services/shapes.service';
 import { displayFont } from '../../core/utils/fonts';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { LANDERS } from '../../core/constants/landers';
@@ -127,6 +129,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   @ViewChild('canvasRef', { static: true }) canvasRef!: ElementRef<HTMLCanvasElement>;
   @ViewChild('markersRef', { static: true }) markersRef!: ElementRef<HTMLDivElement>;
   @ViewChild('overlayRef', { static: true }) overlayRef!: ElementRef<SVGSVGElement>;
+  @ViewChild('shapesRef', { static: true }) shapesRef!: ElementRef<SVGSVGElement>;
 
   private readonly ngZone = inject(NgZone);
   private readonly theme = inject(ThemeService);
@@ -135,6 +138,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   private readonly roversSvc = inject(RoversService);
   private readonly i18n = inject(I18nService);
   private readonly windSvc = inject(WindService);
+  private readonly shapes = inject(ShapesService);
 
   private readonly R = 10;
   private renderer!: THREE.WebGLRenderer;
@@ -189,6 +193,10 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   private readonly mapSun = new THREE.Vector3(-0.35, 0.45, 0.82).normalize();
   /** Screen boxes of the marker labels and dots, which landmark labels keep clear of. */
   private markerBoxes: Box[] = [];
+  /** Screen boxes of the landmark names on the 2D map. */
+  private featureBoxes: Box[] = [];
+  private shapesLayer?: ShapesLayer;
+  private occTex?: THREE.DataTexture;
   private handledFocus = 0;
   private markers: Marker[] = [];
   private flight: { from: THREE.Vector3; to: THREE.Vector3; t: number } | null = null;
@@ -200,7 +208,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   private readonly onResize = () => this.handleResize();
 
   // ---- split-screen comparison (template)
-  readonly compareOn = computed(() => !!this.data.compareMeta() || this.state.comparePin() !== null);
+  readonly compareOn = computed(() => (!!this.data.compareMeta() || this.state.comparePin() !== null) && !this.shapes.map());
   /** Pinned-day comparison (same dataset on both sides) rather than another dataset. */
   readonly pinMode = computed(() => this.state.comparePin() !== null);
   readonly splitPct = computed(() => this.state.split() * 100);
@@ -317,6 +325,17 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
 
     effect(() => this.applyLook());
 
+    // The occurrence map takes the cloud layer's place as soon as its file is there
+    effect(() => this.applyShapeMap());
+
+    // The day's outlines are redrawn with the next frame
+    effect(() => {
+      this.shapes.halves();
+      this.shapes.outlinesOn();
+      this.i18n.t();
+      this.requestRender();
+    });
+
     effect(() => {
       this.state.layers();
       this.state.selected();
@@ -376,6 +395,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       // Settings and a view restored from the URL were set before the scene existed
       this.applyLook();
       this.applyOverlays();
+      this.applyShapeMap();
       if (this.state.view() !== 'globe') this.setView(this.state.view());
       this.applyFocus();
       this.animate(0);
@@ -427,6 +447,31 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       if (basemap === 'briefing') void this.loadElevation();
     }
     for (const m of this.markers) m.el.hidden = !layers[m.kind === 'rover' ? 'rovers' : 'landers'];
+    this.requestRender();
+  }
+
+  /** Fill the occurrence texture (or switch the map off): x = share / top of the scale, premultiplied by validity. */
+  private applyShapeMap(): void {
+    const map = this.shapes.map();
+    const uniforms = this.cloudMat?.uniforms;
+    if (!uniforms) return;
+    uniforms['uOccOn'].value = map ? 1 : 0;
+    if (map) {
+      if (!this.occTex) {
+        this.occTex = new THREE.DataTexture(new Uint8Array(OCC_W * OCC_H * 4), OCC_W, OCC_H, THREE.RGBAFormat);
+        this.occTex.wrapS = THREE.RepeatWrapping;
+        this.occTex.magFilter = this.occTex.minFilter = THREE.LinearFilter;
+        this.disposables.push(this.occTex);
+      }
+      const px = this.occTex.image.data as Uint8Array;
+      for (let i = 0; i < map.share.length; i++) {
+        const ok = map.share[i] !== OCC_NO_DATA;
+        px[i * 4] = ok ? Math.round(Math.min(1, map.share[i] / 254 / map.max) * 255) : 0;
+        px[i * 4 + 1] = ok ? 255 : 0;
+      }
+      this.occTex.needsUpdate = true;
+      uniforms['uOcc'].value = this.occTex;
+    }
     this.requestRender();
   }
 
@@ -996,6 +1041,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         uHasData: { value: 0 },
         uVeil: { value: 1 },
         uImagery: { value: 0 },
+        uOcc: { value: null },
+        uOccOn: { value: 0 },
         uNearFade: { value: 1 },
         uSunDir: { value: this.sunDir }
       },
@@ -1029,6 +1076,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         uniform float uHasData;
         uniform float uVeil;      // 0 hides the "no data" tint (picture capture only)
         uniform float uImagery;
+        uniform sampler2D uOcc;   // how often a shape appears (2° cells): x and validity, premultiplied
+        uniform float uOccOn;     // 1: that map takes the place of the day's clouds
         uniform float uNearFade;
         uniform vec3 uSunDir;
         varying vec2 vUv;
@@ -1116,10 +1165,25 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
           return vec3(t.g > 0.001 ? t.r / t.g * 1.275 : 0.0, t.g, t.g > 0.001 ? t.a / t.g : 0.0);
         }
 
+        // The occurrence map, interpolated over its own valid cells (premultiplied) with the cell centres keeping
+        // their values, so the peaks read true against the legend. Whether a place has data at all is decided by
+        // its own cell: nothing is smeared into cells without enough days
+        vec3 occurrence(vec2 uv) {
+          const vec2 size = vec2(180.0, 90.0);
+          float known = step(0.5, texture2D(uOcc, (floor(uv * size) + 0.5) / size).g);
+          vec2 p = uv * size - 0.5;
+          vec2 f = fract(p);
+          // Halfway between straight and eased steps: round spots without the diamonds of bilinear filtering
+          vec2 e = mix(f, f * f * (3.0 - 2.0 * f), 0.6);
+          vec2 t = texture2D(uOcc, (floor(p) + e + 0.5) / size).rg;
+          return vec3(t.g > 0.001 ? t.r / t.g : 0.0, known, 1.0);
+        }
+
         void main() {
-          if (uHasData < 0.5 || uShowClouds < 0.5) discard;
+          bool occ = uOccOn > 0.5;
+          if (uShowClouds < 0.5 || (!occ && uHasData < 0.5)) discard;
           vec2 duv = vec2(vUv.x, 1.0 - vUv.y);
-          if (uImagery > 0.5) {
+          if (uImagery > 0.5 && !occ) {
             // False-colour picture: linear filtering blends with unobserved (zero) texels, so divide by alpha
             vec4 ti = blend(uF0, uF1, uF2, uF3, duv);
             if (ti.a < 0.03) discard;
@@ -1131,7 +1195,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
             return;
           }
           bool right = uCompare > 0.5 && gl_FragCoord.x > uSplitPx;
-          vec3 c = field(right ? blend(uC0, uC1, uC2, uC3, duv) : blend(uF0, uF1, uF2, uF3, duv));
+          vec3 c = occ ? occurrence(duv) : field(right ? blend(uC0, uC1, uC2, uC3, duv) : blend(uF0, uF1, uF2, uF3, duv));
           float x = c.x, valid = c.y, q = c.z;
           // Quality 1 = seen that day; older or interpolated fills fade, model fills (< 0.35) are stippled
           float fresh = mix(0.42, 1.0, smoothstep(0.25, 1.0, q));
@@ -1167,11 +1231,13 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
             col = mix(vec3(0.62, 0.66, 0.98), vec3(0.86, 0.90, 1.0), k) * light;
             alpha = k * 0.85 * valid * fresh * stipple;
           } else {
-            // Water ice: white clouds
-            float k = smoothstep(0.07, 1.0, x);
+            // Water ice: white clouds. The occurrence map is even from zero: small shares must not vanish
+            float k = occ ? clamp(x, 0.0, 1.0) : smoothstep(0.07, 1.0, x);
             col = mix(vec3(0.86, 0.90, 0.98), vec3(1.0), k) * light;
             alpha = pow(k, 0.8) * 0.95 * valid * fresh * stipple;
           }
+          // Places where the shape was (almost) never found stay clear
+          if (occ) alpha *= smoothstep(0.015, 0.14, x);
           // No observation and no fill (polar night, gaps in raw mode): a light veil reads as "unknown"
           float none = (1.0 - smoothstep(0.0, 0.6, valid)) * uVeil;
           // On the dark planet a veil alone would pass for thin haze: it is finely hatched there
@@ -1479,12 +1545,59 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
 
     if (this.mapOn) this.drawMap(dt);
     else this.drawGlobe(dt);
+    this.drawShapes();
 
     // Carry on only while something is animating (a glide, a fade, a flight, playback) or changed during the frame
     const busy = !!this.flight || !!this.mapTween || this.dayBusy || this.dirty || (!!this.wind?.animating && !document.hidden);
     if (busy && !this.animId) this.ngZone.runOutsideAngular(() => (this.animId = requestAnimationFrame(this.animate)));
     else this.lastTime = 0;
   };
+
+  /** The outlines of the shown day over the frame just drawn; nothing is computed while they are off. */
+  private drawShapes(): void {
+    const halves = this.shapes.outlinesOn() && this.state.view() !== 'heights' ? this.shapes.halves() : null;
+    if (!halves?.some(h => h.list?.length)) {
+      this.shapesLayer?.clear();
+      return;
+    }
+    this.shapesLayer ??= new ShapesLayer(this.shapesRef.nativeElement);
+    const canvas = this.canvasRef.nativeElement;
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    const t = this.i18n.t().shapes.labels;
+    const view = {
+      width: w,
+      height: h,
+      halves,
+      splitX: this.state.split() * w,
+      labels: t,
+      measure: (text: string) => this.capsWidth(text, 10.5, 0.1),
+      taken: [...this.markerBoxes, ...(this.mapOn ? this.featureBoxes : [])]
+    };
+    if (this.mapOn) {
+      const c = this.orthoCam.position;
+      const upp = this.currentMapFrame()?.upp;
+      if (!upp) return;
+      const point = (lat: number, lon: number): [number, number] => [(lon - c.x) / upp + w / 2, h / 2 - (lat - c.y) / upp];
+      const [l, top] = point(90, -180);
+      const [r, bottom] = point(-90, 180);
+      this.shapesLayer.draw({ ...view, map: { point, centreLon: c.x, edge: [l, top, r, bottom] } });
+    } else {
+      const radius = this.R * 1.005;
+      const eye = this.camera.position;
+      this.shapesLayer.draw({
+        ...view,
+        facing: (lat, lon) => this.latLonToVec(lat, lon, 1, this.tmpN).dot(this.camDir.copy(eye).normalize()) > this.R / eye.length() + 0.25,
+        globe: (lat, lon) => {
+          const p = this.latLonToVec(lat, lon, radius, this.tmpV);
+          // Visible a little inside the horizon, so no stray slivers of outline sit on the limb
+          if (p.dot(eye) <= radius * (this.R + 0.03 * eye.length())) return null;
+          p.project(this.camera);
+          return [(p.x * 0.5 + 0.5) * w, (-p.y * 0.5 + 0.5) * h];
+        }
+      });
+    }
+  }
 
   /** Playback and the blend between days, once per drawn frame. */
   private stepDays(): void {
@@ -1860,6 +1973,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.scaleW = barW;
     // The scale bar and, where it lies over the map, the ruler are kept clear as well
     const taken: Box[] = [...this.markerBoxes, [barR - barW - 6, vis.t, vis.r, barY + 10]];
+    // The names of the detected shapes keep clear of the landmark names
+    this.featureBoxes = [];
     if (!out.b) taken.push([vis.l, vis.b - 28, vis.r, vis.b]);
     if (!out.l) taken.push([vis.l, vis.t, vis.l + 44, vis.b]);
 
@@ -1883,6 +1998,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       const spot = spots.find(s => free(s.box));
       if (!spot) continue;
       taken.push(spot.box);
+      this.featureBoxes.push(spot.box);
       const mark = area ? '' : `<path d="M${n(x)} ${n(y - 3.5)}l3.5 6h-7z"/>`;
       parts.push(
         `<g class="f${f.major ? ' f--major' : ''}${area ? ' f--area' : ''}">${mark}<text x="${n(spot.tx)}" y="${n(spot.ty)}" text-anchor="${spot.anchor}">${f.name}</text></g>`

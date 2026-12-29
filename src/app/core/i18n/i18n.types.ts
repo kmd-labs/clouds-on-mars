@@ -85,6 +85,38 @@ export interface Dict {
     cloudScale: string;
     cloudScaleHint: string;
   };
+  /** Automatically detected cloud shapes: the outlines of a day and the map of how often they appear. */
+  shapes: {
+    /** The switch under Show, its (i) text and the name beside an outline. */
+    toggle: string;
+    toggleHint: string;
+    labels: { disk: string; wave: string };
+    /** Shared by both (i) texts: who detects, what is missed, how accurate. */
+    about: string;
+    /** The occurrence section: heading, switches and (i) text. */
+    title: string;
+    off: string;
+    classes: { disk: string; wave: string };
+    period: string;
+    periods: { season: string; year: string };
+    mapHint: string;
+    /** Why a control is disabled. */
+    blocked: { species: string; baseline: string; dataset: string };
+    loading: string;
+    error: string;
+    /** The day's count; forms by Intl.PluralRules, {n} = count. */
+    count: { disk: Record<'one' | 'few' | 'many' | 'other', string>; wave: Record<'one' | 'few' | 'many' | 'other', string> };
+    none: string;
+    notAnalysed: string;
+    wavesSkipped: string;
+    /** Legend of the occurrence map. */
+    legendName: { disk: string; wave: string };
+    legendInterp: string;
+    legendSource: string;
+    /** How cells without enough analysable days look: veiled, or hatched on the dark planet. */
+    noData: string;
+    noDataHatched: string;
+  };
   /** 2D map scale bar: where its east-west length holds. {lat} = "30°N". */
   map: { scaleEquator: string; scaleAt: string };
   /** The Analysis panel: atmospheric layer, analysis and gap filling. */

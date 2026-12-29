@@ -2,9 +2,10 @@ import { Component, computed, inject, input, output } from '@angular/core';
 import { LucideAngularModule, BookOpen, Globe, Layers as LayersIcon, Map as MapIcon } from 'lucide-angular';
 import { PopupService, SwitcherComponent, SwitcherOption, ToggleComponent } from '@kmd/design-system';
 import { CloudsDataService } from '../../core/services/clouds-data.service';
+import { ShapesService } from '../../core/services/shapes.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { InfoTipComponent } from '../info/info-tip.component';
-import { BASEMAPS, Basemap, CloudStyle, INDEX_SCALES, Layers, MarsStateService, SPEEDS, STYLES, View } from '../../core/services/mars-state.service';
+import { BASEMAPS, Basemap, CloudStyle, INDEX_SCALES, Layers, MarsStateService, ShapeClass, ShapePeriod, SPEEDS, STYLES, View } from '../../core/services/mars-state.service';
 import { WIND_LAYER_READY, WIND_LEVELS, WindLevel, WindService } from '../../core/services/wind.service';
 import { GlossaryComponent } from '../glossary/glossary.component';
 
@@ -27,6 +28,7 @@ export class VisualPanelComponent {
   private readonly popup = inject(PopupService);
   private readonly windSvc = inject(WindService);
   private readonly data = inject(CloudsDataService);
+  readonly shapes = inject(ShapesService);
 
   readonly sheet = input(false);
   /** The view changed (the phone sheet closes to show it). */
@@ -79,6 +81,39 @@ export class VisualPanelComponent {
     const w = this.i18n.t().wind;
     return WIND_LEVELS.map(l => ({ value: l, label: w.levels[l], tooltip: w.levelHints[l] }));
   });
+
+  readonly shapeMapOptions = computed<SwitcherOption<'off' | ShapeClass>[]>(() => {
+    const t = this.i18n.t().shapes;
+    const disabled = this.state.species() !== 'h2o';
+    return [
+      { value: 'off', label: t.off },
+      { value: 'disk', label: t.classes.disk, disabled },
+      { value: 'wave', label: t.classes.wave, disabled }
+    ];
+  });
+
+  readonly periodOptions = computed<SwitcherOption<ShapePeriod>[]>(() => {
+    const t = this.i18n.t().shapes.periods;
+    return [
+      { value: 'season', label: t.season },
+      { value: 'year', label: t.year }
+    ];
+  });
+
+  // A failed download is retried by switching off and on again
+  setShapes(on: boolean): void {
+    if (on) this.shapes.retry();
+    this.state.shapesOn.set(on);
+  }
+
+  setShapeMap(v: 'off' | ShapeClass): void {
+    if (v !== 'off') {
+      this.shapes.retry();
+      // The map is drawn as the cloud layer: show that layer
+      if (!this.state.layers().clouds) this.state.setLayer('clouds', true);
+    }
+    this.state.shapeMap.set(v);
+  }
 
   setView(v: View): void {
     // The heights chart also picks the MCS dataset

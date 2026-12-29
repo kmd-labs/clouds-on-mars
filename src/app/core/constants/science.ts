@@ -247,6 +247,19 @@ export const PRODUCT_NOTES: { name: T; steps: T[]; limitation: T }[] = [
     }
   },
   {
+    name: { en: 'Cloud shapes: automatic detection', pl: 'Kształty chmur: automatyczne wykrywanie' },
+    steps: [
+      { en: 'KMD Labs detects disk clouds and gravity-wave fields automatically, using the shape definitions of Cloudspotting on Mars: Shapes [@cloudspotting-shapes]. These are not the labels of the project’s volunteers.', pl: 'KMD Labs automatycznie wykrywa chmury dyskowe i pola fal grawitacyjnych według definicji kształtów z projektu Cloudspotting on Mars: Shapes [@cloudspotting-shapes]. To nie są oznaczenia wolontariuszy tego projektu.' },
+      { en: 'Disk clouds are sought in MRO MARCI, MAVEN IUVS and Hope EXI maps; gravity waves only in MARCI, at 30–62° latitude, because the UV maps are too coarse to resolve them.', pl: 'Chmur dyskowych szuka się na mapach MRO MARCI, MAVEN IUVS i Hope EXI, a fal grawitacyjnych tylko w danych MARCI, na szerokościach 30–62°, bo mapy UV są na to zbyt mało szczegółowe.' },
+      { en: 'The occurrence maps give, for 2° cells, the share of analysable days in 2017–2022 with a detected shape covering the cell (MARCI, about 15:00 local time). Cells with fewer than 10 such days are marked as no data.', pl: 'Mapy częstości podają dla komórek 2° część dni z lat 2017–2022 nadających się do analizy, w których wykryty kształt obejmował komórkę (MARCI, około 15:00 czasu lokalnego). Komórki z mniej niż 10 takimi dniami są oznaczone jako brak danych.' },
+      { en: 'In a blind test two AI judges accepted 65 of 66 disk detections and 23 of 26 wave detections. The figure is probably somewhat optimistic, and no scientist has checked the detections.', pl: 'W ślepym teście dwóch sędziów AI uznało 65 z 66 wykrytych dysków i 23 z 26 pól fal. To raczej nieco zawyżony wynik, a detekcji nie sprawdził żaden naukowiec.' }
+    ],
+    limitation: {
+      en: 'Shapes are missed, mostly near gaps between scans and inside the summer cloud belt, so the occurrence shares are lower bounds. Streak, dotted, vortex and twilight clouds are not detected.',
+      pl: 'Część kształtów umyka, głównie przy lukach między skanami i w letnim pasie chmur, więc częstości są zaniżone. Smug ani chmur kropkowych, wirowych i zmierzchowych nie wykrywamy.'
+    }
+  },
+  {
     name: { en: 'Mix UV: EXI + IUVS', pl: 'Mix UV: EXI + IUVS' },
     steps: [
       { en: 'IUVS is quantile-mapped onto the EXI scale, fitted only on dates and cells seen by both.', pl: 'IUVS dopasowuje się kwantylowo do skali EXI, wyłącznie na datach i komórkach widzianych przez oba instrumenty.' },

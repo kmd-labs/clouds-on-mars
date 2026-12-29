@@ -1,9 +1,10 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { LucideAngularModule, Pause, Play, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ChevronUp, ChevronDown, Info, Loader, RefreshCw } from 'lucide-angular';
+import { LucideAngularModule, Pause, Play, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ChevronUp, ChevronDown, Info, Loader, RefreshCw, Shapes } from 'lucide-angular';
 import { ButtonComponent, ToggleComponent, TooltipDirective, BreakpointService } from '@kmd/design-system';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { CloudsDataService } from '../../core/services/clouds-data.service';
 import { WindService } from '../../core/services/wind.service';
+import { ShapesService } from '../../core/services/shapes.service';
 import { windRampCss } from '../../core/constants/wind-ramp';
 import { DEFAULT_START, MarsStateService } from '../../core/services/mars-state.service';
 import { isAphelionCloudSeason, northernSeason } from '../../core/utils/mars-season';
@@ -38,11 +39,12 @@ export class DockComponent {
   readonly data = inject(CloudsDataService);
   readonly bp = inject(BreakpointService);
   private readonly windSvc = inject(WindService);
+  readonly shapes = inject(ShapesService);
 
   /** One-time highlight around the play button. */
   readonly playHint = playHint();
 
-  readonly icons = { Pause, Play, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ChevronUp, ChevronDown, Info, Loader, RefreshCw };
+  readonly icons = { Pause, Play, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ChevronUp, ChevronDown, Info, Loader, RefreshCw, Shapes };
 
   // ---- load states
 
@@ -223,6 +225,48 @@ export class DockComponent {
     if (!this.state.availableSpecies().includes(sp)) return t.panel.emptyNotMeasured.replace('{layer}', layer);
     if (f.coverage <= 0) return (this.state.gapMode() === 'raw' ? t.panel.emptyNoObs : t.panel.emptyNoObsFilled).replace('{layer}', layer);
     return null;
+  });
+
+  /** Legend of the occurrence map while it is on the globe or the 2D map. */
+  readonly occLegend = computed(() => {
+    const map = this.shapes.map();
+    if (!map) return null;
+    const t = this.i18n.t();
+    const ls = map.period === 'season' ? `Ls ${map.bin * 30}–${(map.bin + 1) * 30}°` : null;
+    return {
+      name: t.shapes.legendName[map.cls],
+      max: `${Math.round(map.max * 100)}%${map.period === 'season' ? '+' : ''}`,
+      period: ls ?? t.shapes.periods.year,
+      noData: this.state.basemap() === 'briefing' ? t.shapes.noDataHatched : t.shapes.noData,
+      about: `${t.shapes.mapHint} ${t.shapes.about}`
+    };
+  });
+
+  /** One line on the shown day's outlines, floating above the dock (so the dock never moves). */
+  readonly shapeCount = computed(() => {
+    // Each half that can have detections; in a split screen each is named
+    const halves = this.shapes.halves().filter(h => this.shapes.hasSet(h.dataset));
+    if (!halves.length || this.shapes.loading() || this.shapes.outlinesFailed()) return null;
+    const t = this.i18n.t();
+    const rules = new Intl.PluralRules(t.htmlLang);
+    return halves
+      .map(half => {
+        let text = t.shapes.notAnalysed;
+        if (half.list) {
+          const parts = (['disk', 'wave'] as const).flatMap(cls => {
+            const n = half.list!.filter(d => d[0] === cls).length;
+            const forms = t.shapes.count[cls];
+            const form = rules.select(n) as keyof typeof forms;
+            return n ? [(forms[form] ?? forms.other).replace('{n}', String(n))] : [];
+          });
+          text = parts.join(', ') || t.shapes.none;
+          if (half.wavesSkipped) text += ` · ${t.shapes.wavesSkipped}`;
+        }
+        const split = half.side !== 'all' && this.state.comparePin() === null;
+        const name = split ? `${t.datasetShort[half.dataset] ?? half.dataset}: ` : '';
+        return name + text;
+      })
+      .join(' | ');
   });
 
   /** Legend for the selected species and dataset encoding: meaning, unit (never a physical unit for an index), range. */

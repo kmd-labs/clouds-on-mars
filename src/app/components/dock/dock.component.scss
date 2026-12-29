@@ -221,6 +221,18 @@ $label-col: 72px; // two 28 px step buttons + the slider's margin + its 8 px ins
   font-size: 11px;
 }
 
+.dock__found {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: color("text-main");
+
+  lucide-icon {
+    display: inline-flex;
+    color: var(--hud-ice);
+  }
+}
+
 // The Earth date, with the animation switch under the playback buttons
 .dock__earth {
   display: flex;
@@ -380,6 +392,11 @@ $label-col: 72px; // two 28 px step buttons + the slider's margin + its 8 px ins
   grid-template-columns: minmax(0, 1fr) 264px;
   align-items: stretch; // the two columns start and end together
   gap: var(--s-3) calc(2 * var(--s-4));
+}
+
+// The occurrence map has no coverage of a day beside its legend
+.dock__side.dock__side--one {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .dock__legends {

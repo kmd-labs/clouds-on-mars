@@ -91,6 +91,37 @@ export const EN: Dict = {
     cloudScale: 'Cloud scale',
     cloudScaleHint: 'The index value at which the colour is strongest. A lower value shows thin clouds better, but thick ones then look alike and the edges of the scans show more. The data do not change.'
   },
+  shapes: {
+    toggle: 'Cloud shapes',
+    toggleHint: 'Outlines the shapes detected on the selected day: solid for disk clouds, dashed for gravity-wave fields.',
+    labels: { disk: 'Disk', wave: 'Wave' },
+    about: 'Automatic detection by KMD Labs, using the shape definitions of the Zooniverse project “Cloudspotting on Mars: Shapes”. These are not the volunteers’ labels. It misses shapes, mostly near gaps between scans and inside the summer cloud belt, so counts and shares are lower bounds. Gravity waves are detected only in MRO MARCI data, at 30–62° latitude. Streak, dotted, vortex and twilight clouds are not detected. In a blind test two AI judges accepted 65 of 66 disk detections and 23 of 26 wave detections, probably a somewhat optimistic figure. No scientist has checked them.',
+    title: 'Cloud shape occurrence',
+    off: 'Off',
+    classes: { disk: 'Disk clouds', wave: 'Gravity waves' },
+    period: 'Period',
+    periods: { season: 'This season', year: 'Whole year' },
+    mapHint: 'A map of the share of analysable days with the shape detected at each place (MRO MARCI, 2017–2022), shown instead of the clouds. “This season” is the 30° Ls period of the selected day.',
+    blocked: {
+      species: 'Water-ice layer only',
+      baseline: 'Not in the seasonal baseline',
+      dataset: 'No detections for MCS: it has no cloud pictures'
+    },
+    loading: 'Loading cloud shapes…',
+    error: 'Could not load the cloud shapes. Switch off and on to retry.',
+    count: {
+      disk: { one: '{n} disk cloud', few: '{n} disk clouds', many: '{n} disk clouds', other: '{n} disk clouds' },
+      wave: { one: '{n} gravity-wave field', few: '{n} gravity-wave fields', many: '{n} gravity-wave fields', other: '{n} gravity-wave fields' }
+    },
+    none: 'No shapes detected on this day',
+    notAnalysed: 'This day was not analysed for shapes',
+    wavesSkipped: 'waves not analysed',
+    legendName: { disk: 'How often: disk clouds', wave: 'How often: gravity waves' },
+    legendInterp: 'Share of analysable days with this shape detected here',
+    legendSource: 'MRO MARCI, 2017–2022, about 15:00 local time',
+    noData: 'veiled = too few days to tell',
+    noDataHatched: 'hatched = too few days to tell'
+  },
   map: { scaleEquator: 'at the equator', scaleAt: 'at {lat}' },
   mode: {
     analysis: 'Analysis',
