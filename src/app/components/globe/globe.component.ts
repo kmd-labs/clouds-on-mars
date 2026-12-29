@@ -1740,6 +1740,13 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
 
     this.updateOrbitRotateSpeed();
     this.controls.update();
+    // The layers lie a fraction of a percent above each other: from far away a fixed, very close near plane leaves too
+    // little depth precision to tell them apart, and specks of ground show through (small globe on a phone)
+    const near = Math.max(0.005, (this.camera.position.length() - this.R * 1.05) * 0.5);
+    if (Math.abs(near - this.camera.near) > 0.02 * this.camera.near) {
+      this.camera.near = near;
+      this.camera.updateProjectionMatrix();
+    }
     // Where the view is centred, for the mini-map (the inverse of latLonToVec)
     const eye = this.camera.position;
     const lon = Math.atan2(eye.z, -eye.x) / DEG - 180;
