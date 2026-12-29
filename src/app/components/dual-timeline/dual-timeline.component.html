@@ -41,6 +41,9 @@
       <span class="dt__gap" [style.--from]="g.from" [style.--to]="g.to" aria-hidden="true"></span>
     }
     <span class="dt__progress" data-grow aria-hidden="true"></span>
+    @for (i of marks(); track i) {
+      <span class="dt__mark" [style.--f]="pos(i)" aria-hidden="true"></span>
+    }
     <input
       type="range"
       class="dt__input"

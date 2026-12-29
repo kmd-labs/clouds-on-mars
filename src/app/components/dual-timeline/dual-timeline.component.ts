@@ -52,6 +52,8 @@ export class DualTimelineComponent {
   readonly index = input.required<number>();
   readonly labels = input.required<DualTimelineLabels>();
   readonly indexChange = output<number>();
+  /** Days to mark on the line (frame indices), e.g. those with a photo. */
+  readonly marks = input<number[]>([]);
 
   /** Rendered width (px), so labels are thinned by real spacing rather than a share of the track. */
   private readonly width = signal(600);

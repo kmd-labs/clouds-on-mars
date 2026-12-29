@@ -122,6 +122,39 @@ export const EN: Dict = {
     noData: 'veiled = too few days to tell',
     noDataHatched: 'hatched = too few days to tell'
   },
+  vmc: {
+    toggle: 'VMC photos',
+    about:
+      'Visible-light photos from the Visual Monitoring Camera on ESA’s Mars Express, laid on the planet under the clouds. KMD Labs solved where each one lies from the planet’s edge and surface markings: median error 10–30 km for 20 of 21 pictures, 67 km for 26 Nov 2025, more near the edge. That holds for the surface; high clouds may appear shifted by tens of km. The photos show visible light, the cloud maps mostly ultraviolet: the two do not always show the same clouds.',
+    blocked: {
+      heights: 'VMC photos are shown on the globe and the 2D map only.',
+      baseline: 'VMC photos belong to single days: not shown with the seasonal baseline.',
+      occurrence: 'VMC photos belong to single days: not shown with the shape occurrence map.'
+    },
+    title: 'Mars Express VMC',
+    sameDay: 'Same day as the cloud map, not the same moment.',
+    exiLater: 'Nearest EXI image in time: {t} later.',
+    exiEarlier: 'Nearest EXI image in time: {t} earlier.',
+    accuracy: 'Placed to about {km} km on the surface; worse near the edge.',
+    wide: 'Its southern strip is seen very obliquely: placement is less exact there.',
+    light: 'Visible light: clouds can differ from the map.',
+    source: 'Source file (PDS)',
+    showGlobe: 'Show on globe',
+    showMap: 'Show on map',
+    previous: 'Previous photo',
+    next: 'Next photo',
+    enlarge: 'Enlarge the photo',
+    pick: 'Photo taken at {time} UTC',
+    expand: 'Show photo details',
+    collapse: 'Hide photo details',
+    none: 'No VMC photo on this day.',
+    nearest: 'Nearest photo: {date}',
+    outside: 'VMC photos here cover {from} – {to}.',
+    open: 'Open Mix UV on {date}',
+    loading: 'Loading photos…',
+    error: 'Could not load the VMC photos. Switch them off and on to try again.',
+    viewerNote: 'The camera’s own view, before projection onto the map. Calibrated colour, brightness adjusted for display.'
+  },
   map: { scaleEquator: 'at the equator', scaleAt: 'at {lat}' },
   mode: {
     analysis: 'Analysis',

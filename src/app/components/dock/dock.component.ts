@@ -5,6 +5,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { CloudsDataService } from '../../core/services/clouds-data.service';
 import { WindService } from '../../core/services/wind.service';
 import { ShapesService } from '../../core/services/shapes.service';
+import { VmcService } from '../../core/services/vmc.service';
 import { windRampCss } from '../../core/constants/wind-ramp';
 import { DEFAULT_START, MarsStateService } from '../../core/services/mars-state.service';
 import { isAphelionCloudSeason, northernSeason } from '../../core/utils/mars-season';
@@ -40,6 +41,7 @@ export class DockComponent {
   readonly bp = inject(BreakpointService);
   private readonly windSvc = inject(WindService);
   readonly shapes = inject(ShapesService);
+  readonly vmc = inject(VmcService);
 
   /** One-time highlight around the play button. */
   readonly playHint = playHint();

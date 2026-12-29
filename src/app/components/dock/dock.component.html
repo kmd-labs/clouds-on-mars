@@ -85,6 +85,7 @@
           [frames]="data.frames()"
           [index]="state.frameIndex()"
           [labels]="timelineLabels()"
+          [marks]="vmc.markedFrames()"
           (indexChange)="state.setFrame($event)">
         </app-dual-timeline>
         <app-button variant="ghost" size="sm" [iconOnly]="true" [ariaLabel]="t.nextDay" [appTooltip]="t.nextDay" (btnClick)="state.step(1)">

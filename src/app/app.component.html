@@ -73,6 +73,11 @@
     <app-heights></app-heights>
   }
 
+  <!-- The shown day's Mars Express VMC photo (only while the photos are on) -->
+  @if (vmc.on()) {
+    <app-vmc-card [class.compact]="bp.mobile() || bp.mobileLandscape()"></app-vmc-card>
+  }
+
   <app-object-card></app-object-card>
 
   <!-- Bottom Dock: timeline, playback, legend, coverage -->

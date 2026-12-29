@@ -122,6 +122,39 @@ export const PL: Dict = {
     noData: 'zasłonięte = za mało dni, by to ocenić',
     noDataHatched: 'kreskowane = za mało dni, by to ocenić'
   },
+  vmc: {
+    toggle: 'Zdjęcia VMC',
+    about:
+      'Zdjęcia w świetle widzialnym z kamery Visual Monitoring Camera sondy Mars Express (ESA), położone na planecie pod chmurami. Położenie każdego wyznaczyło KMD Labs z brzegu tarczy i szczegółów powierzchni: mediana błędu 10–30 km dla 20 z 21 zdjęć, 67 km dla 26 lis 2025, przy brzegu więcej. Dotyczy to powierzchni; wysokie chmury mogą być przesunięte o dziesiątki km. Zdjęcia pokazują światło widzialne, a mapy chmur głównie ultrafiolet: nie zawsze widać na nich te same chmury.',
+    blocked: {
+      heights: 'Zdjęcia VMC są tylko na globie i mapie 2D.',
+      baseline: 'Zdjęcia VMC dotyczą pojedynczych dni: nie ma ich przy średniej sezonowej.',
+      occurrence: 'Zdjęcia VMC dotyczą pojedynczych dni: nie ma ich przy mapie częstości kształtów.'
+    },
+    title: 'Mars Express VMC',
+    sameDay: 'Ten sam dzień co mapa chmur, nie ta sama chwila.',
+    exiLater: 'Najbliższe w czasie zdjęcie EXI: {t} później.',
+    exiEarlier: 'Najbliższe w czasie zdjęcie EXI: {t} wcześniej.',
+    accuracy: 'Położenie na powierzchni z dokładnością ok. {km} km; przy brzegu gorzej.',
+    wide: 'Południowy pas widziany jest bardzo skośnie: położenie jest tam mniej dokładne.',
+    light: 'Światło widzialne: chmury mogą się różnić od mapy.',
+    source: 'Plik źródłowy (PDS)',
+    showGlobe: 'Pokaż na globie',
+    showMap: 'Pokaż na mapie',
+    previous: 'Poprzednie zdjęcie',
+    next: 'Następne zdjęcie',
+    enlarge: 'Powiększ zdjęcie',
+    pick: 'Zdjęcie z {time} UTC',
+    expand: 'Pokaż opis zdjęcia',
+    collapse: 'Ukryj opis zdjęcia',
+    none: 'Brak zdjęcia VMC z tego dnia.',
+    nearest: 'Najbliższe zdjęcie: {date}',
+    outside: 'Zdjęcia VMC obejmują tu okres {from} – {to}.',
+    open: 'Otwórz Mix UV z {date}',
+    loading: 'Ładowanie zdjęć…',
+    error: 'Nie udało się wczytać zdjęć VMC. Wyłącz je i włącz ponownie.',
+    viewerNote: 'Widok z kamery, przed rzutowaniem na mapę. Barwy po kalibracji, jasność dobrana do wyświetlania.'
+  },
   map: { scaleEquator: 'na równiku', scaleAt: 'na {lat}' },
   mode: {
     analysis: 'Analiza',

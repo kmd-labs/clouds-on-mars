@@ -134,6 +134,10 @@ export class MarsStateService {
   /** Map of how often a shape appears, in place of the cloud layer (hash `oc=disk|wave`, `op=year`). */
   readonly shapeMap = signal<'off' | ShapeClass>('off');
   readonly shapePeriod = signal<ShapePeriod>('season');
+  /** Mars Express VMC photos under the clouds (hash `ph`). Off by default. */
+  readonly vmcOn = signal(false);
+  /** Which photo of a day that has two (hash `ph=2` is the second). */
+  readonly vmcPick = signal(0);
   /** Set when opening the heights view switched the dataset to MCS (the view shows a one-line note). */
   readonly heightsNote = signal(false);
   /** Split-screen comparison: dataset shown right of the divider (null = off), divider position 0..1. */
@@ -242,6 +246,8 @@ export class MarsStateService {
     this.shapesOn.set(false);
     this.shapeMap.set('off');
     this.shapePeriod.set('season');
+    this.vmcOn.set(false);
+    this.vmcPick.set(0);
     this.comparePin.set(null);
     if (this.compareId()) void this.selectCompare(null);
     await this.selectDataset(d.dataset, d.date);

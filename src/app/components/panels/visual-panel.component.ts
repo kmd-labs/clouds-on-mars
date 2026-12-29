@@ -3,6 +3,7 @@ import { LucideAngularModule, BookOpen, Globe, Layers as LayersIcon, Map as MapI
 import { PopupService, SwitcherComponent, SwitcherOption, ToggleComponent } from '@kmd/design-system';
 import { CloudsDataService } from '../../core/services/clouds-data.service';
 import { ShapesService } from '../../core/services/shapes.service';
+import { VmcService } from '../../core/services/vmc.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { InfoTipComponent } from '../info/info-tip.component';
 import { BASEMAPS, Basemap, CloudStyle, INDEX_SCALES, Layers, MarsStateService, ShapeClass, ShapePeriod, SPEEDS, STYLES, View } from '../../core/services/mars-state.service';
@@ -29,6 +30,7 @@ export class VisualPanelComponent {
   private readonly windSvc = inject(WindService);
   private readonly data = inject(CloudsDataService);
   readonly shapes = inject(ShapesService);
+  readonly vmc = inject(VmcService);
 
   readonly sheet = input(false);
   /** The view changed (the phone sheet closes to show it). */
@@ -104,6 +106,11 @@ export class VisualPanelComponent {
   setShapes(on: boolean): void {
     if (on) this.shapes.retry();
     this.state.shapesOn.set(on);
+  }
+
+  setVmc(on: boolean): void {
+    if (on) this.vmc.retry();
+    this.state.vmcOn.set(on);
   }
 
   setShapeMap(v: 'off' | ShapeClass): void {

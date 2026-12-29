@@ -117,6 +117,42 @@ export interface Dict {
     noData: string;
     noDataHatched: string;
   };
+  /** Mars Express VMC photos: the switch, the photo card and the enlarged view. */
+  vmc: {
+    toggle: string;
+    /** The (i) text: what the photos are, how they are placed, what to expect. */
+    about: string;
+    blocked: { heights: string; baseline: string; occurrence: string };
+    title: string;
+    sameDay: string;
+    /** {t} = "23 min" or "6 h". */
+    exiLater: string;
+    exiEarlier: string;
+    /** {km} = the picture's placement error. */
+    accuracy: string;
+    /** Added for pictures mapped beyond the usual limit. */
+    wide: string;
+    light: string;
+    source: string;
+    showGlobe: string;
+    showMap: string;
+    previous: string;
+    next: string;
+    enlarge: string;
+    /** {time} = UTC time of one of a day's two photos. */
+    pick: string;
+    expand: string;
+    collapse: string;
+    none: string;
+    /** {date} = short date. */
+    nearest: string;
+    /** {from} and {to} = short dates. */
+    outside: string;
+    open: string;
+    loading: string;
+    error: string;
+    viewerNote: string;
+  };
   /** 2D map scale bar: where its east-west length holds. {lat} = "30°N". */
   map: { scaleEquator: string; scaleAt: string };
   /** The Analysis panel: atmospheric layer, analysis and gap filling. */

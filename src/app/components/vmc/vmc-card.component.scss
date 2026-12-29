@@ -1,0 +1,280 @@
+@use "variables" as *;
+
+:host {
+  position: fixed;
+  top: 76px;
+  right: var(--header-offset-x, 16px);
+  z-index: 18; // under the header's popovers, the object card and the dock
+  width: 288px;
+  pointer-events: none;
+
+  @include respond-to("tablet") {
+    width: 244px;
+  }
+}
+
+.vc {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  max-height: calc(100dvh - var(--dock-inset, 260px) - 88px);
+  overflow-y: auto;
+  color: color("text-main");
+  pointer-events: auto;
+  @include custom-scrollbar;
+}
+
+.vc__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.vc__title {
+  flex: 1;
+  min-width: 0;
+
+  h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: var(--hud-caps);
+    text-transform: uppercase;
+    color: var(--hud-ice);
+  }
+}
+
+.vc__when {
+  margin: 1px 0 0;
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.vc__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vc__stage {
+  flex: none;
+  aspect-ratio: 16 / 11;
+  border: 1px solid color("line");
+  border-radius: var(--hud-radius-sm);
+  overflow: hidden;
+  background: var(--hud-inset);
+}
+
+.vc__photo,
+.vc__thumb {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: #000;
+  cursor: zoom-in;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    // The planet fills the lower part of the frame; the top is mostly night sky
+    object-position: 50% 85%;
+  }
+}
+
+.vc__photo {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.vc__zoom {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: inline-flex;
+  padding: 4px;
+  border-radius: var(--hud-radius-sm);
+  color: #eef6ff;
+  background: rgba(3, 8, 18, 0.6);
+}
+
+.vc__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 100%;
+  padding: 0 12px;
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: color("text-desc");
+
+  p {
+    margin: 0;
+  }
+}
+
+.vc__actions,
+.vc__picks {
+  display: flex;
+  gap: 6px;
+}
+
+.vc__btn,
+.vc__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  border: 1px solid color("line-strong");
+  border-radius: var(--hud-radius-sm);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: color("text-main");
+  background: transparent;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: color("btn-hover");
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hud-ice);
+    outline-offset: 2px;
+  }
+}
+
+.vc__btn {
+  padding: 0 12px;
+
+  &--wide,
+  &.vc__pick {
+    flex: 1;
+  }
+
+  &[aria-pressed="true"] {
+    color: color("text-bright");
+    background: color("btn-active-blue");
+    border-color: color("btn-active-blue-border");
+  }
+}
+
+.vc__icon {
+  flex: none;
+  width: 30px;
+  padding: 0;
+}
+
+.vc__photo:focus-visible,
+.vc__thumb:focus-visible {
+  outline: 2px solid var(--hud-ice);
+  outline-offset: -2px;
+}
+
+.vc__text {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: color("text-desc");
+
+  &--lead {
+    color: color("text-main");
+    font-weight: 600;
+  }
+
+  &--error {
+    color: color("danger-text");
+  }
+}
+
+.vc__credit {
+  margin: 0;
+  padding-top: 6px;
+  border-top: 1px solid color("line");
+  font-size: 11px;
+  line-height: 1.45;
+  color: color("text-dim");
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    color: color("link-color");
+  }
+}
+
+// ---- phones: a small strip at the top right; opened, it still ends above the middle of the globe
+:host(.compact) {
+  top: 64px;
+  right: 8px;
+  width: auto;
+  max-width: calc(100vw - 16px);
+}
+
+.vc--compact {
+  gap: 6px;
+  padding: 6px 6px 6px 8px;
+  max-height: min(232px, calc(50dvh - 116px));
+
+  &.vc--open {
+    width: min(300px, calc(100vw - 16px));
+  }
+
+  .vc__head {
+    align-items: center;
+  }
+
+  .vc__when {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .vc__thumb {
+    flex: none;
+    width: 56px;
+    height: 40px;
+    border-radius: var(--hud-radius-sm);
+    overflow: hidden;
+  }
+
+  .vc__body:empty {
+    display: none;
+  }
+
+  .vc__empty {
+    gap: 6px;
+    padding: 0;
+    height: auto;
+    max-width: 200px;
+    font-size: 12px;
+  }
+
+  // The card is short here: the credit comes before the longer explanation, so it is seen without scrolling
+  .vc__text:not(.vc__text--lead, .vc__text--error) {
+    order: 1;
+  }
+
+  .vc__btn,
+  .vc__icon {
+    min-height: 34px;
+  }
+
+  .vc__icon {
+    width: 34px;
+  }
+}

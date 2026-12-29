@@ -302,3 +302,17 @@ $inset: calc(#{$thumb} / 2);
   .dt__progress { top: 19px; }
   .dt__gap { top: 18px; }
 }
+
+// Days with a photo: small ice-blue points on the line, clear of the orange of "now"
+.dt__mark {
+  position: absolute;
+  top: 2px;
+  left: calc(#{$inset} + (100% - #{$thumb}) * var(--f, 0));
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: #cfe5ff;
+  box-shadow: 0 0 0 1px rgba(3, 8, 18, 0.7);
+  pointer-events: none;
+}

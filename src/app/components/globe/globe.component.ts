@@ -36,6 +36,8 @@ import { RoversService } from '../../core/services/rovers.service';
 import { WindLevel, WindService } from '../../core/services/wind.service';
 import { WindLayer } from './wind.layer';
 import { ShapesLayer } from './shapes.layer';
+import { PHOTO_GLSL, PHOTO_MIX, VmcLayer, photoUniforms } from './vmc.layer';
+import { VmcService } from '../../core/services/vmc.service';
 import { OCC_H, OCC_MAX, OCC_NO_DATA, OCC_W, ShapesService } from '../../core/services/shapes.service';
 import { displayFont } from '../../core/utils/fonts';
 import { I18nService } from '../../core/i18n/i18n.service';
@@ -139,6 +141,12 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   private readonly i18n = inject(I18nService);
   private readonly windSvc = inject(WindService);
   private readonly shapes = inject(ShapesService);
+  private readonly vmc = inject(VmcService);
+
+  /** The VMC photo on the surface; off (and nothing downloaded) until the photos are switched on. */
+  private readonly photo = photoUniforms();
+  private vmcLayer?: VmcLayer;
+  private handledTurn = 0;
 
   private readonly R = 10;
   private renderer!: THREE.WebGLRenderer;
@@ -336,6 +344,19 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       this.requestRender();
     });
 
+    effect(() => this.applyPhoto());
+
+    // The photo card takes a side of the 2D map: frame the map beside it
+    effect(() => {
+      this.vmc.on();
+      setTimeout(() => this.renderer && this.ngZone.runOutsideAngular(() => this.handleResize()));
+    });
+
+    effect(() => {
+      this.vmc.turnRequest();
+      if (this.renderer) this.ngZone.runOutsideAngular(() => this.applyTurn());
+    });
+
     effect(() => {
       this.state.layers();
       this.state.selected();
@@ -396,8 +417,10 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       this.applyLook();
       this.applyOverlays();
       this.applyShapeMap();
+      this.applyPhoto();
       if (this.state.view() !== 'globe') this.setView(this.state.view());
       this.applyFocus();
+      this.applyTurn();
       this.animate(0);
     });
     this.buildMarkers(this.roversSvc.rovers());
@@ -413,6 +436,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.controls?.dispose();
     this.disposables.forEach(d => d.dispose());
     this.player?.dispose();
+    this.vmcLayer?.dispose();
     this.renderer?.dispose();
   }
 
@@ -473,6 +497,37 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       uniforms['uOcc'].value = this.occTex;
     }
     this.requestRender();
+  }
+
+  /** Put the shown day's VMC photo on the planet, or take it off. */
+  private applyPhoto(): void {
+    const want = this.vmc.on() ? this.vmc.current() : null;
+    const near = [this.vmc.previous(), this.vmc.next()].filter(i => i !== null);
+    const playing = this.state.playing();
+    // The clouds are never recoloured: the photo under them is dimmed a little instead, more under white clouds
+    const gain = !this.state.layers().clouds ? 1 : this.state.style() === 'natural' ? 0.55 : 0.78;
+    if (!this.renderer || (!want && !this.vmcLayer)) return;
+    this.vmcLayer ??= new VmcLayer(this.photo, this.R, this.renderer.getPixelRatio(), this.globeGroup, this.mapGroup, () => this.requestRender());
+    this.photo['uPhotoGain'].value = gain;
+    this.vmcLayer.set(want, near, playing);
+  }
+
+  /** Turn the globe, or frame the 2D map, on a photo. Unasked turns happen only when it is out of sight. */
+  private applyTurn(): void {
+    const turn = this.vmc.turnRequest();
+    if (!turn || turn.nonce === this.handledTurn) return;
+    this.handledTurn = turn.nonce;
+    const { centre, extent } = turn.image.map;
+    if (this.mapOn) {
+      if (!turn.force) return;
+      const whole = centre.lon - 75 < -180 || centre.lon + 75 > 180;
+      this.frameBox(whole ? WORLD : [centre.lon - 75, centre.lon + 75, extent.south, extent.north], true);
+      return;
+    }
+    const to = this.latLonToVec(centre.lat, centre.lon, 1);
+    if (!turn.force && to.angleTo(this.camera.position) < 65 * DEG) return;
+    const c = this.canvasRef.nativeElement;
+    this.flyTo(centre.lat - 8, centre.lon, this.fitDistance(c.clientWidth / (c.clientHeight || 1)) - this.R);
   }
 
   // ------------------------------------------------------------------ public API
@@ -697,7 +752,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         uCap3: { value: flat },
         uW: { value: this.dayWeights },
         uShowCaps: { value: 1 },
-        uSunDir: { value: this.sunDir }
+        uSunDir: { value: this.sunDir },
+        ...this.photo
       },
       vertexShader: `
         varying vec2 vUv;
@@ -791,6 +847,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         varying vec3 vNormal;
         varying vec3 vViewNormal;
         varying vec3 vViewDir;
+        ${PHOTO_GLSL}
         void main() {
           float relief = texture2D(uRelief, vUv).r;
           // Hillshade is ~0.8 on flat ground: stretch around it for contrast
@@ -861,6 +918,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
           col = mix(col, vec3(0.93, 0.70, 0.52), pow(1.0 - ndv, 3.0) * 0.35 * (1.0 - plain) * (1.0 - brief));
           // The briefing planet's blue rim light: kept to the very edge, further in it reads as thin cloud
           col += vec3(0.14, 0.38, 0.87) * pow(1.0 - ndv, 6.0) * brief;
+          ${PHOTO_MIX}
           gl_FragColor = vec4(col, 1.0);
           #include <colorspace_fragment>
         }
@@ -1305,7 +1363,10 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   /** Divider position for the shader, in drawing-buffer pixels. */
   private updateSplit(): void {
     if (!this.cloudMat) return;
-    this.cloudMat.uniforms['uSplitPx'].value = this.state.split() * this.renderer.domElement.width;
+    const x = this.state.split() * this.renderer.domElement.width;
+    this.cloudMat.uniforms['uSplitPx'].value = x;
+    // A pinned day on the right is another day: the photo stays on the left half
+    this.photo['uPhotoClipX'].value = this.state.comparePin() !== null && !this.shapes.map() ? x : 1e9;
   }
 
   // ------------------------------------------------------------------ rovers & landers
@@ -1729,7 +1790,9 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     const mobile = isAtMost('mobile');
     const l = mobile ? 40 : 56;
     const b = (dock && dock.top > h * 0.35 ? dock.top - 12 : h - 16) - 16;
-    return { l, t: 76, r: w - (mobile ? 12 : l), b };
+    // On wide screens the VMC photo card stands at the right
+    const card = mobile ? undefined : document.querySelector('app-vmc-card:not(.compact)')?.getBoundingClientRect();
+    return { l, t: 76, r: card?.width ? card.left - 24 : w - (mobile ? 12 : l), b };
   }
 
   /** Degrees per px at which the box fits the usable area. */

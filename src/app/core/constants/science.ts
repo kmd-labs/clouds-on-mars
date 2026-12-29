@@ -260,6 +260,19 @@ export const PRODUCT_NOTES: { name: T; steps: T[]; limitation: T }[] = [
     }
   },
   {
+    name: { en: 'Mars Express VMC photos', pl: 'Zdjęcia VMC z Mars Express' },
+    steps: [
+      { en: '21 calibrated colour pictures from 19 days, 6 November to 5 December 2025, from the ESA archive of the Visual Monitoring Camera [@vmc-psa].', pl: '21 skalibrowanych kolorowych zdjęć z 19 dni, od 6 listopada do 5 grudnia 2025 r., z archiwum ESA kamery Visual Monitoring Camera [@vmc-psa].' },
+      { en: 'The archive labels give no camera pointing or roll. KMD Labs solves them from the planet’s edge and surface markings, then projects each picture onto the map with the MOLA relief.', pl: 'Etykiety archiwum nie podają kierunku ani obrotu kamery. KMD Labs wyznacza je z brzegu tarczy i szczegółów powierzchni, a potem rzutuje każde zdjęcie na mapę z uwzględnieniem rzeźby terenu MOLA.' },
+      { en: 'Each picture is kept where the surface is seen at up to 65° from the vertical (77° for 13 November, which adds the cloud over Elysium Mons) and the Sun is less than 80° from it. Brightness is mildly evened for the Sun’s height, and a little of the haze brightness towards the edge is subtracted. Nothing is sharpened or added.', pl: 'Ze zdjęcia zostaje obszar widziany pod kątem do 65° od pionu (77° dla 13 listopada, co dodaje chmurę nad Elysium Mons), gdzie Słońce jest mniej niż 80° od pionu. Jasność jest lekko wyrównana względem wysokości Słońca, a przy brzegu odejmuje się część jasności mgły. Niczego nie wyostrzamy ani nie dodajemy.' },
+      { en: 'Median placement error on the surface is 10–30 km for 20 of the 21 pictures and 67 km for 26 November. At the dark spots and summits checked separately most offsets are a few tens of km, a few near the edge reach about 240 km.', pl: 'Mediana błędu położenia na powierzchni to 10–30 km dla 20 z 21 zdjęć i 67 km dla 26 listopada. Przy osobno sprawdzanych ciemnych plamach i szczytach większość przesunięć to kilkadziesiąt km, a przy brzegu pojedyncze sięgają około 240 km.' }
+    ],
+    limitation: {
+      en: 'The placement holds for the surface; a cloud high above it may appear shifted by tens of km. The photos show visible light and a moment in time, the maps mostly ultraviolet and a whole day: the two do not always show the same clouds.',
+      pl: 'Położenie dotyczy powierzchni; chmura wysoko nad nią może być przesunięta o dziesiątki km. Zdjęcia pokazują światło widzialne i jedną chwilę, a mapy głównie ultrafiolet i cały dzień: nie zawsze widać na nich te same chmury.'
+    }
+  },
+  {
     name: { en: 'Mix UV: EXI + IUVS', pl: 'Mix UV: EXI + IUVS' },
     steps: [
       { en: 'IUVS is quantile-mapped onto the EXI scale, fitted only on dates and cells seen by both.', pl: 'IUVS dopasowuje się kwantylowo do skali EXI, wyłącznie na datach i komórkach widzianych przez oba instrumenty.' },
@@ -392,5 +405,6 @@ export const LIMITATIONS: T[] = [
 export const CREDITS: T[] = [
   { en: 'MCS and IUVS: data from the NASA Planetary Data System, where they are publicly available [@mcs-ddr,@iuvs-l1b].', pl: 'MCS i IUVS: dane z NASA Planetary Data System, gdzie są publicznie dostępne [@mcs-ddr,@iuvs-l1b].' },
   { en: 'MARCI: ice-cloud maps by Wolff et al., published by Malin Space Science Systems and the Space Science Institute [@wolff2019,@marci-maps]. This app shows resampled 0.5° derivatives, not the original products.', pl: 'MARCI: mapy chmur lodowych Wolffa i in., opublikowane przez Malin Space Science Systems i Space Science Institute [@wolff2019,@marci-maps]. Aplikacja pokazuje przeliczone do 0,5° produkty pochodne, a nie oryginały.' },
-  { en: 'EXI: images from the Emirates Mars Mission Science Data Center, publicly released by the mission (download requires free registration) [@emm-sdc].', pl: 'EXI: zdjęcia z Science Data Center misji Emirates Mars Mission, udostępnione publicznie przez misję (pobranie wymaga bezpłatnej rejestracji) [@emm-sdc].' }
+  { en: 'EXI: images from the Emirates Mars Mission Science Data Center, publicly released by the mission (download requires free registration) [@emm-sdc].', pl: 'EXI: zdjęcia z Science Data Center misji Emirates Mars Mission, udostępnione publicznie przez misję (pobranie wymaga bezpłatnej rejestracji) [@emm-sdc].' },
+  { en: 'VMC: ESA, A. Sánchez-Lavega, CC BY-NC 3.0 IGO; pictures from Mars Express, shown here projected onto the map [@vmc-psa].', pl: 'VMC: ESA, A. Sánchez-Lavega, CC BY-NC 3.0 IGO; zdjęcia z Mars Express, tutaj zrzutowane na mapę [@vmc-psa].' }
 ];

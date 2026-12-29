@@ -39,7 +39,7 @@
             </button>
           }
         } @empty {
-          <span class="sb__none">{{ l.notInApp }}</span>
+          <span class="sb__none">{{ s.inApp ? s.inApp[lang()] : l.notInApp }}</span>
         }
       </div>
     </li>

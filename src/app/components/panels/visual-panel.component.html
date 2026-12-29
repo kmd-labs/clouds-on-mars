@@ -35,6 +35,14 @@
       } @else if (state.shapesOn() && shapes.loading()) {
         <p class="pn__hint" role="status">{{ t.shapes.loading }}</p>
       }
+      <div class="vs__shapes">
+        <app-toggle size="sm" [fullWidth]="true" [label]="t.vmc.toggle" [checked]="state.vmcOn()" [disabled]="!!vmc.blocked()" (checkedChange)="setVmc($event)">
+        </app-toggle>
+        <app-info-tip [label]="t.vmc.toggle" [text]="t.vmc.about"></app-info-tip>
+      </div>
+      @if (vmc.blocked(); as why) {
+        <p class="pn__hint pn__hint--off">{{ t.vmc.blocked[why] }}</p>
+      }
       @if (windReady && state.windOn()) {
         <div class="pn__row">
           <app-switcher size="sm" [options]="windLevelOptions()" [value]="state.windLevel()" [ariaLabel]="t.wind.height" (valueChange)="$event && state.windLevel.set($event)">

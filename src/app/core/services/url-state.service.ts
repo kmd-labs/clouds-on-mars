@@ -1,5 +1,6 @@
 import { Injectable, effect, inject, signal } from '@angular/core';
 import { BASEMAPS, Basemap, CloudStyle, INDEX_SCALES, LINK_DEFAULTS, MarsStateService, STYLES, View, WINDOWS } from './mars-state.service';
+import { VmcService } from './vmc.service';
 import { LEGACY_VIEWS } from '../constants/map-places';
 import { GapMode } from '../utils/compose';
 import { Species } from '../models/clouds.model';
@@ -10,12 +11,13 @@ const GAPS: GapMode[] = ['raw', 'A', 'C', 'D', 'E'];
 const SPECIES: Species[] = ['h2o', 'co2', 'dust'];
 
 /**
- * Keeps the view in the URL hash (#d=dataset&t=date&v=view&s=species&m=base&g=gaps&w=window&c=colours&cs=colour-scale-top&b=planet&wnd=sfc|cld&sh=shape-outlines&oc=occurrence-class&op=year),
+ * Keeps the view in the URL hash (#d=dataset&t=date&v=view&s=species&m=base&g=gaps&w=window&c=colours&cs=colour-scale-top&b=planet&wnd=sfc|cld&sh=shape-outlines&oc=occurrence-class&op=year&ph=photo),
  * so a reload restores it and a copied link opens the same day and settings.
  */
 @Injectable({ providedIn: 'root' })
 export class UrlStateService {
   private readonly state = inject(MarsStateService);
+  private readonly vmc = inject(VmcService);
   private writeTimer = 0;
   /** Off until the initial dataset and day are restored, so the hash is not overwritten too early. */
   private readonly enabled = signal(false);
@@ -43,6 +45,7 @@ export class UrlStateService {
       const occ = this.state.shapeMap();
       if (occ !== 'off') p.set('oc', occ);
       if (occ !== 'off' && this.state.shapePeriod() === 'year') p.set('op', 'year');
+      if (this.state.vmcOn()) p.set('ph', String(this.state.vmcPick() + 1));
       const cmp = this.state.compareId();
       if (cmp) p.set('x', cmp);
       const pin = this.state.comparePin();
@@ -87,6 +90,10 @@ export class UrlStateService {
     this.state.shapesOn.set(p.get('sh') === '1');
     this.state.shapeMap.set(pick('oc', ['disk', 'wave'] as const) ?? 'off');
     this.state.shapePeriod.set(p.get('op') === 'year' ? 'year' : 'season');
+    const photo = p.get('ph');
+    this.state.vmcOn.set(photo === '1' || photo === '2');
+    this.state.vmcPick.set(photo === '2' ? 1 : 0);
+    if (this.state.vmcOn()) this.vmc.openedFromLink();
     if (p.get('m') === 'base') this.state.displayMode.set('base');
     if (p.get('bw') === '10') this.state.baselineWindow.set(10);
     const wnd = pick<WindLevel>('wnd', WIND_LEVELS);

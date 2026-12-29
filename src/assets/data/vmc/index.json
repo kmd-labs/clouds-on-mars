@@ -1,0 +1,1673 @@
+{
+ "title": "Mars Express VMC, 6 November to 5 December 2025",
+ "credit": "ESA, A. Sanchez-Lavega",
+ "license": "CC BY-NC 3.0 IGO",
+ "generated": "2026-12-29T21:44:13.558Z",
+ "projection": {
+  "type": "equirectangular, north up, longitude east -180..180, planetocentric latitude",
+  "pixelsPerDegree": 5,
+  "maxEmissionDeg": 65,
+  "maxIncidenceDeg": 80,
+  "illumination": "multiplied by sqrt(cos45 / cos incidence), clamped 0.8..1.8",
+  "limbHaze": "v = (v - h) / (1 - h) on values as a share of the image's peak; h = 0.3 x 0.8 x a smooth step from 50 to 75 deg emission"
+ },
+ "notes": [
+  "EXI and IUVS values are day composites: overlap is \"same day\", not simultaneous.",
+  "Placement is solved from the limb and surface markings (the archive labels give no camera pointing or roll).",
+  "Residuals are medians of surface patch offsets searched in 10 km steps (image pixel: about 11 km).",
+  "landmarkCheck: offsets at landmarks held out of the fit (km: patch match; summitSpot: dark volcano summit).",
+  "maxEmissionDeg is the default; images[].map.maxEmissionDeg is the limit of each map. A wider limit is used only where it adds a readable cloud; placement is less exact in that strip.",
+  "Residuals refer to the surface. A cloud at altitude h seen at emission angle e is displaced by about h tan(e)."
+ ],
+ "images": [
+  {
+   "id": "20251106-2057",
+   "productId": "MEXVMC_2504740006",
+   "utc": "2025-11-06T20:57:40Z",
+   "ls": 167.5,
+   "subSpacecraft": {
+    "lat": 83.944,
+    "lonE": 94.449
+   },
+   "distanceKm": 13201.941,
+   "kmPerPixelNadir": 11.1,
+   "exposureMs": 5.2,
+   "saturatedShare": 0,
+   "view": {
+    "file": "20251106-2057-view.webp",
+    "width": 640,
+    "height": 480
+   },
+   "map": {
+    "file": "20251106-2057-map.webp",
+    "width": 803,
+    "height": 260,
+    "extent": {
+     "west": -47.19999999999999,
+     "east": 113.39999999999998,
+     "north": 84.8,
+     "south": 32.8
+    },
+    "centre": {
+     "lat": 61,
+     "lon": 42
+    },
+    "maxEmissionDeg": 65
+   },
+   "registration": {
+    "centrePx": [
+     301.1,
+     204.3
+    ],
+    "focalPx": 882.6,
+    "radialK1": 0.0115,
+    "rollDeg": 65.89,
+    "limbRadiusPx": 237.9,
+    "residualKm": 10,
+    "heldOutKm": 10,
+    "heldOutP90Km": 200,
+    "patches": 9,
+    "heldOutPatches": 11
+   },
+   "overlap": {
+    "exi": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0.3
+    },
+    "iuvs": null
+   },
+   "nearestExiImage": {
+    "file": "emm_exi_l2a_20251106T204027_0766_xos8_f320_f_v08-06.fits.gz",
+    "utc": "2025-11-06T20:40:27",
+    "minutesFromVmc": -17
+   },
+   "sourceUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251106_2050_2100/vmc_sr_251106_205740_006.fit",
+   "labelUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251106_2050_2100/vmc_sr_251106_205740_006.lbl",
+   "landmarkCheck": []
+  },
+  {
+   "id": "20251109-0449",
+   "productId": "MEXVMC_2504770006",
+   "utc": "2025-11-09T04:49:56Z",
+   "ls": 168.8,
+   "subSpacecraft": {
+    "lat": 82.707,
+    "lonE": 352.481
+   },
+   "distanceKm": 13203.208,
+   "kmPerPixelNadir": 11.1,
+   "exposureMs": 5.2,
+   "saturatedShare": 0,
+   "view": {
+    "file": "20251109-0449-view.webp",
+    "width": 640,
+    "height": 480
+   },
+   "map": {
+    "file": "20251109-0449-map.webp",
+    "width": 797,
+    "height": 263,
+    "extent": {
+     "west": -142.2,
+     "east": 17.19999999999999,
+     "north": 84.2,
+     "south": 31.6
+    },
+    "centre": {
+     "lat": 60,
+     "lon": -53
+    },
+    "maxEmissionDeg": 65
+   },
+   "registration": {
+    "centrePx": [
+     300.6,
+     204.4
+    ],
+    "focalPx": 884.2,
+    "radialK1": -0.0056,
+    "rollDeg": 59.9,
+    "limbRadiusPx": 238.8,
+    "residualKm": 14,
+    "heldOutKm": 14,
+    "heldOutP90Km": 212,
+    "patches": 6,
+    "heldOutPatches": 8
+   },
+   "overlap": {
+    "exi": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0.5
+    },
+    "iuvs": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0.33
+    }
+   },
+   "nearestExiImage": {
+    "file": "emm_exi_l2a_20251109T043429_0767_xos1_f320_f_v08-06.fits.gz",
+    "utc": "2025-11-09T04:34:29",
+    "minutesFromVmc": -15
+   },
+   "sourceUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251109_0442_0452/vmc_sr_251109_044956_006.fit",
+   "labelUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251109_0442_0452/vmc_sr_251109_044956_006.lbl",
+   "landmarkCheck": [
+    {
+     "name": "Alba Mons",
+     "lat": 40.5,
+     "lon": 250.4,
+     "corr": 0.42,
+     "northKm": 25,
+     "eastKm": 10,
+     "km": 27,
+     "matched": true
+    }
+   ]
+  },
+  {
+   "id": "20251110-0846",
+   "productId": "MEXVMC_2504780006",
+   "utc": "2025-11-10T08:46:09Z",
+   "ls": 169.4,
+   "subSpacecraft": {
+    "lat": 82.124,
+    "lonE": 301.997
+   },
+   "distanceKm": 13202.703,
+   "kmPerPixelNadir": 11.1,
+   "exposureMs": 5.2,
+   "saturatedShare": 0,
+   "view": {
+    "file": "20251110-0846-view.webp",
+    "width": 640,
+    "height": 480
+   },
+   "map": {
+    "file": "20251110-0846-map.webp",
+    "width": 1800,
+    "height": 265,
+    "extent": {
+     "west": -180,
+     "east": 180,
+     "north": 84,
+     "south": 31
+    },
+    "centre": {
+     "lat": 59,
+     "lon": -101
+    },
+    "maxEmissionDeg": 65
+   },
+   "registration": {
+    "centrePx": [
+     300.9,
+     204.9
+    ],
+    "focalPx": 884.6,
+    "radialK1": 0.0077,
+    "rollDeg": 57.24,
+    "limbRadiusPx": 238.4,
+    "residualKm": 10,
+    "heldOutKm": 10,
+    "heldOutP90Km": 132,
+    "patches": 4,
+    "heldOutPatches": 5
+   },
+   "overlap": {
+    "exi": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0
+    },
+    "iuvs": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0.27
+    }
+   },
+   "nearestExiImage": {
+    "file": "emm_exi_l2a_20251110T161531_0768_xos1_f320_f_v08-05.fits.gz",
+    "utc": "2025-11-10T16:15:31",
+    "minutesFromVmc": 449
+   },
+   "sourceUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251110_0839_0849/vmc_sr_251110_084609_006.fit",
+   "labelUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251110_0839_0849/vmc_sr_251110_084609_006.lbl",
+   "landmarkCheck": [
+    {
+     "name": "Alba Mons",
+     "lat": 40.5,
+     "lon": 250.4,
+     "corr": 0.45,
+     "northKm": 30,
+     "eastKm": 10,
+     "km": 32,
+     "matched": true
+    },
+    {
+     "name": "Milankovic crater",
+     "lat": 54.5,
+     "lon": 213.3,
+     "corr": 0.46,
+     "northKm": 15,
+     "eastKm": 0,
+     "km": 15,
+     "matched": true
+    }
+   ]
+  },
+  {
+   "id": "20251111-1242",
+   "productId": "MEXVMC_2504790006",
+   "utc": "2025-11-11T12:42:15Z",
+   "ls": 170,
+   "subSpacecraft": {
+    "lat": 81.497,
+    "lonE": 251.931
+   },
+   "distanceKm": 13202.344,
+   "kmPerPixelNadir": 11.1,
+   "exposureMs": 5.2,
+   "saturatedShare": 0,
+   "view": {
+    "file": "20251111-1242-view.webp",
+    "width": 640,
+    "height": 480
+   },
+   "map": {
+    "file": "20251111-1242-map.webp",
+    "width": 1800,
+    "height": 266,
+    "extent": {
+     "west": -180,
+     "east": 180,
+     "north": 83.6,
+     "south": 30.4
+    },
+    "centre": {
+     "lat": 59,
+     "lon": -148
+    },
+    "maxEmissionDeg": 65
+   },
+   "registration": {
+    "centrePx": [
+     301.1,
+     204.8
+    ],
+    "focalPx": 883.1,
+    "radialK1": 0.0227,
+    "rollDeg": 54.84,
+    "limbRadiusPx": 238.7,
+    "residualKm": 14,
+    "heldOutKm": 14,
+    "heldOutP90Km": 71,
+    "patches": 8,
+    "heldOutPatches": 10
+   },
+   "overlap": {
+    "exi": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0.52
+    },
+    "iuvs": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0.01
+    }
+   },
+   "nearestExiImage": {
+    "file": "emm_exi_l2a_20251111T130538_0768_xos1_f320_f_v08-06.fits.gz",
+    "utc": "2025-11-11T13:05:38",
+    "minutesFromVmc": 23
+   },
+   "sourceUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251111_1235_1245/vmc_sr_251111_124215_006.fit",
+   "labelUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251111_1235_1245/vmc_sr_251111_124215_006.lbl",
+   "landmarkCheck": [
+    {
+     "name": "Olympus Mons",
+     "lat": 18.65,
+     "lon": 226.2,
+     "corr": 0.41,
+     "northKm": 190,
+     "eastKm": -150,
+     "km": 242,
+     "matched": true,
+     "summitSpot": null
+    },
+    {
+     "name": "Alba Mons",
+     "lat": 40.5,
+     "lon": 250.4,
+     "corr": 0.42,
+     "northKm": 30,
+     "eastKm": 35,
+     "km": 46,
+     "matched": true
+    }
+   ]
+  },
+  {
+   "id": "20251112-1638",
+   "productId": "MEXVMC_2504800006",
+   "utc": "2025-11-12T16:38:18Z",
+   "ls": 170.7,
+   "subSpacecraft": {
+    "lat": 80.842,
+    "lonE": 202.041
+   },
+   "distanceKm": 13203.673,
+   "kmPerPixelNadir": 11.1,
+   "exposureMs": 5.2,
+   "saturatedShare": 0,
+   "view": {
+    "file": "20251112-1638-view.webp",
+    "width": 640,
+    "height": 480
+   },
+   "map": {
+    "file": "20251112-1638-map.webp",
+    "width": 1800,
+    "height": 269,
+    "extent": {
+     "west": -180,
+     "east": 180,
+     "north": 83.4,
+     "south": 29.6
+    },
+    "centre": {
+     "lat": 58,
+     "lon": 164
+    },
+    "maxEmissionDeg": 65
+   },
+   "registration": {
+    "centrePx": [
+     300.5,
+     204.2
+    ],
+    "focalPx": 884.6,
+    "radialK1": 0.041,
+    "rollDeg": 53.03,
+    "limbRadiusPx": 238.2,
+    "residualKm": 22,
+    "heldOutKm": 30,
+    "heldOutP90Km": 205,
+    "patches": 8,
+    "heldOutPatches": 13
+   },
+   "overlap": {
+    "exi": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0.05
+    },
+    "iuvs": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0.11
+    }
+   },
+   "nearestExiImage": {
+    "file": "emm_exi_l2a_20251112T231108_0769_xos1_f320_f_v08-06.fits.gz",
+    "utc": "2025-11-12T23:11:08",
+    "minutesFromVmc": 393
+   },
+   "sourceUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251112_1631_1641/vmc_sr_251112_163818_006.fit",
+   "labelUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251112_1631_1641/vmc_sr_251112_163818_006.lbl",
+   "landmarkCheck": []
+  },
+  {
+   "id": "20251113-2034",
+   "productId": "MEXVMC_2504810006",
+   "utc": "2025-11-13T20:34:29Z",
+   "ls": 171.3,
+   "subSpacecraft": {
+    "lat": 80.202,
+    "lonE": 152.234
+   },
+   "distanceKm": 13202.621,
+   "kmPerPixelNadir": 11.1,
+   "exposureMs": 5.2,
+   "saturatedShare": 0,
+   "view": {
+    "file": "20251113-2034-view.webp",
+    "width": 640,
+    "height": 480
+   },
+   "map": {
+    "file": "20251113-2034-map.webp",
+    "width": 1800,
+    "height": 325,
+    "extent": {
+     "west": -180,
+     "east": 180,
+     "north": 83.2,
+     "south": 18.200000000000003
+    },
+    "centre": {
+     "lat": 53,
+     "lon": 115
+    },
+    "maxEmissionDeg": 77
+   },
+   "registration": {
+    "centrePx": [
+     301,
+     204.8
+    ],
+    "focalPx": 884.1,
+    "radialK1": 0.0124,
+    "rollDeg": 50.98,
+    "limbRadiusPx": 238,
+    "residualKm": 20,
+    "heldOutKm": 22,
+    "heldOutP90Km": 51,
+    "patches": 12,
+    "heldOutPatches": 11
+   },
+   "overlap": {
+    "exi": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0.5
+    },
+    "iuvs": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0.37
+    }
+   },
+   "nearestExiImage": {
+    "file": "emm_exi_l2a_20251113T205312_0769_xos8_f320_f_v08-07.fits.gz",
+    "utc": "2025-11-13T20:53:12",
+    "minutesFromVmc": 19
+   },
+   "sourceUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251113_2027_2037/vmc_sr_251113_203429_006.fit",
+   "labelUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251113_2027_2037/vmc_sr_251113_203429_006.lbl",
+   "landmarkCheck": []
+  },
+  {
+   "id": "20251115-0030",
+   "productId": "MEXVMC_2504820006",
+   "utc": "2025-11-15T00:30:36Z",
+   "ls": 171.9,
+   "subSpacecraft": {
+    "lat": 79.582,
+    "lonE": 102.652
+   },
+   "distanceKm": 13202.913,
+   "kmPerPixelNadir": 11.1,
+   "exposureMs": 5.2,
+   "saturatedShare": 0,
+   "view": {
+    "file": "20251115-0030-view.webp",
+    "width": 640,
+    "height": 480
+   },
+   "map": {
+    "file": "20251115-0030-map.webp",
+    "width": 785,
+    "height": 272,
+    "extent": {
+     "west": -19.80000000000001,
+     "east": 137.2,
+     "north": 82.8,
+     "south": 28.4
+    },
+    "centre": {
+     "lat": 57,
+     "lon": 69
+    },
+    "maxEmissionDeg": 65
+   },
+   "registration": {
+    "centrePx": [
+     301.2,
+     204.5
+    ],
+    "focalPx": 881.9,
+    "radialK1": 0.0052,
+    "rollDeg": 49.31,
+    "limbRadiusPx": 238.5,
+    "residualKm": 14,
+    "heldOutKm": 22,
+    "heldOutP90Km": 224,
+    "patches": 10,
+    "heldOutPatches": 13
+   },
+   "overlap": {
+    "exi": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0.15
+    },
+    "iuvs": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0.01
+    }
+   },
+   "nearestExiImage": {
+    "file": "emm_exi_l2a_20251115T062222_0770_xos1_f320_f_v08-10.fits.gz",
+    "utc": "2025-11-15T06:22:22",
+    "minutesFromVmc": 352
+   },
+   "sourceUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251115_0023_0033/vmc_sr_251115_003036_006.fit",
+   "labelUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251115_0023_0033/vmc_sr_251115_003036_006.lbl",
+   "landmarkCheck": []
+  },
+  {
+   "id": "20251117-0822",
+   "productId": "MEXVMC_2504830006",
+   "utc": "2025-11-17T08:22:48Z",
+   "ls": 173.2,
+   "subSpacecraft": {
+    "lat": 78.271,
+    "lonE": 3.941
+   },
+   "distanceKm": 13204.877,
+   "kmPerPixelNadir": 11,
+   "exposureMs": 5.2,
+   "saturatedShare": 0,
+   "view": {
+    "file": "20251117-0822-view.webp",
+    "width": 640,
+    "height": 480
+   },
+   "map": {
+    "file": "20251117-0822-map.webp",
+    "width": 780,
+    "height": 275,
+    "extent": {
+     "west": -114.8,
+     "east": 41.19999999999999,
+     "north": 82.2,
+     "south": 27.200000000000003
+    },
+    "centre": {
+     "lat": 56,
+     "lon": -26
+    },
+    "maxEmissionDeg": 65
+   },
+   "registration": {
+    "centrePx": [
+     300.6,
+     203.8
+    ],
+    "focalPx": 889.1,
+    "radialK1": -0.0045,
+    "rollDeg": 46.57,
+    "limbRadiusPx": 238.4,
+    "residualKm": 22,
+    "heldOutKm": 22,
+    "heldOutP90Km": 156,
+    "patches": 6,
+    "heldOutPatches": 8
+   },
+   "overlap": {
+    "exi": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0
+    },
+    "iuvs": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0.13
+    }
+   },
+   "nearestExiImage": {
+    "file": "emm_exi_l2a_20251117T142423_0771_xos1_f320_f_v08-06.fits.gz",
+    "utc": "2025-11-17T14:24:23",
+    "minutesFromVmc": 362
+   },
+   "sourceUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251117_0815_0825/vmc_sr_251117_082248_006.fit",
+   "labelUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251117_0815_0825/vmc_sr_251117_082248_006.lbl",
+   "landmarkCheck": []
+  },
+  {
+   "id": "20251118-1218",
+   "productId": "MEXVMC_2504850006",
+   "utc": "2025-11-18T12:18:56Z",
+   "ls": 173.9,
+   "subSpacecraft": {
+    "lat": 77.629,
+    "lonE": 314.575
+   },
+   "distanceKm": 13203.482,
+   "kmPerPixelNadir": 11.1,
+   "exposureMs": 5.2,
+   "saturatedShare": 0,
+   "view": {
+    "file": "20251118-1218-view.webp",
+    "width": 640,
+    "height": 480
+   },
+   "map": {
+    "file": "20251118-1218-map.webp",
+    "width": 778,
+    "height": 278,
+    "extent": {
+     "west": -162.4,
+     "east": -6.800000000000011,
+     "north": 82,
+     "south": 26.4
+    },
+    "centre": {
+     "lat": 56,
+     "lon": -74
+    },
+    "maxEmissionDeg": 65
+   },
+   "registration": {
+    "centrePx": [
+     300,
+     204.5
+    ],
+    "focalPx": 885.9,
+    "radialK1": 0.001,
+    "rollDeg": 45.12,
+    "limbRadiusPx": 238.6,
+    "residualKm": 10,
+    "heldOutKm": 10,
+    "heldOutP90Km": 22,
+    "patches": 5,
+    "heldOutPatches": 7
+   },
+   "overlap": {
+    "exi": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0.59
+    },
+    "iuvs": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0
+    }
+   },
+   "nearestExiImage": {
+    "file": "emm_exi_l2a_20251118T120649_0771_xos8_f320_f_v08-06.fits.gz",
+    "utc": "2025-11-18T12:06:49",
+    "minutesFromVmc": -12
+   },
+   "sourceUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251118_1211_1221/vmc_sr_251118_121856_006.fit",
+   "labelUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251118_1211_1221/vmc_sr_251118_121856_006.lbl",
+   "landmarkCheck": [
+    {
+     "name": "Alba Mons",
+     "lat": 40.5,
+     "lon": 250.4,
+     "corr": 0.45,
+     "northKm": 35,
+     "eastKm": 15,
+     "km": 38,
+     "matched": true
+    }
+   ]
+  },
+  {
+   "id": "20251119-1615",
+   "productId": "MEXVMC_2504860006",
+   "utc": "2025-11-19T16:15:09Z",
+   "ls": 174.5,
+   "subSpacecraft": {
+    "lat": 77.008,
+    "lonE": 265.403
+   },
+   "distanceKm": 13204.433,
+   "kmPerPixelNadir": 11.1,
+   "exposureMs": 5.2,
+   "saturatedShare": 0,
+   "view": {
+    "file": "20251119-1615-view.webp",
+    "width": 640,
+    "height": 480
+   },
+   "map": {
+    "file": "20251119-1615-map.webp",
+    "width": 1800,
+    "height": 280,
+    "extent": {
+     "west": -180,
+     "east": 180,
+     "north": 81.8,
+     "south": 25.799999999999997
+    },
+    "centre": {
+     "lat": 55,
+     "lon": -122
+    },
+    "maxEmissionDeg": 65
+   },
+   "registration": {
+    "centrePx": [
+     301,
+     204.7
+    ],
+    "focalPx": 886.2,
+    "radialK1": 0.0051,
+    "rollDeg": 43.74,
+    "limbRadiusPx": 238.5,
+    "residualKm": 10,
+    "heldOutKm": 14,
+    "heldOutP90Km": 32,
+    "patches": 9,
+    "heldOutPatches": 6
+   },
+   "overlap": {
+    "exi": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0.01
+    },
+    "iuvs": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0.07
+    }
+   },
+   "nearestExiImage": {
+    "file": "emm_exi_l2a_20251119T222309_0772_xos1_f320_f_v08-06.fits.gz",
+    "utc": "2025-11-19T22:23:09",
+    "minutesFromVmc": 368
+   },
+   "sourceUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251119_1608_1618/vmc_sr_251119_161509_006.fit",
+   "labelUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251119_1608_1618/vmc_sr_251119_161509_006.lbl",
+   "landmarkCheck": [
+    {
+     "name": "Olympus Mons",
+     "lat": 18.65,
+     "lon": 226.2,
+     "corr": 0.23,
+     "northKm": 210,
+     "eastKm": -140,
+     "km": 252,
+     "matched": false,
+     "summitSpot": {
+      "northKm": 38,
+      "eastKm": 51,
+      "km": 63
+     }
+    },
+    {
+     "name": "Alba Mons",
+     "lat": 40.5,
+     "lon": 250.4,
+     "corr": 0.42,
+     "northKm": 20,
+     "eastKm": 10,
+     "km": 22,
+     "matched": true
+    }
+   ]
+  },
+  {
+   "id": "20251122-0009",
+   "productId": "MEXVMC_2504870009",
+   "utc": "2025-11-22T00:09:38Z",
+   "ls": 175.8,
+   "subSpacecraft": {
+    "lat": 76.363,
+    "lonE": 167.289
+   },
+   "distanceKm": 13262.132,
+   "kmPerPixelNadir": 11.2,
+   "exposureMs": 7.6,
+   "saturatedShare": 0,
+   "view": {
+    "file": "20251122-0009-view.webp",
+    "width": 640,
+    "height": 480
+   },
+   "map": {
+    "file": "20251122-0009-map.webp",
+    "width": 1800,
+    "height": 280,
+    "extent": {
+     "west": -180,
+     "east": 180,
+     "north": 81.2,
+     "south": 25.200000000000003
+    },
+    "centre": {
+     "lat": 55,
+     "lon": 142
+    },
+    "maxEmissionDeg": 65
+   },
+   "registration": {
+    "centrePx": [
+     306.6,
+     214.7
+    ],
+    "focalPx": 883.8,
+    "radialK1": 0.014,
+    "rollDeg": 41.89,
+    "limbRadiusPx": 237.1,
+    "residualKm": 10,
+    "heldOutKm": 28,
+    "heldOutP90Km": 190,
+    "patches": 10,
+    "heldOutPatches": 10
+   },
+   "overlap": {
+    "exi": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0.21
+    },
+    "iuvs": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0.06
+    }
+   },
+   "nearestExiImage": {
+    "file": "emm_exi_l2a_20251122T051011_0773_xos8_f320_f_v08-06.fits.gz",
+    "utc": "2025-11-22T05:10:11",
+    "minutesFromVmc": 301
+   },
+   "sourceUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251122_0000_0010/vmc_sr_251122_000938_009.fit",
+   "labelUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251122_0000_0010/vmc_sr_251122_000938_009.lbl",
+   "landmarkCheck": []
+  },
+  {
+   "id": "20251122-0638",
+   "productId": "MEXVMC_2504880025",
+   "utc": "2025-11-22T06:38:37Z",
+   "ls": 175.9,
+   "subSpacecraft": {
+    "lat": 66.349,
+    "lonE": 67.119
+   },
+   "distanceKm": 12300.73,
+   "kmPerPixelNadir": 10.1,
+   "exposureMs": 6,
+   "saturatedShare": 0,
+   "view": {
+    "file": "20251122-0638-view.webp",
+    "width": 640,
+    "height": 480
+   },
+   "map": {
+    "file": "20251122-0638-map.webp",
+    "width": 762,
+    "height": 325,
+    "extent": {
+     "west": -38.19999999999999,
+     "east": 114.19999999999999,
+     "north": 81.2,
+     "south": 16.200000000000003
+    },
+    "centre": {
+     "lat": 50,
+     "lon": 51
+    },
+    "maxEmissionDeg": 65
+   },
+   "registration": {
+    "centrePx": [
+     407.1,
+     190.9
+    ],
+    "focalPx": 882,
+    "radialK1": 0.0495,
+    "rollDeg": 33.99,
+    "limbRadiusPx": 257.1,
+    "residualKm": 10,
+    "heldOutKm": 10,
+    "heldOutP90Km": 172,
+    "patches": 18,
+    "heldOutPatches": 23
+   },
+   "overlap": {
+    "exi": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0
+    },
+    "iuvs": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0.15
+    }
+   },
+   "nearestExiImage": {
+    "file": "emm_exi_l2a_20251122T070350_0773_xos8_f320_f_v08-06.fits.gz",
+    "utc": "2025-11-22T07:03:50",
+    "minutesFromVmc": 25
+   },
+   "sourceUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251122_0616_0705/vmc_sr_251122_063837_025.fit",
+   "labelUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251122_0616_0705/vmc_sr_251122_063837_025.lbl",
+   "landmarkCheck": [
+    {
+     "name": "Lyot crater",
+     "lat": 50.5,
+     "lon": 29.3,
+     "corr": 0.48,
+     "northKm": -5,
+     "eastKm": 20,
+     "km": 21,
+     "matched": true
+    }
+   ]
+  },
+  {
+   "id": "20251125-1155",
+   "productId": "MEXVMC_2504890006",
+   "utc": "2025-11-25T11:55:45Z",
+   "ls": 177.7,
+   "subSpacecraft": {
+    "lat": 73.693,
+    "lonE": 20.326
+   },
+   "distanceKm": 13203.936,
+   "kmPerPixelNadir": 11.1,
+   "exposureMs": 6,
+   "saturatedShare": 0,
+   "view": {
+    "file": "20251125-1155-view.webp",
+    "width": 640,
+    "height": 480
+   },
+   "map": {
+    "file": "20251125-1155-map.webp",
+    "width": 762,
+    "height": 289,
+    "extent": {
+     "west": -87.4,
+     "east": 65,
+     "north": 80.4,
+     "south": 22.599999999999994
+    },
+    "centre": {
+     "lat": 53,
+     "lon": -1
+    },
+    "maxEmissionDeg": 65
+   },
+   "registration": {
+    "centrePx": [
+     300.6,
+     204.4
+    ],
+    "focalPx": 884.6,
+    "radialK1": 0.0073,
+    "rollDeg": 38.14,
+    "limbRadiusPx": 238.2,
+    "residualKm": 10,
+    "heldOutKm": 14,
+    "heldOutP90Km": 170,
+    "patches": 9,
+    "heldOutPatches": 9
+   },
+   "overlap": {
+    "exi": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0.65
+    },
+    "iuvs": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0.03
+    }
+   },
+   "nearestExiImage": {
+    "file": "emm_exi_l2a_20251125T114630_0774_xos8_f320_f_v08-06.fits.gz",
+    "utc": "2025-11-25T11:46:30",
+    "minutesFromVmc": -9
+   },
+   "sourceUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251125_1148_1158/vmc_sr_251125_115545_006.fit",
+   "labelUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251125_1148_1158/vmc_sr_251125_115545_006.lbl",
+   "landmarkCheck": [
+    {
+     "name": "Lyot crater",
+     "lat": 50.5,
+     "lon": 29.3,
+     "corr": 0.44,
+     "northKm": -5,
+     "eastKm": 10,
+     "km": 11,
+     "matched": true
+    }
+   ]
+  },
+  {
+   "id": "20251126-1551",
+   "productId": "MEXVMC_2504910006",
+   "utc": "2025-11-26T15:51:57Z",
+   "ls": 178.4,
+   "subSpacecraft": {
+    "lat": 73.021,
+    "lonE": 331.362
+   },
+   "distanceKm": 13203.761,
+   "kmPerPixelNadir": 11,
+   "exposureMs": 6,
+   "saturatedShare": 0,
+   "view": {
+    "file": "20251126-1551-view.webp",
+    "width": 640,
+    "height": 480
+   },
+   "map": {
+    "file": "20251126-1551-map.webp",
+    "width": 759,
+    "height": 291,
+    "extent": {
+     "west": -134.8,
+     "east": 17,
+     "north": 80,
+     "south": 21.799999999999997
+    },
+    "centre": {
+     "lat": 52,
+     "lon": -49
+    },
+    "maxEmissionDeg": 65
+   },
+   "registration": {
+    "centrePx": [
+     300.2,
+     203.6
+    ],
+    "focalPx": 890.2,
+    "radialK1": 0.0133,
+    "rollDeg": 36.98,
+    "limbRadiusPx": 238.7,
+    "residualKm": 67,
+    "heldOutKm": 14,
+    "heldOutP90Km": 231,
+    "patches": 8,
+    "heldOutPatches": 10
+   },
+   "overlap": {
+    "exi": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0
+    },
+    "iuvs": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0.11
+    }
+   },
+   "nearestExiImage": {
+    "file": "emm_exi_l2a_20251126T205106_0775_xos8_f320_f_v08-06.fits.gz",
+    "utc": "2025-11-26T20:51:06",
+    "minutesFromVmc": 299
+   },
+   "sourceUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251126_1544_1554/vmc_sr_251126_155157_006.fit",
+   "labelUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251126_1544_1554/vmc_sr_251126_155157_006.lbl",
+   "landmarkCheck": []
+  },
+  {
+   "id": "20251129-1917",
+   "productId": "MEXVMC_2504920049",
+   "utc": "2025-11-29T19:17:57Z",
+   "ls": 180.2,
+   "subSpacecraft": {
+    "lat": 35.932,
+    "lonE": 300.947
+   },
+   "distanceKm": 9200.984,
+   "kmPerPixelNadir": 6.6,
+   "exposureMs": 6.8,
+   "saturatedShare": 0,
+   "view": {
+    "file": "20251129-1917-view.webp",
+    "width": 640,
+    "height": 480
+   },
+   "map": {
+    "file": "20251129-1917-map.webp",
+    "width": 500,
+    "height": 348,
+    "extent": {
+     "west": -115.2,
+     "east": -15.199999999999989,
+     "north": 60.4,
+     "south": -9.200000000000003
+    },
+    "centre": {
+     "lat": 25,
+     "lon": -67
+    },
+    "maxEmissionDeg": 65
+   },
+   "registration": {
+    "centrePx": [
+     303.5,
+     101.8
+    ],
+    "focalPx": 885.8,
+    "radialK1": 0.0202,
+    "rollDeg": 35.11,
+    "limbRadiusPx": 355.8,
+    "residualKm": 10,
+    "heldOutKm": 10,
+    "heldOutP90Km": 20,
+    "patches": 12,
+    "heldOutPatches": 20
+   },
+   "overlap": {
+    "exi": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0.94
+    },
+    "iuvs": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0.38
+    }
+   },
+   "nearestExiImage": {
+    "file": "emm_exi_l2a_20251129T194029_0776_xos8_f320_f_v08-07.fits.gz",
+    "utc": "2025-11-29T19:40:29",
+    "minutesFromVmc": 23
+   },
+   "sourceUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251129_1836_1935/vmc_sr_251129_191757_049.fit",
+   "labelUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251129_1836_1935/vmc_sr_251129_191757_049.lbl",
+   "landmarkCheck": [
+    {
+     "name": "Ascraeus Mons",
+     "lat": 11.9,
+     "lon": 255.9,
+     "corr": 0.48,
+     "northKm": 25,
+     "eastKm": 5,
+     "km": 25,
+     "matched": true,
+     "summitSpot": {
+      "northKm": 5,
+      "eastKm": -8,
+      "km": 9
+     }
+    }
+   ]
+  },
+  {
+   "id": "20251130-0340",
+   "productId": "MEXVMC_2504930006",
+   "utc": "2025-11-30T03:40:28Z",
+   "ls": 180.4,
+   "subSpacecraft": {
+    "lat": 71.054,
+    "lonE": 184.796
+   },
+   "distanceKm": 13204.415,
+   "kmPerPixelNadir": 11.1,
+   "exposureMs": 6,
+   "saturatedShare": 0,
+   "view": {
+    "file": "20251130-0340-view.webp",
+    "width": 640,
+    "height": 480
+   },
+   "map": {
+    "file": "20251130-0340-map.webp",
+    "width": 1800,
+    "height": 296,
+    "extent": {
+     "west": -180,
+     "east": 180,
+     "north": 79.2,
+     "south": 20
+    },
+    "centre": {
+     "lat": 51,
+     "lon": 168
+    },
+    "maxEmissionDeg": 65
+   },
+   "registration": {
+    "centrePx": [
+     299.7,
+     204.2
+    ],
+    "focalPx": 887,
+    "radialK1": 0.0568,
+    "rollDeg": 34.3,
+    "limbRadiusPx": 238.5,
+    "residualKm": 14,
+    "heldOutKm": 20,
+    "heldOutP90Km": 200,
+    "patches": 12,
+    "heldOutPatches": 13
+   },
+   "overlap": {
+    "exi": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0.69
+    },
+    "iuvs": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0
+    }
+   },
+   "nearestExiImage": {
+    "file": "emm_exi_l2a_20251130T031505_0776_xos8_f320_f_v08-09.fits.gz",
+    "utc": "2025-11-30T03:15:05",
+    "minutesFromVmc": -25
+   },
+   "sourceUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251130_0333_0343/vmc_sr_251130_034028_006.fit",
+   "labelUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251130_0333_0343/vmc_sr_251130_034028_006.lbl",
+   "landmarkCheck": []
+  },
+  {
+   "id": "20251201-0736",
+   "productId": "MEXVMC_2504940006",
+   "utc": "2025-12-01T07:36:42Z",
+   "ls": 181,
+   "subSpacecraft": {
+    "lat": 70.397,
+    "lonE": 135.943
+   },
+   "distanceKm": 13203.86,
+   "kmPerPixelNadir": 11.1,
+   "exposureMs": 6,
+   "saturatedShare": 0,
+   "view": {
+    "file": "20251201-0736-view.webp",
+    "width": 640,
+    "height": 480
+   },
+   "map": {
+    "file": "20251201-0736-map.webp",
+    "width": 1800,
+    "height": 299,
+    "extent": {
+     "west": -180,
+     "east": 180,
+     "north": 79,
+     "south": 19.200000000000003
+    },
+    "centre": {
+     "lat": 50,
+     "lon": 120
+    },
+    "maxEmissionDeg": 65
+   },
+   "registration": {
+    "centrePx": [
+     300.7,
+     204.9
+    ],
+    "focalPx": 884.5,
+    "radialK1": -0.0197,
+    "rollDeg": 32.93,
+    "limbRadiusPx": 238.2,
+    "residualKm": 20,
+    "heldOutKm": 22,
+    "heldOutP90Km": 214,
+    "patches": 14,
+    "heldOutPatches": 16
+   },
+   "overlap": {
+    "exi": null,
+    "iuvs": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0.06
+    }
+   },
+   "nearestExiImage": {
+    "file": "emm_exi_l2a_20251201T054934_0776_xos12_f320_f_v08-06.fits.gz",
+    "utc": "2025-12-01T05:49:34",
+    "minutesFromVmc": -107
+   },
+   "sourceUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202512/20251201_0729_0739/vmc_sr_251201_073642_006.fit",
+   "labelUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202512/20251201_0729_0739/vmc_sr_251201_073642_006.lbl",
+   "landmarkCheck": []
+  },
+  {
+   "id": "20251202-1132",
+   "productId": "MEXVMC_2504950006",
+   "utc": "2025-12-02T11:32:49Z",
+   "ls": 181.7,
+   "subSpacecraft": {
+    "lat": 69.74,
+    "lonE": 87.139
+   },
+   "distanceKm": 13202.251,
+   "kmPerPixelNadir": 11.1,
+   "exposureMs": 6,
+   "saturatedShare": 0,
+   "view": {
+    "file": "20251202-1132-view.webp",
+    "width": 640,
+    "height": 480
+   },
+   "map": {
+    "file": "20251202-1132-map.webp",
+    "width": 748,
+    "height": 301,
+    "extent": {
+     "west": -12.599999999999994,
+     "east": 137,
+     "north": 78.8,
+     "south": 18.599999999999994
+    },
+    "centre": {
+     "lat": 50,
+     "lon": 72
+    },
+    "maxEmissionDeg": 65
+   },
+   "registration": {
+    "centrePx": [
+     300.4,
+     204.5
+    ],
+    "focalPx": 881.8,
+    "radialK1": 0.0017,
+    "rollDeg": 32.07,
+    "limbRadiusPx": 238.7,
+    "residualKm": 14,
+    "heldOutKm": 14,
+    "heldOutP90Km": 179,
+    "patches": 15,
+    "heldOutPatches": 17
+   },
+   "overlap": {
+    "exi": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0
+    },
+    "iuvs": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0.06
+    }
+   },
+   "nearestExiImage": {
+    "file": "emm_exi_l2a_20251202T235152_0777_xos1_f320_f_v08-07.fits.gz",
+    "utc": "2025-12-02T23:51:52",
+    "minutesFromVmc": 739
+   },
+   "sourceUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202512/20251202_1125_1135/vmc_sr_251202_113249_006.fit",
+   "labelUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202512/20251202_1125_1135/vmc_sr_251202_113249_006.lbl",
+   "landmarkCheck": []
+  },
+  {
+   "id": "20251203-1529",
+   "productId": "MEXVMC_2504960006",
+   "utc": "2025-12-03T15:29:00Z",
+   "ls": 182.3,
+   "subSpacecraft": {
+    "lat": 69.097,
+    "lonE": 38.394
+   },
+   "distanceKm": 13204.023,
+   "kmPerPixelNadir": 11.1,
+   "exposureMs": 6,
+   "saturatedShare": 0,
+   "view": {
+    "file": "20251203-1529-view.webp",
+    "width": 640,
+    "height": 480
+   },
+   "map": {
+    "file": "20251203-1529-map.webp",
+    "width": 745,
+    "height": 302,
+    "extent": {
+     "west": -60,
+     "east": 89,
+     "north": 78.4,
+     "south": 18
+    },
+    "centre": {
+     "lat": 49,
+     "lon": 24
+    },
+    "maxEmissionDeg": 65
+   },
+   "registration": {
+    "centrePx": [
+     300.2,
+     204.7
+    ],
+    "focalPx": 882.4,
+    "radialK1": -0.0033,
+    "rollDeg": 31.45,
+    "limbRadiusPx": 238.8,
+    "residualKm": 10,
+    "heldOutKm": 14,
+    "heldOutP90Km": 170,
+    "patches": 13,
+    "heldOutPatches": 18
+   },
+   "overlap": {
+    "exi": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0
+    },
+    "iuvs": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0
+    }
+   },
+   "nearestExiImage": {
+    "file": "emm_exi_l2a_20251203T200915_0779_xos8_f320_f_v08-07.fits.gz",
+    "utc": "2025-12-03T20:09:15",
+    "minutesFromVmc": 280
+   },
+   "sourceUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202512/20251203_1521_1531/vmc_sr_251203_152900_006.fit",
+   "labelUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202512/20251203_1521_1531/vmc_sr_251203_152900_006.lbl",
+   "landmarkCheck": []
+  },
+  {
+   "id": "20251205-0224",
+   "productId": "MEXVMC_2504970006",
+   "utc": "2025-12-05T02:24:13Z",
+   "ls": 183.2,
+   "subSpacecraft": {
+    "lat": 68.268,
+    "lonE": 247.431
+   },
+   "distanceKm": 13203.807,
+   "kmPerPixelNadir": 11.1,
+   "exposureMs": 6,
+   "saturatedShare": 0,
+   "view": {
+    "file": "20251205-0224-view.webp",
+    "width": 640,
+    "height": 480
+   },
+   "map": {
+    "file": "20251205-0224-map.webp",
+    "width": 1800,
+    "height": 304,
+    "extent": {
+     "west": -180,
+     "east": 180,
+     "north": 78,
+     "south": 17.200000000000003
+    },
+    "centre": {
+     "lat": 49,
+     "lon": -126
+    },
+    "maxEmissionDeg": 65
+   },
+   "registration": {
+    "centrePx": [
+     300.6,
+     204.6
+    ],
+    "focalPx": 885.7,
+    "radialK1": 0.0141,
+    "rollDeg": 30.12,
+    "limbRadiusPx": 238.4,
+    "residualKm": 10,
+    "heldOutKm": 14,
+    "heldOutP90Km": 130,
+    "patches": 9,
+    "heldOutPatches": 12
+   },
+   "overlap": {
+    "exi": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0.84
+    },
+    "iuvs": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0
+    }
+   },
+   "nearestExiImage": {
+    "file": "emm_exi_l2a_20251205T023422_0779_xos8_f320_f_v08-07.fits.gz",
+    "utc": "2025-12-05T02:34:22",
+    "minutesFromVmc": 10
+   },
+   "sourceUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202512/20251205_0217_0227/vmc_sr_251205_022413_006.fit",
+   "labelUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202512/20251205_0217_0227/vmc_sr_251205_022413_006.lbl",
+   "landmarkCheck": [
+    {
+     "name": "Olympus Mons",
+     "lat": 18.65,
+     "lon": 226.2,
+     "corr": 0.14,
+     "northKm": 45,
+     "eastKm": -10,
+     "km": 46,
+     "matched": false,
+     "summitSpot": {
+      "northKm": 31,
+      "eastKm": 88,
+      "km": 93
+     }
+    },
+    {
+     "name": "Ascraeus Mons",
+     "lat": 11.9,
+     "lon": 255.9,
+     "corr": 0.24,
+     "northKm": 15,
+     "eastKm": 10,
+     "km": 18,
+     "matched": false,
+     "summitSpot": {
+      "northKm": 59,
+      "eastKm": 5,
+      "km": 59
+     }
+    }
+   ]
+  },
+  {
+   "id": "20251205-2321",
+   "productId": "MEXVMC_2504980006",
+   "utc": "2025-12-05T23:21:16Z",
+   "ls": 183.7,
+   "subSpacecraft": {
+    "lat": 67.748,
+    "lonE": 300.864
+   },
+   "distanceKm": 13202.538,
+   "kmPerPixelNadir": 11.1,
+   "exposureMs": 6,
+   "saturatedShare": 0,
+   "view": {
+    "file": "20251205-2321-view.webp",
+    "width": 640,
+    "height": 480
+   },
+   "map": {
+    "file": "20251205-2321-map.webp",
+    "width": 741,
+    "height": 306,
+    "extent": {
+     "west": -155.2,
+     "east": -7,
+     "north": 77.8,
+     "south": 16.599999999999994
+    },
+    "centre": {
+     "lat": 48,
+     "lon": -72
+    },
+    "maxEmissionDeg": 65
+   },
+   "registration": {
+    "centrePx": [
+     300.5,
+     204.4
+    ],
+    "focalPx": 886.5,
+    "radialK1": -0.0033,
+    "rollDeg": 29.46,
+    "limbRadiusPx": 238.6,
+    "residualKm": 10,
+    "heldOutKm": 10,
+    "heldOutP90Km": 213,
+    "patches": 6,
+    "heldOutPatches": 9
+   },
+   "overlap": {
+    "exi": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0.62
+    },
+    "iuvs": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0
+    }
+   },
+   "nearestExiImage": {
+    "file": "emm_exi_l2a_20251206T035045_0780_xos8_f320_f_v08-08.fits.gz",
+    "utc": "2025-12-06T03:50:45",
+    "minutesFromVmc": 269
+   },
+   "sourceUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202512/20251205_2314_2324/vmc_sr_251205_232116_006.fit",
+   "labelUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202512/20251205_2314_2324/vmc_sr_251205_232116_006.lbl",
+   "landmarkCheck": [
+    {
+     "name": "Alba Mons",
+     "lat": 40.5,
+     "lon": 250.4,
+     "corr": 0.42,
+     "northKm": 25,
+     "eastKm": 10,
+     "km": 27,
+     "matched": true
+    }
+   ]
+  }
+ ],
+ "dropped": [
+  {
+   "utc": "2025-11-06T22:47:16",
+   "framesInBurst": 5,
+   "tried": [
+    {
+     "id": "MEXVMC_2504750003",
+     "exposureMs": 2.8,
+     "reason": "too few surface patches to verify the placement"
+    }
+   ]
+  },
+  {
+   "utc": "2025-11-08T00:49:39",
+   "framesInBurst": 1,
+   "tried": [
+    {
+     "id": "MEXVMC_2504760001",
+     "exposureMs": 14,
+     "reason": "no usable limb"
+    }
+   ]
+  },
+  {
+   "utc": "2025-11-18T03:02:10",
+   "framesInBurst": 68,
+   "tried": [
+    {
+     "id": "MEXVMC_2504840025",
+     "exposureMs": 5.2,
+     "reason": "no usable limb"
+    },
+    {
+     "id": "MEXVMC_2504840049",
+     "exposureMs": 5.2,
+     "reason": "too few surface patches to verify the placement"
+    }
+   ]
+  },
+  {
+   "utc": "2025-11-25T13:57:34",
+   "framesInBurst": 39,
+   "tried": [
+    {
+     "id": "MEXVMC_2504900018",
+     "exposureMs": 5.2,
+     "reason": "too few surface patches to verify the placement"
+    },
+    {
+     "id": "MEXVMC_2504900030",
+     "exposureMs": 5.2,
+     "reason": "too few surface patches to verify the placement"
+    }
+   ]
+  }
+ ]
+}

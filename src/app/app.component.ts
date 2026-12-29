@@ -28,6 +28,8 @@ import { HeaderMenuComponent } from './components/panels/header-menu.component';
 import { DatasetPanelComponent } from './components/panels/dataset-panel.component';
 import { AnalysisPanelComponent } from './components/panels/analysis-panel.component';
 import { VisualPanelComponent } from './components/panels/visual-panel.component';
+import { VmcCardComponent } from './components/vmc/vmc-card.component';
+import { VmcService } from './core/services/vmc.service';
 import { LINK_DEFAULTS } from './core/services/mars-state.service';
 import { UrlStateService } from './core/services/url-state.service';
 import { CloudsDataService } from './core/services/clouds-data.service';
@@ -58,7 +60,8 @@ const SPLASH_MAX_MS = 15000;
     HeaderMenuComponent,
     DatasetPanelComponent,
     AnalysisPanelComponent,
-    VisualPanelComponent
+    VisualPanelComponent,
+    VmcCardComponent
   ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss'
@@ -75,6 +78,7 @@ export class AppComponent {
   readonly introIcon = BookOpenText;
   readonly langIcon = Languages;
   readonly state = inject(MarsStateService);
+  readonly vmc = inject(VmcService);
   private readonly clouds = inject(CloudsDataService);
   private readonly rovers = inject(RoversService);
 
