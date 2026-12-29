@@ -7,7 +7,7 @@ import { WindService } from '../../core/services/wind.service';
 import { ShapesService } from '../../core/services/shapes.service';
 import { VmcService } from '../../core/services/vmc.service';
 import { windRampCss } from '../../core/constants/wind-ramp';
-import { DEFAULT_START, MarsStateService } from '../../core/services/mars-state.service';
+import { isBriefing, DEFAULT_START, MarsStateService } from '../../core/services/mars-state.service';
 import { isAphelionCloudSeason, northernSeason } from '../../core/utils/mars-season';
 import { baselineLineText, layerSources, sourceNames } from '../../core/utils/layer-text';
 import { DualTimelineComponent, DualTimelineLabels } from '../dual-timeline/dual-timeline.component';
@@ -117,15 +117,17 @@ export class DockComponent {
 
   /**
    * CSS class for the legend ramp: the natural look depends on the species, value scales do not. On the dark
-   * briefing planet the Ice and dust ramps run the other way (as in the globe shader).
+   * briefing planets the Ice and dust ramps run the other way (as in the globe shader).
    */
   readonly rampClass = computed(() => {
     const style = this.state.style();
     const species = this.state.species();
-    const dark = this.state.basemap() === 'briefing';
-    if (style === 'natural') return `dock__ramp--natural-${species}` + (dark ? ' dock__ramp--dark' : '');
+    const basemap = this.state.basemap();
+    // Briefing Mars has its own ground colour, ice scale and dust colours on top of the dark ramps
+    const dark = isBriefing(basemap) ? ' dock__ramp--dark' + (basemap === 'briefing-mars' ? ' dock__ramp--mars' : '') : '';
+    if (style === 'natural') return `dock__ramp--natural-${species}${dark}`;
     // The Ice colours draw the dust layer in browns, on every planet
-    if (style === 'ice') return `dock__ramp--${species === 'dust' ? 'dust' : 'ice'}` + (dark ? ' dock__ramp--dark' : '');
+    if (style === 'ice') return `dock__ramp--${species === 'dust' ? 'dust' : 'ice'}${dark}`;
     return `dock__ramp--${style}`;
   });
 

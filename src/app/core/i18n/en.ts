@@ -450,13 +450,13 @@ export const EN: Dict = {
   datasetGroups: { recent: 'Recent', archive: 'Archive' },
   style: 'Colours',
   basemap: 'Planet',
-  basemapNames: { red: 'Red', grey: 'Grey', contrast: 'Contrast', topo: 'Topography', briefing: 'Briefing', none: 'Nothing' },
+  basemapNames: { red: 'Red', contrast: 'Contrast', topo: 'Topography', briefing: 'Briefing blue', 'briefing-mars': 'Briefing Mars', none: 'Nothing' },
   basemapHints: {
     red: 'Mars-red relief',
-    grey: 'Neutral grey relief: colour comes only from the data',
     contrast: 'Dark, strongly shaded relief so clouds stand out',
     topo: 'Elevation (MOLA): slate lowlands, sandy highlands, pale volcano summits. Useful for comparing cloud positions with Tharsis and Hellas',
     briefing: 'Dark navy relief with contour lines of MOLA elevation: every 1 km, stronger every 5 km, adding 500 m lines as you zoom in. Thick cloud is the brightest',
+    'briefing-mars': 'Dark red relief with faint contour lines of MOLA elevation every 5 km, adding 1 km lines as you zoom in. Thick cloud is the brightest',
     none: 'A plain neutral sphere, no surface texture: only the data layers show'
   },
   styleNames: { natural: 'Natural', ice: 'Ice', viridis: 'Viridis', cividis: 'Cividis', bands: 'Bands' },

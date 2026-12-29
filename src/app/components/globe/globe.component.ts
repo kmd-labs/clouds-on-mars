@@ -4,7 +4,7 @@
  * obtaining a copy of this software, subject to the MIT License (see the design-system README).
  *
  * Basemap: HRSC/MOLA blended hillshade, USGS Astrogeology (public domain).
- * Briefing planet contours: MOLA MEGDR gridded topography, 4 px/degree, NASA PDS (Smith et al. 2001, doi:10.1029/2000JE001364).
+ * Briefing planets' contours: MOLA MEGDR gridded topography, 4 px/degree, NASA PDS (Smith et al. 2001, doi:10.1029/2000JE001364).
  * Clouds: MRO MARCI water-ice optical depth, MSSS/SSI (Wolff et al. 2019, Icarus 332, 24-49).
  * Wind streaks: NASA Ames Mars Climate Modeling Center FV3 Mars GCM, Beta Output Release 1 (doi:10.25966/rjgg-r639), modelled not measured.
  */
@@ -44,7 +44,7 @@ import { displayFont } from '../../core/utils/fonts';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { LANDERS } from '../../core/constants/landers';
 import { FLAGS, OBJECT_FLAGS } from '../../core/constants/flags';
-import { BASEMAPS, DEFAULT_START, STYLES } from '../../core/services/mars-state.service';
+import { Basemap, DEFAULT_START, isBriefing, STYLES } from '../../core/services/mars-state.service';
 
 interface Marker {
   el: HTMLElement;
@@ -121,6 +121,9 @@ function hillshade(km: Float32Array, w: number, h: number): Float32Array {
 /** Every dataset shares the 0.5° grid written by scripts/lib/grid.mjs. */
 const GRID_W = 720;
 const GRID_H = 360;
+/** The planet shader's number for each style (uBase). */
+const BASEMAP_ID: Record<Basemap, number> = { red: 0, contrast: 1, topo: 2, briefing: 3, 'briefing-mars': 4, none: 5 };
+
 @Component({
   selector: 'app-globe',
   standalone: true,
@@ -456,21 +459,25 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       this.cloudMat.uniforms['uShowClouds'].value = layers.clouds ? 1 : 0;
       this.cloudMat.uniforms['uSpecies'].value = ['h2o', 'co2', 'dust'].indexOf(species);
       this.cloudMat.uniforms['uPalette'].value = STYLES.indexOf(style);
-      this.cloudMat.uniforms['uDark'].value = basemap === 'briefing' ? 1 : 0;
+      this.cloudMat.uniforms['uDark'].value = isBriefing(basemap) ? 1 : 0;
+      this.cloudMat.uniforms['uOxide'].value = basemap === 'briefing-mars' ? 1 : 0;
     }
-    if (this.atmoMat) this.atmoMat.uniforms['uCool'].value = basemap === 'briefing' ? 1 : 0;
+    if (this.atmoMat) {
+      this.atmoMat.uniforms['uCool'].value = basemap === 'briefing' ? 1 : 0;
+      this.atmoMat.uniforms['uOxide'].value = basemap === 'briefing-mars' ? 1 : 0;
+    }
     if (this.marsMat) {
       this.marsMat.uniforms['uShowCaps'].value = layers.caps ? 1 : 0;
-      this.marsMat.uniforms['uBase'].value = BASEMAPS.indexOf(basemap);
+      this.marsMat.uniforms['uBase'].value = BASEMAP_ID[basemap];
       this.marsMat.uniforms['uPlain'].value.set(this.theme.getTokenColor('surface-muted-strong', '#888888'));
-      // 'Nothing' downloads no texture, 'briefing' only its elevation grid. Otherwise 2048 px first (fast, drawn with the first frame); the 4096 px
+      // 'Nothing' downloads no texture, the briefing styles only their elevation grid. Otherwise 2048 px first (fast, drawn with the first frame); the 4096 px
       // version replaces it once the first map is up
-      if (basemap !== 'none' && basemap !== 'briefing' && !this.reliefRequested) {
+      if (basemap !== 'none' && !isBriefing(basemap) && !this.reliefRequested) {
         this.reliefRequested = true;
         this.loadBasemap('relief');
       }
       if (basemap === 'topo') this.loadTopo();
-      if (basemap === 'briefing') void this.loadElevation();
+      if (isBriefing(basemap)) void this.loadElevation();
     }
     for (const m of this.markers) m.el.hidden = !layers[m.kind === 'rover' ? 'rovers' : 'landers'];
     this.requestRender();
@@ -775,7 +782,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       fragmentShader: `
         uniform sampler2D uRelief;
         uniform sampler2D uTopo;
-        uniform float uBase; // 0 red, 1 grey, 2 contrast, 3 topography, 4 briefing, 5 nothing (plain sphere)
+        uniform float uBase; // BASEMAP_ID: 0 red, 1 contrast, 2 topography, 3 briefing blue, 4 briefing Mars, 5 nothing
         uniform vec3 uPlain;
         uniform float uHasTopo;
 
@@ -803,7 +810,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
           if (e < 0.8) return mix(mid, hi, (e - 0.4) / 0.4);
           return mix(hi, top, (e - 0.8) / 0.2);
         }
-        // ---- briefing planet: navy relief with contour lines of the numeric MOLA elevation
+        // ---- briefing planets: navy (blue) or oxide (Mars) relief with contour lines of the numeric MOLA elevation
         uniform sampler2D uElev; // elevation in km, 4 px per degree, north row first
         uniform float uHasElev;
         uniform float uFine;     // how far the 500 m lines are faded in (zoom)
@@ -857,7 +864,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
           float shade = clamp(0.62 + (relief - 0.8) * 2.4, 0.0, 1.25);
           vec2 duv = vec2(vUv.x, 1.0 - vUv.y);
           float ndv = clamp(dot(normalize(vViewNormal), normalize(vViewDir)), 0.0, 1.0);
-          float brief = step(3.5, uBase) * (1.0 - step(4.5, uBase));
+          float brief = step(2.5, uBase) * (1.0 - step(4.5, uBase));
+          float oxide = brief * step(3.5, uBase); // Briefing Mars
           float plain = step(4.5, uBase);
           vec3 col;
           if (uBase > 4.5) {
@@ -868,29 +876,37 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
             vec3 e = uHasElev > 0.5 ? elevationKm(duv) : vec3(0.0, 0.0, 0.6);
             float h = mix(e.x, e.y, uSmooth);
             float high = smoothstep(-6.0, 14.0, e.x);
-            vec3 ground = mix(vec3(0.020, 0.051, 0.122), vec3(0.118, 0.227, 0.408), high) * (0.38 + 1.02 * e.z);
-            if (uHasElev > 0.5) {
-              float limb = smoothstep(0.12, 0.45, ndv);
-              vec2 major = contour(h / 5.0, 1.35);
-              vec2 km = contour(h, 0.9);
-              vec2 half_ = contour(h * 2.0, 0.9);
-              float line = max(major.x * 0.66, max(km.x * 0.36, half_.x * uFine * 0.2));
-              ground += vec3(0.20, 0.42, 0.72) * major.y * 0.13 * limb;
-              ground = mix(ground, vec3(0.494, 0.706, 1.0), line * limb);
-              float lat = (0.5 - duv.y) * 6.0; // in steps of 30°
-              ground = mix(ground, vec3(0.494, 0.706, 1.0), contour(lat, 1.0).x * 0.14 * limb * uGrid);
+            float limb = smoothstep(0.12, 0.45, ndv);
+            vec3 ground;
+            if (oxide > 0.5) {
+              // Oxide red: maroon lowlands, rust highlands, a gentle hillshade. Only the 5 km lines, the 1 km
+              // ones coming in faintly close up; no halo and no parallels
+              ground = mix(vec3(0.270, 0.082, 0.052), vec3(0.610, 0.235, 0.125), smoothstep(-6.0, 9.0, e.x)) * (0.46 + 0.90 * e.z);
+              if (uHasElev > 0.5) {
+                float line = max(contour(h / 5.0, 1.0).x * 0.30, contour(h, 0.8).x * uFine * 0.14);
+                ground = mix(ground, vec3(0.96, 0.72, 0.56), line * limb);
+              }
+            } else {
+              ground = mix(vec3(0.020, 0.051, 0.122), vec3(0.118, 0.227, 0.408), high) * (0.38 + 1.02 * e.z);
+              if (uHasElev > 0.5) {
+                vec2 major = contour(h / 5.0, 1.35);
+                vec2 km = contour(h, 0.9);
+                vec2 half_ = contour(h * 2.0, 0.9);
+                float line = max(major.x * 0.66, max(km.x * 0.36, half_.x * uFine * 0.2));
+                ground += vec3(0.20, 0.42, 0.72) * major.y * 0.13 * limb;
+                ground = mix(ground, vec3(0.494, 0.706, 1.0), line * limb);
+                float lat = (0.5 - duv.y) * 6.0; // in steps of 30°
+                ground = mix(ground, vec3(0.494, 0.706, 1.0), contour(lat, 1.0).x * 0.14 * limb * uGrid);
+              }
             }
             col = pow(ground, vec3(2.2));
-          } else if (uBase > 2.5 && uHasTopo > 0.5) {
+          } else if (uBase > 1.5 && uHasTopo > 0.5) {
             // Topography: calm hypsometric tint from MOLA elevation, lit by the hillshade
             col = hypsometric(elevationIndex(texture2D(uTopo, vUv).rgb)) * (0.6 + 0.5 * shade);
-          } else if (uBase > 1.5) {
+          } else if (uBase > 0.5) {
             // High contrast: dark rust lowlands, strong relief, so white clouds stand out
             float s = clamp(0.55 + (relief - 0.8) * 4.0, 0.0, 1.4);
             col = mix(vec3(0.22, 0.10, 0.06), vec3(0.78, 0.44, 0.26), smoothstep(0.1, 1.2, s)) * (0.45 + 0.65 * s);
-          } else if (uBase > 0.5) {
-            // Greyscale: neutral relief, colour comes only from the data layers
-            col = vec3(0.30 + 0.34 * shade);
           } else {
             vec3 lowland = vec3(0.60, 0.33, 0.20);
             vec3 highland = vec3(0.80, 0.55, 0.38);
@@ -904,8 +920,9 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
           float frac = cap.r;
           float change = (cap.g - 0.502) * 2.0;
           float ice = smoothstep(0.35, 0.65, frac);
-          // On the briefing planet the cap is a muted slate ice: thick cloud stays the brightest thing on it
-          vec3 frost = mix(vec3(0.94, 0.95, 0.97), vec3(0.17, 0.25, 0.36), brief) * (0.78 + 0.28 * shade);
+          // On the briefing planets the cap is a muted ice (slate on blue, ash rose on red): thick cloud stays the
+          // brightest thing on them
+          vec3 frost = mix(mix(vec3(0.94, 0.95, 0.97), vec3(0.17, 0.25, 0.36), brief), vec3(0.38, 0.36, 0.39), oxide) * (0.78 + 0.28 * shade);
           col = mix(col, frost, ice * uShowCaps * (1.0 - 0.2 * brief));
           float edge = 1.0 - smoothstep(0.0, 0.45, abs(frac - 0.5));
           float moving = smoothstep(0.015, 0.12, abs(change));
@@ -913,14 +930,14 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
           col = mix(col, edgeCol, edge * moving * 0.75 * uShowCaps);
           float w = fwidth(frac);
           float outline = 1.0 - smoothstep(0.0, max(w * 1.5, 1e-4), abs(frac - 0.5));
-          col = mix(col, mix(vec3(0.30, 0.34, 0.42), vec3(0.45, 0.60, 0.78), brief), outline * 0.55 * uShowCaps * step(0.001, w));
+          col = mix(col, mix(mix(vec3(0.30, 0.34, 0.42), vec3(0.45, 0.60, 0.78), brief), vec3(0.66, 0.54, 0.50), oxide), outline * 0.55 * uShowCaps * step(0.001, w));
 
           float diffuse = max(dot(normalize(vNormal), normalize(uSunDir)), 0.0);
           // The plain sphere is only lightly shaded, so its edge still reads as a ball
           col *= mix(0.55 + diffuse * 0.6, 0.85 + diffuse * 0.15, max(plain, brief));
           col = mix(col, vec3(0.93, 0.70, 0.52), pow(1.0 - ndv, 3.0) * 0.35 * (1.0 - plain) * (1.0 - brief));
-          // The briefing planet's blue rim light: kept to the very edge, further in it reads as thin cloud
-          col += vec3(0.14, 0.38, 0.87) * pow(1.0 - ndv, 6.0) * brief;
+          // The briefing planets' rim light, blue or warm: kept to the very edge, further in it reads as thin cloud
+          col += mix(vec3(0.14, 0.38, 0.87) * pow(1.0 - ndv, 6.0), vec3(0.34, 0.09, 0.04) * pow(1.0 - ndv, 5.0), oxide) * brief;
           ${PHOTO_MIX}
           gl_FragColor = vec4(col, 1.0);
           #include <colorspace_fragment>
@@ -1092,6 +1109,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         uSpecies: { value: 0 },
         uPalette: { value: 0 },
         uDark: { value: 0 },
+        uOxide: { value: 0 },
         uPx: { value: this.renderer.getPixelRatio() },
         uC0: { value: null },
         uC1: { value: null },
@@ -1127,7 +1145,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         uniform float uShowClouds;
         uniform float uSpecies; // 0 water ice, 1 CO2 conditions, 2 dust
         uniform float uPalette; // 0 natural, 1 ice, 2 viridis, 3 cividis, 4 bands
-        uniform float uDark;    // 1 on the briefing planet: Ice and dust run from dark to bright
+        uniform float uDark;    // 1 on the briefing planets: Ice and dust run from dark to bright
+        uniform float uOxide;   // 1 on Briefing Mars: the ground is red, so thin cloud and dust have their own colours
         uniform float uPx;      // drawing-buffer pixels per CSS px
         uniform sampler2D uC0;     // comparison dataset (right of the divider), same days
         uniform sampler2D uC1;
@@ -1202,7 +1221,20 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
           x = clamp(x, 0.0, 1.0);
           return mix(vec3(0.98, 0.86, 0.66), vec3(0.50, 0.22, 0.08), x);
         }
-        // Ice on the briefing planet: dim blue -> blue -> white, so thick cloud is the brightest thing on it
+        // Ice on Briefing Mars: a paler, greener blue at the low end than on Briefing blue, because a dim blue
+        // see-through over red turns purple
+        vec3 iceOxide(float x) {
+          x = clamp(x, 0.0, 1.0);
+          vec3 mid = vec3(0.530, 0.760, 0.960);
+          return x < 0.4 ? mix(vec3(0.360, 0.600, 0.800), mid, x / 0.4) : mix(mid, vec3(0.973, 0.988, 1.0), (x - 0.4) / 0.6);
+        }
+        // Dust on Briefing Mars: ochre -> sand -> pale yellow; browns would vanish into the red ground
+        vec3 dustOxide(float x) {
+          x = clamp(x, 0.0, 1.0);
+          vec3 mid = vec3(0.900, 0.690, 0.330);
+          return x < 0.5 ? mix(vec3(0.720, 0.500, 0.200), mid, x / 0.5) : mix(mid, vec3(1.0, 0.940, 0.660), (x - 0.5) / 0.5);
+        }
+        // Ice on Briefing blue: dim blue -> blue -> white, so thick cloud is the brightest thing on it
         vec3 iceNight(float x) {
           x = clamp(x, 0.0, 1.0);
           vec3 mid = vec3(0.345, 0.573, 0.933);
@@ -1213,6 +1245,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
           if (uPalette > 2.5) return cividis(x);
           if (uPalette > 1.5) return viridis(x);
           // Dark to bright, and linearised so the screen shows the legend's colours
+          if (uOxide > 0.5) return pow(species > 1.5 ? dustOxide(x) : iceOxide(x), vec3(2.2));
           if (uDark > 0.5) return pow(species > 1.5 ? dustRamp(1.0 - clamp(x, 0.0, 1.0)) : iceNight(x), vec3(2.2));
           return species > 1.5 ? dustRamp(x) : iceRamp(x);
         }
@@ -1287,6 +1320,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
             // Dust: warm ochre haze
             float k = smoothstep(0.12, 1.0, x);
             col = mix(vec3(0.80, 0.52, 0.30), vec3(0.93, 0.70, 0.45), k) * light;
+            if (uOxide > 0.5) col = pow(dustOxide(k), vec3(2.2)) * light;
             alpha = pow(k, 0.9) * 0.8 * valid * fresh * stipple;
           } else if (uSpecies > 0.5) {
             // CO2 cloud-forming conditions: violet-blue where the air is at or below the CO2 frost point
@@ -1305,8 +1339,15 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
           float none = (1.0 - smoothstep(0.0, 0.6, valid)) * uVeil;
           // On the dark planet a veil alone would pass for thin haze: it is finely hatched there
           float hatch = step(fract((gl_FragCoord.x + gl_FragCoord.y) / (7.0 * uPx)), 0.16);
-          col = mix(col, mix(vec3(0.16, 0.13, 0.15), vec3(0.16, 0.19, 0.25), uDark), none * (1.0 - alpha));
-          alpha = max(alpha, none * mix(0.2, 0.1 + 0.55 * hatch, uDark));
+          vec3 veil = mix(vec3(0.16, 0.13, 0.15), vec3(0.16, 0.19, 0.25), uDark);
+          float veilAlpha = mix(0.2, 0.1 + 0.55 * hatch, uDark);
+          // Briefing Mars: no hatching, a plain shadow over the red ground, which nobody takes for cloud
+          if (uOxide > 0.5) {
+            veil = vec3(0.006, 0.002, 0.002);
+            veilAlpha = 0.34;
+          }
+          col = mix(col, veil, none * (1.0 - alpha));
+          alpha = max(alpha, none * veilAlpha);
           alpha *= uNearFade;
           if (alpha < 0.01) discard;
           gl_FragColor = vec4(col, alpha);
@@ -1326,7 +1367,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   /** Thin limb glow. */
   private initAtmosphere(): void {
     this.atmoMat = new THREE.ShaderMaterial({
-      uniforms: { uCool: { value: 0 } },
+      uniforms: { uCool: { value: 0 }, uOxide: { value: 0 } },
       vertexShader: `
         varying vec3 vNormalView;
         varying vec3 vViewDir;
@@ -1338,7 +1379,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         }
       `,
       fragmentShader: `
-        uniform float uCool; // 1 on the briefing planet: the glow stays blue
+        uniform float uCool; // 1 on Briefing blue: the glow stays blue
+        uniform float uOxide; // 1 on Briefing Mars: a restrained warm glow, no blue
         varying vec3 vNormalView;
         varying vec3 vViewDir;
         void main() {
@@ -1348,7 +1390,9 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
           float glow = pow(smoothstep(0.0, 0.3, ndv), 2.0);
           // Dusty warm next to the planet, thinning into the cool blue of the interface at the outer edge
           vec3 tint = mix(vec3(0.40, 0.62, 0.98), mix(vec3(0.93, 0.68, 0.48), vec3(0.34, 0.60, 0.98), uCool), smoothstep(0.1, 0.3, ndv));
-          gl_FragColor = vec4(tint, (glow * 0.34 + 0.10 * smoothstep(0.0, 0.14, ndv) * (1.0 - smoothstep(0.14, 0.3, ndv))) * (1.0 + 0.5 * uCool));
+          float a = (glow * 0.34 + 0.10 * smoothstep(0.0, 0.14, ndv) * (1.0 - smoothstep(0.14, 0.3, ndv))) * (1.0 + 0.5 * uCool);
+          tint = mix(tint, vec3(0.80, 0.34, 0.20), uOxide);
+          gl_FragColor = vec4(tint, a * (1.0 - 0.25 * uOxide));
           #include <colorspace_fragment>
         }
       `,

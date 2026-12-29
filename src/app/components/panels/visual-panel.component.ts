@@ -6,7 +6,7 @@ import { ShapesService } from '../../core/services/shapes.service';
 import { VmcService } from '../../core/services/vmc.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { InfoTipComponent } from '../info/info-tip.component';
-import { BASEMAPS, Basemap, CloudStyle, INDEX_SCALES, Layers, MarsStateService, ShapeClass, ShapePeriod, SPEEDS, STYLES, View } from '../../core/services/mars-state.service';
+import { BASEMAPS, Basemap, CloudStyle, INDEX_SCALES, isBriefing, Layers, MarsStateService, ShapeClass, ShapePeriod, SPEEDS, STYLES, View } from '../../core/services/mars-state.service';
 import { WIND_LAYER_READY, WIND_LEVELS, WindLevel, WindService } from '../../core/services/wind.service';
 import { GlossaryComponent } from '../glossary/glossary.component';
 
@@ -66,7 +66,7 @@ export class VisualPanelComponent {
 
   readonly styleOptions = computed<SwitcherOption<CloudStyle>[]>(() => {
     const t = this.i18n.t();
-    const dark = this.state.basemap() === 'briefing';
+    const dark = isBriefing(this.state.basemap());
     return STYLES.map(s => ({ value: s, label: t.styleNames[s], tooltip: dark && s === 'ice' ? t.styleHintIceDark : t.styleHints[s] }));
   });
 

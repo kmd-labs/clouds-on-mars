@@ -20,9 +20,14 @@ export type CloudStyle = 'natural' | 'ice' | 'viridis' | 'cividis' | 'bands';
 export const STYLES: CloudStyle[] = ['natural', 'ice', 'viridis', 'cividis', 'bands'];
 
 /** Basemap looks for the planet itself. */
-export type Basemap = 'red' | 'grey' | 'contrast' | 'topo' | 'briefing' | 'none';
+export type Basemap = 'red' | 'contrast' | 'topo' | 'briefing' | 'briefing-mars' | 'none';
 /** The order is also the globe shader's uBase. */
-export const BASEMAPS: Basemap[] = ['red', 'grey', 'contrast', 'topo', 'briefing', 'none'];
+export const BASEMAPS: Basemap[] = ['red', 'contrast', 'topo', 'briefing', 'briefing-mars', 'none'];
+/**
+ * The two briefing styles ('briefing' is the blue one, 'briefing-mars' the red one): relief and contour lines
+ * from the elevation grid, no surface texture, Ice and dust scales from dark to bright.
+ */
+export const isBriefing = (basemap: Basemap): boolean => basemap === 'briefing' || basemap === 'briefing-mars';
 
 /** Cloud shapes that are detected automatically (see ShapesService). */
 export type ShapeClass = 'disk' | 'wave';

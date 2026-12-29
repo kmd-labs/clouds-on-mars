@@ -72,7 +72,8 @@ export class UrlStateService {
     const species = pick('s', SPECIES);
     const gaps = pick('g', GAPS);
     const style = pick<CloudStyle>('c', STYLES);
-    const base = pick<Basemap>('b', BASEMAPS);
+    // The grey planet was removed: its old links open the plain sphere, where colour also comes only from the data
+    const base = p.get('b') === 'grey' ? 'none' : pick<Basemap>('b', BASEMAPS);
     const win = Number(p.get('w'));
     if (view) this.state.view.set(view);
     else if (legacy) {

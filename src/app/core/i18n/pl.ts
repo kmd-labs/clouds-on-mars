@@ -450,13 +450,13 @@ export const PL: Dict = {
   datasetGroups: { recent: 'Najnowsze', archive: 'Archiwum' },
   style: 'Kolory',
   basemap: 'Planeta',
-  basemapNames: { red: 'Czerwona', grey: 'Szara', contrast: 'Kontrast', topo: 'Topografia', briefing: 'Odprawa', none: 'Brak' },
+  basemapNames: { red: 'Czerwona', contrast: 'Kontrast', topo: 'Topografia', briefing: 'Odprawa niebieska', 'briefing-mars': 'Odprawa Mars', none: 'Brak' },
   basemapHints: {
     red: 'Czerwona rzeźba terenu Marsa',
-    grey: 'Neutralna szara rzeźba: kolor pochodzi tylko z danych',
     contrast: 'Ciemna, mocno cieniowana rzeźba, na której chmury wyraźnie odstają',
     topo: 'Wysokości (MOLA): łupkowe niziny, piaskowe wyżyny, jasne szczyty wulkanów. Ułatwia porównanie położenia chmur z Tharsis i Hellas',
     briefing: 'Ciemnogranatowa rzeźba z poziomicami wysokości MOLA: co 1 km, mocniejsze co 5 km, a po przybliżeniu także co 500 m. Gruba chmura jest najjaśniejsza',
+    'briefing-mars': 'Ciemnoczerwona rzeźba z delikatnymi poziomicami wysokości MOLA co 5 km, a po przybliżeniu także co 1 km. Gruba chmura jest najjaśniejsza',
     none: 'Gładka neutralna kula bez tekstury powierzchni: widać tylko warstwy danych'
   },
   styleNames: { natural: 'Naturalna', ice: 'Lód', viridis: 'Viridis', cividis: 'Cividis', bands: 'Pasma' },

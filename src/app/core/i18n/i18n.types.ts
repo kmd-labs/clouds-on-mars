@@ -377,11 +377,11 @@ export interface Dict {
   datasetGroups: { recent: string; archive: string };
   style: string;
   basemap: string;
-  basemapNames: { red: string; grey: string; contrast: string; topo: string; briefing: string; none: string };
-  basemapHints: { red: string; grey: string; contrast: string; topo: string; briefing: string; none: string };
+  basemapNames: { red: string; contrast: string; topo: string; briefing: string; 'briefing-mars': string; none: string };
+  basemapHints: { red: string; contrast: string; topo: string; briefing: string; 'briefing-mars': string; none: string };
   styleNames: { natural: string; ice: string; viridis: string; cividis: string; bands: string };
   styleHints: { natural: string; ice: string; viridis: string; cividis: string; bands: string };
-  /** The Ice scale on the dark briefing planet, where it runs from deep to pale. */
+  /** The Ice scale on the dark briefing planets, where it runs from deep to pale. */
   styleHintIceDark: string;
   play: string;
   pause: string;
