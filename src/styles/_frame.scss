@@ -1,0 +1,45 @@
+// The frame of the windows beside the globe: a hairline box with a point of light in each corner.
+@mixin frame {
+  position: relative;
+  border: 1px solid rgba(207, 224, 245, 0.45);
+  background: rgba(4, 9, 20, 0.72);
+
+  // One 4 px square, repeated into the other three corners by its shadows
+  > .frame__points {
+    position: absolute;
+    inset: -2px;
+    pointer-events: none;
+
+    &::before,
+    &::after,
+    > i::before,
+    > i::after {
+      content: "";
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      background: #f2f8ff;
+      box-shadow: 0 0 6px #9cc8ff;
+    }
+
+    &::before {
+      top: 0;
+      left: 0;
+    }
+
+    &::after {
+      top: 0;
+      right: 0;
+    }
+
+    > i::before {
+      bottom: 0;
+      left: 0;
+    }
+
+    > i::after {
+      bottom: 0;
+      right: 0;
+    }
+  }
+}

@@ -1,0 +1,23 @@
+@let t = i18n.t();
+
+<!-- The state sits on this box, not on the host: it has to be in place when the focus moves -->
+<div class="box" [class.box--folded]="folded()">
+  <button #show type="button" class="fw__show" aria-expanded="false" [attr.aria-controls]="bodyId" [attr.aria-label]="t.windows.show.replace('{name}', name())" (click)="set(false)">
+    <span class="fw__name">{{ name() }}</span>
+    <span class="fw__corner" aria-hidden="true"></span>
+  </button>
+
+  <div class="fw">
+    <div class="fw__head">
+      <div class="fw__title"><ng-content select="[foldHead]"></ng-content></div>
+      <button #hide type="button" class="fw__hide" aria-expanded="true" [attr.aria-controls]="bodyId" [attr.aria-label]="t.windows.hideName.replace('{name}', name())" (click)="set(true)">
+        <span class="fw__line" aria-hidden="true"></span>{{ t.windows.hide }}
+      </button>
+    </div>
+    <div class="fw__fold" [id]="bodyId">
+      <div class="fw__clip">
+        <div class="fw__inner"><ng-content></ng-content></div>
+      </div>
+    </div>
+  </div>
+</div>

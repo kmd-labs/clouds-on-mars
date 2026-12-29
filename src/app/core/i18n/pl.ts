@@ -122,7 +122,10 @@ export const PL: Dict = {
     noData: 'zasłonięte = za mało dni, by to ocenić',
     noDataHatched: 'kreskowane = za mało dni, by to ocenić'
   },
+  windows: { hide: 'Schowaj', hideName: 'Schowaj: {name}', show: 'Pokaż: {name}' },
+  minimap: { title: 'Gdzie patrzysz', alt: 'Płaska mapa Marsa z celownikiem w środku widoku globu' },
   vmc: {
+    window: 'IMAGE',
     toggle: 'Zdjęcia VMC',
     about:
       'Zdjęcia w świetle widzialnym z kamery Visual Monitoring Camera sondy Mars Express (ESA), położone na planecie pod chmurami. Położenie każdego wyznaczyło KMD Labs z brzegu tarczy i szczegółów powierzchni: mediana błędu 10–30 km dla 20 z 21 zdjęć, 67 km dla 26 lis 2025, przy brzegu więcej. Dotyczy to powierzchni; wysokie chmury mogą być przesunięte o dziesiątki km. Zdjęcia pokazują światło widzialne, a mapy chmur głównie ultrafiolet: nie zawsze widać na nich te same chmury.',

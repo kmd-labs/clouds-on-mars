@@ -1,20 +1,23 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { LucideAngularModule, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Crosshair, ExternalLink, Maximize2 } from 'lucide-angular';
 import { BreakpointService, PopupService } from '@kmd/design-system';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { MarsStateService } from '../../core/services/mars-state.service';
 import { VMC_DIR, VmcImage, VmcService, vmcDate } from '../../core/services/vmc.service';
 import { InfoTipComponent } from '../info/info-tip.component';
+import { FoldWindowComponent } from '../fold-window/fold-window.component';
 import { VmcViewerComponent } from './vmc-viewer.component';
 
 /**
  * The shown day's VMC photo beside the globe: the camera's own view, when it was taken and how far to trust its
- * place; or the way to a day that has one. On phones it is a small strip that opens on demand.
+ * place; or the way to a day that has one. On wide screens it is the "IMAGE" window, which can be folded away; on
+ * phones a small strip that opens on demand.
  */
 @Component({
   selector: 'app-vmc-card',
   standalone: true,
-  imports: [LucideAngularModule, InfoTipComponent],
+  imports: [NgTemplateOutlet, LucideAngularModule, InfoTipComponent, FoldWindowComponent],
   templateUrl: './vmc-card.component.html',
   styleUrl: './vmc-card.component.scss'
 })
@@ -40,6 +43,24 @@ export class VmcCardComponent {
   private day(iso: string, year = true): string {
     return new Intl.DateTimeFormat(this.i18n.t().htmlLang, { day: 'numeric', month: 'short', year: year ? 'numeric' : undefined, timeZone: 'UTC' }).format(new Date(iso));
   }
+
+  /** The shown day, for the window's date line when there is no photo. */
+  readonly shownDay = computed(() => {
+    const date = this.vmc.date();
+    return date ? this.day(date) : '';
+  });
+
+  readonly photoDay = computed(() => {
+    const i = this.image();
+    return i ? this.day(i.utc) : '';
+  });
+
+  /** The window's info tip: everything about how far to trust the photo on screen. */
+  readonly about = computed(() => {
+    const t = this.i18n.t().vmc;
+    const photo = this.image() ? [this.exiLine(), this.accuracy(), this.wide() ? t.wide : '', t.light] : [];
+    return [t.about, ...photo].filter(Boolean).join(' ');
+  });
 
   time(image: VmcImage): string {
     return image.utc.slice(11, 16);

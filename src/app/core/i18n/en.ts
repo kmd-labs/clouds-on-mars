@@ -122,7 +122,10 @@ export const EN: Dict = {
     noData: 'veiled = too few days to tell',
     noDataHatched: 'hatched = too few days to tell'
   },
+  windows: { hide: 'Hide', hideName: 'Hide {name}', show: 'Show {name}' },
+  minimap: { title: 'Where you look', alt: 'Flat map of Mars with a crosshair at the centre of the globe view' },
   vmc: {
+    window: 'IMAGE',
     toggle: 'VMC photos',
     about:
       'Visible-light photos from the Visual Monitoring Camera on ESA’s Mars Express, laid on the planet under the clouds. KMD Labs solved where each one lies from the planet’s edge and surface markings: median error 10–30 km for 20 of 21 pictures, 67 km for 26 Nov 2025, more near the edge. That holds for the surface; high clouds may appear shifted by tens of km. The photos show visible light, the cloud maps mostly ultraviolet: the two do not always show the same clouds.',

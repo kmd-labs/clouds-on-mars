@@ -1,0 +1,105 @@
+@use "variables" as *;
+@use "styles/hud";
+@use "styles/frame";
+
+:host {
+  display: contents;
+}
+
+app-fold-window {
+  position: fixed;
+  left: 16px;
+  z-index: 18; // under the header's popovers, the object card and the dock
+}
+
+.mm__title {
+  display: flex;
+  align-items: center;
+  min-height: 22px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--hud-ice-dim);
+
+  span {
+    @include hud.bracketed;
+  }
+}
+
+.mm {
+  @include frame.frame;
+}
+
+.mm__map {
+  position: relative;
+  aspect-ratio: 2 / 1;
+  overflow: hidden;
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.mm__grid {
+  fill: none;
+  stroke: rgba(160, 195, 240, 0.12);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.mm__photo {
+  opacity: 0.62;
+  filter: drop-shadow(0 0 1px rgba(234, 243, 255, 0.9));
+}
+
+.mm__halo {
+  fill: rgba(90, 168, 255, 0.32);
+}
+
+.mm__dot {
+  fill: #cfe6ff;
+}
+
+.mm__rover {
+  fill: color("accent");
+  stroke: rgba(3, 8, 18, 0.8);
+  stroke-width: 1px;
+}
+
+.mm__cross {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+
+  // Full-size carriers, so a percentage moves the line across the whole map
+  i {
+    position: absolute;
+    inset: 0;
+
+    &::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      background: rgba(234, 243, 255, 0.85);
+      box-shadow: 0 0 4px rgba(3, 8, 18, 0.9);
+    }
+  }
+}
+
+.mm__v::before {
+  bottom: 0;
+  width: 1px;
+  margin-left: -0.5px;
+}
+
+.mm__h::before {
+  right: 0;
+  height: 1px;
+  margin-top: -0.5px;
+}

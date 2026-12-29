@@ -173,6 +173,7 @@
   .dock-wrap,
   app-object-card,
   app-vmc-card,
+  app-minimap ::ng-deep app-fold-window,
   app-globe ::ng-deep .markers {
     opacity: 0;
     visibility: hidden;

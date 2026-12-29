@@ -1,0 +1,33 @@
+@let t = i18n.t();
+@let at = place();
+
+@if (at) {
+  <app-fold-window storageKey="mars-clouds.window-minimap" [name]="t.minimap.title" [style.width.px]="at.width" [style.top.px]="at.top">
+    <h2 class="mm__title" foldHead><span>{{ t.minimap.title }}</span></h2>
+
+    <div class="mm">
+      <div class="mm__map" role="img" [attr.aria-label]="t.minimap.alt">
+        <svg viewBox="0 0 360 180" preserveAspectRatio="none" aria-hidden="true">
+          <image href="assets/textures/mars/minimap.webp" width="360" height="180" preserveAspectRatio="none" />
+          <path class="mm__grid" [attr.d]="'M' + meridians.join(' 0V180M') + ' 0V180M0 ' + parallels.join('H360M0 ') + 'H360'" />
+          @if (photo(); as p) {
+            @for (x of p.xs; track $index) {
+              <image class="mm__photo" [attr.href]="p.href" [attr.x]="x" [attr.y]="p.y" [attr.width]="p.width" [attr.height]="p.height" preserveAspectRatio="none" />
+            }
+          }
+          @for (d of detections(); track $index) {
+            <g class="mm__cloud">
+              <circle class="mm__halo" [attr.cx]="d.x" [attr.cy]="d.y" r="8" />
+              <circle class="mm__dot" [attr.cx]="d.x" [attr.cy]="d.y" r="2.8" />
+            </g>
+          }
+          @for (r of rovers(); track r.id) {
+            <rect class="mm__rover" [attr.x]="r.x - 3.5" [attr.y]="r.y - 3.5" width="7" height="7" />
+          }
+        </svg>
+        <div #cross class="mm__cross" aria-hidden="true"><i class="mm__v"></i><i class="mm__h"></i></div>
+      </div>
+      <span class="frame__points" aria-hidden="true"><i></i></span>
+    </div>
+  </app-fold-window>
+}

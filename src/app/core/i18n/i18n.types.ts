@@ -117,8 +117,13 @@ export interface Dict {
     noData: string;
     noDataHatched: string;
   };
+  /** Windows beside the globe that can be put away; {name} = the window's name. */
+  windows: { hide: string; hideName: string; show: string };
+  minimap: { title: string; alt: string };
   /** Mars Express VMC photos: the switch, the photo card and the enlarged view. */
   vmc: {
+    /** The window's short name. */
+    window: string;
     toggle: string;
     /** The (i) text: what the photos are, how they are placed, what to expect. */
     about: string;

@@ -1,0 +1,202 @@
+@use "variables" as *;
+@use "styles/hud";
+
+// Both states are always in the DOM, one over the other, so folding can be animated. The host never takes the
+// pointer by itself: folded, only the small label does, and the globe under the rest stays free to turn.
+:host {
+  display: block;
+  position: relative;
+  pointer-events: none;
+  text-align: left;
+  color: color("text-main");
+  // Words stay readable over white cloud and stars without a panel behind them
+  text-shadow: 0 0 4px rgba(3, 8, 18, 0.95), 0 0 10px rgba(3, 8, 18, 0.8);
+}
+
+.fw {
+  position: relative;
+  isolation: isolate;
+  pointer-events: auto;
+
+  // A soft shade with no edge: nothing to see over space, enough contrast over the planet
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 2px;
+    background: rgba(4, 9, 20, 0.6);
+    box-shadow: 0 0 22px 14px rgba(4, 9, 20, 0.6);
+  }
+}
+
+.fw__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.fw__title {
+  flex: 1;
+  min-width: 0;
+}
+
+.fw__hide {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+  padding: 0 2px;
+  border: 0;
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  color: var(--hud-ice);
+  text-shadow: inherit;
+  background: transparent;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.fw__line {
+  width: 11px;
+  height: 1px;
+  background: currentColor;
+  box-shadow: 0 0 5px var(--hud-glow);
+}
+
+.fw:hover .fw__hide,
+.fw:has(:focus-visible) .fw__hide {
+  opacity: 0.85;
+}
+
+.fw .fw__hide:hover,
+.fw .fw__hide:focus-visible {
+  opacity: 1;
+}
+
+// No hover to ask with: there, but faint
+@media (hover: none) {
+  .fw__hide {
+    min-height: 32px;
+    opacity: 0.5;
+  }
+}
+
+.fw__hide:focus-visible,
+.fw__show:focus-visible {
+  outline: 2px solid var(--hud-ice);
+  outline-offset: 2px;
+}
+
+.fw__fold {
+  display: grid;
+  grid-template-rows: 1fr;
+  // Room for the corner points and their glow inside the clipping
+  margin: 0 -6px;
+  transition: grid-template-rows 0.26s ease, opacity 0.22s ease;
+}
+
+.fw__clip {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.fw__inner {
+  padding: 3px 6px 6px;
+}
+
+.fw__show {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  padding: 0 4px;
+  border: 0;
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--hud-ice-dim);
+  text-shadow: inherit;
+  background: rgba(4, 9, 20, 0.45);
+  cursor: pointer;
+  pointer-events: auto;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.12s ease, visibility 0s 0.12s, color 0.18s ease;
+
+  &:hover {
+    color: var(--hud-ice);
+  }
+
+  @media (hover: none) {
+    min-height: 36px;
+  }
+}
+
+:host(.at-end) .fw__show {
+  right: 0;
+  left: auto;
+}
+
+.fw__name {
+  @include hud.bracketed;
+}
+
+// A corner of the frame that was here, with its point of light
+.fw__corner {
+  position: relative;
+  width: 9px;
+  height: 9px;
+  border-top: 1px solid var(--hud-edge);
+  border-right: 1px solid var(--hud-edge);
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    width: 3px;
+    height: 3px;
+    background: #f2f8ff;
+    box-shadow: 0 0 6px #9cc8ff;
+  }
+}
+
+// ---- folded: the body closes up towards the title, the title goes, the label stays
+.box--folded {
+  .fw {
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.14s ease 0.12s, visibility 0s 0.26s;
+  }
+
+  .fw__fold {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+
+  .fw__show {
+    visibility: visible;
+    opacity: 1;
+    transition: opacity 0.18s ease 0.2s, color 0.18s ease;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fw,
+  .fw__fold,
+  .fw__hide,
+  .fw__show,
+  .box--folded .fw,
+  .box--folded .fw__show {
+    transition: none;
+  }
+}

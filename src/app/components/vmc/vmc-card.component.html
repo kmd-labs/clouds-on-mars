@@ -1,95 +1,155 @@
 @let t = i18n.t();
 @let img = image();
 
-<aside class="vc glass-panel" [class.vc--compact]="compact()" [class.vc--open]="open()" [attr.aria-label]="t.vmc.title">
-  <header class="vc__head">
-    @if (compact() && img) {
-      <button type="button" class="vc__thumb" [attr.aria-label]="t.vmc.enlarge" (click)="enlarge()">
-        <img [src]="src()" alt="" />
-      </button>
-    }
-    <div class="vc__title">
-      <h2>{{ compact() ? 'VMC' : t.vmc.title }}</h2>
+@if (compact()) {
+  <aside class="vc glass-panel vc--compact" [class.vc--open]="open()" [attr.aria-label]="t.vmc.title">
+    <header class="vc__head">
       @if (img) {
-        <p class="vc__when">{{ when() }}</p>
+        <button type="button" class="vc__thumb" [attr.aria-label]="t.vmc.enlarge" (click)="enlarge()">
+          <img [src]="src()" alt="" />
+        </button>
+      }
+      <div class="vc__title">
+        <h2>VMC</h2>
+        @if (img) {
+          <p class="vc__when">{{ when() }}</p>
+        }
+      </div>
+      <app-info-tip [label]="t.vmc.title" [text]="t.vmc.about"></app-info-tip>
+      <button type="button" class="vc__icon" [attr.aria-expanded]="open()" [attr.aria-label]="open() ? t.vmc.collapse : t.vmc.expand" (click)="open.set(!open())">
+          <lucide-icon [img]="open() ? icons.ChevronUp : icons.ChevronDown" [size]="16" aria-hidden="true"></lucide-icon>
+      </button>
+    </header>
+
+    <div class="vc__body">
+      @if (vmc.status() === 'error') {
+        <p class="vc__text vc__text--error" role="alert">{{ t.vmc.error }}</p>
+      } @else if (vmc.status() !== 'ready') {
+        <p class="vc__text" role="status">{{ t.vmc.loading }}</p>
+      } @else {
+        @if (!img) {
+          <ng-container [ngTemplateOutlet]="empty"></ng-container>
+        }
+
+        @if (vmc.available().length && open()) {
+          <div class="vc__actions">
+            <button type="button" class="vc__icon" [disabled]="!vmc.previous()" [attr.aria-label]="t.vmc.previous" [title]="t.vmc.previous" (click)="step(vmc.previous())">
+              <lucide-icon [img]="icons.ChevronLeft" [size]="16" aria-hidden="true"></lucide-icon>
+            </button>
+            <button type="button" class="vc__btn vc__btn--wide" [disabled]="!img" (click)="turn()">
+              <lucide-icon [img]="icons.Crosshair" [size]="13" aria-hidden="true"></lucide-icon>{{ state.view() === 'map' ? t.vmc.showMap : t.vmc.showGlobe }}
+            </button>
+            <button type="button" class="vc__icon" [disabled]="!vmc.next()" [attr.aria-label]="t.vmc.next" [title]="t.vmc.next" (click)="step(vmc.next())">
+              <lucide-icon [img]="icons.ChevronRight" [size]="16" aria-hidden="true"></lucide-icon>
+            </button>
+          </div>
+        }
+
+        @if (vmc.today().length > 1 && open()) {
+          <div class="vc__picks" role="group">
+            @for (i of vmc.today(); track i.id) {
+              <button type="button" class="vc__btn vc__pick" [attr.aria-pressed]="i === img" [attr.aria-label]="pickLabel(i)" (click)="state.vmcPick.set($index)">{{ time(i) }} UTC</button>
+            }
+          </div>
+        }
+
+        @if (img && open()) {
+          <p class="vc__text vc__text--lead">{{ t.vmc.sameDay }}</p>
+          <p class="vc__text">{{ exiLine() }} {{ accuracy() }} @if (wide()) { {{ t.vmc.wide }} } {{ t.vmc.light }}</p>
+          <p class="vc__credit">
+            {{ vmc.index()?.credit }} · {{ vmc.index()?.license }} ·
+            <a [href]="img.sourceUrl" target="_blank" rel="noopener">{{ t.vmc.source }}<lucide-icon [img]="icons.ExternalLink" [size]="11" aria-hidden="true"></lucide-icon></a>
+          </p>
+        }
       }
     </div>
-    <app-info-tip [label]="t.vmc.title" [text]="t.vmc.about"></app-info-tip>
-    @if (compact()) {
-      <button type="button" class="vc__icon" [attr.aria-expanded]="open()" [attr.aria-label]="open() ? t.vmc.collapse : t.vmc.expand" (click)="open.set(!open())">
-        <lucide-icon [img]="open() ? icons.ChevronUp : icons.ChevronDown" [size]="16" aria-hidden="true"></lucide-icon>
-      </button>
-    }
-  </header>
-
-  <div class="vc__body">
-    @if (vmc.status() === 'error') {
-      <p class="vc__text vc__text--error" role="alert">{{ t.vmc.error }}</p>
-    } @else if (vmc.status() !== 'ready') {
-      <p class="vc__text" role="status">{{ t.vmc.loading }}</p>
-    } @else {
-      @if (!compact()) {
-        <!-- The same box with and without a photo, so nothing jumps while playing -->
-        <div class="vc__stage">
+  </aside>
+} @else {
+  <aside class="vcd" [attr.aria-label]="t.vmc.title">
+    <app-fold-window storageKey="mars-clouds.window-image" align="end" [name]="t.vmc.window">
+      <div class="vcd__title" foldHead>
+        <div class="vcd__row">
+          <h2>{{ t.vmc.window }}</h2>
           @if (img) {
-            <button type="button" class="vc__photo" [attr.aria-label]="t.vmc.enlarge" (click)="enlarge()">
-              <img [src]="src()" [alt]="t.vmc.title + ', ' + when()" />
-              <span class="vc__zoom" aria-hidden="true"><lucide-icon [img]="icons.Maximize2" [size]="13"></lucide-icon></span>
-            </button>
-          } @else if (vmc.available().length) {
-            <div class="vc__empty">
-              <p>{{ t.vmc.none }}</p>
-              <button type="button" class="vc__btn" (click)="step(vmc.nearest())">{{ nearestLabel() }}</button>
-            </div>
-          } @else {
-            <div class="vc__empty">
-              <p>{{ coverage() }}</p>
-              <button type="button" class="vc__btn" (click)="vmc.openShowcase()">{{ openLabel() }}</button>
-            </div>
+            <span class="vcd__id">{{ img.productId }}</span>
           }
         </div>
-      } @else if (!img) {
-        <div class="vc__empty">
-          @if (vmc.available().length) {
-            <p>{{ t.vmc.none }}</p>
-            <button type="button" class="vc__btn" (click)="step(vmc.nearest())">{{ nearestLabel() }}</button>
-          } @else {
-            <p>{{ coverage() }}</p>
-            <button type="button" class="vc__btn" (click)="vmc.openShowcase()">{{ openLabel() }}</button>
+        <!-- Two photos on a day: their times are the choice, on the same line -->
+        <p class="vcd__when">
+          <span>{{ img ? photoDay() : shownDay() }}</span>
+          @if (vmc.today().length > 1) {
+            <span class="vcd__picks" role="group">
+              @for (i of vmc.today(); track i.id) {
+                <button type="button" class="vcd__pick" [attr.aria-pressed]="i === img" [attr.aria-label]="pickLabel(i)" (click)="state.vmcPick.set($index)">{{ time(i) }}</button>
+              }
+            </span>
+            <span>UTC</span>
+          } @else if (img) {
+            <span>· {{ time(img) }} UTC</span>
           }
-        </div>
-      }
-
-      @if (vmc.available().length && (!compact() || open())) {
-        <div class="vc__actions">
-          <button type="button" class="vc__icon" [disabled]="!vmc.previous()" [attr.aria-label]="t.vmc.previous" [title]="t.vmc.previous" (click)="step(vmc.previous())">
-            <lucide-icon [img]="icons.ChevronLeft" [size]="16" aria-hidden="true"></lucide-icon>
-          </button>
-          <button type="button" class="vc__btn vc__btn--wide" [disabled]="!img" (click)="turn()">
-            <lucide-icon [img]="icons.Crosshair" [size]="13" aria-hidden="true"></lucide-icon>{{ state.view() === 'map' ? t.vmc.showMap : t.vmc.showGlobe }}
-          </button>
-          <button type="button" class="vc__icon" [disabled]="!vmc.next()" [attr.aria-label]="t.vmc.next" [title]="t.vmc.next" (click)="step(vmc.next())">
-            <lucide-icon [img]="icons.ChevronRight" [size]="16" aria-hidden="true"></lucide-icon>
-          </button>
-        </div>
-      }
-
-      @if (vmc.today().length > 1 && (!compact() || open())) {
-        <div class="vc__picks" role="group">
-          @for (i of vmc.today(); track i.id) {
-            <button type="button" class="vc__btn vc__pick" [attr.aria-pressed]="i === img" [attr.aria-label]="pickLabel(i)" (click)="state.vmcPick.set($index)">{{ time(i) }} UTC</button>
-          }
-        </div>
-      }
-
-      @if (img && (!compact() || open())) {
-        <p class="vc__text vc__text--lead">{{ t.vmc.sameDay }}</p>
-        <p class="vc__text">{{ exiLine() }} {{ accuracy() }} @if (wide()) { {{ t.vmc.wide }} } {{ t.vmc.light }}</p>
-        <p class="vc__credit">
-          {{ vmc.index()?.credit }} · {{ vmc.index()?.license }} ·
-          <a [href]="img.sourceUrl" target="_blank" rel="noopener">{{ t.vmc.source }}<lucide-icon [img]="icons.ExternalLink" [size]="11" aria-hidden="true"></lucide-icon></a>
         </p>
-      }
+      </div>
+
+      <div class="vcd__body">
+        <!-- The same box with a photo, without one and while loading, so nothing jumps -->
+        <div class="vcd__frame">
+          <div class="vcd__stage">
+            @if (vmc.status() === 'error') {
+              <div class="vc__empty"><p class="vc__text--error" role="alert">{{ t.vmc.error }}</p></div>
+            } @else if (vmc.status() !== 'ready') {
+              <div class="vc__empty"><p role="status">{{ t.vmc.loading }}</p></div>
+            } @else if (img) {
+              <button type="button" class="vc__photo" [attr.aria-label]="t.vmc.enlarge" (click)="enlarge()">
+                <img [src]="src()" [alt]="t.vmc.title + ', ' + when()" />
+                <span class="vc__zoom" aria-hidden="true"><lucide-icon [img]="icons.Maximize2" [size]="13"></lucide-icon></span>
+              </button>
+            } @else {
+              <ng-container [ngTemplateOutlet]="empty"></ng-container>
+            }
+          </div>
+          <span class="frame__points" aria-hidden="true"><i></i></span>
+        </div>
+
+        <div class="vcd__actions">
+          @if (vmc.available().length) {
+            <button type="button" class="vcd__btn" [disabled]="!vmc.previous()" [attr.aria-label]="t.vmc.previous" [title]="t.vmc.previous" (click)="step(vmc.previous())">
+              <lucide-icon [img]="icons.ChevronLeft" [size]="16" aria-hidden="true"></lucide-icon>
+            </button>
+            <button type="button" class="vcd__btn vcd__btn--wide" [disabled]="!img" (click)="turn()">
+              <lucide-icon [img]="icons.Crosshair" [size]="13" aria-hidden="true"></lucide-icon>{{ state.view() === 'map' ? t.vmc.showMap : t.vmc.showGlobe }}
+            </button>
+            <button type="button" class="vcd__btn" [disabled]="!vmc.next()" [attr.aria-label]="t.vmc.next" [title]="t.vmc.next" (click)="step(vmc.next())">
+              <lucide-icon [img]="icons.ChevronRight" [size]="16" aria-hidden="true"></lucide-icon>
+            </button>
+          }
+        </div>
+
+        <div class="vcd__note">
+          <p>Mars Express VMC.@if (img) { {{ t.vmc.sameDay }}}</p>
+          <app-info-tip [label]="t.vmc.title" [text]="about()"></app-info-tip>
+        </div>
+        <p class="vcd__credit">
+          @if (vmc.index(); as index) {
+            {{ index.credit }} · {{ index.license }}
+            @if (img) {
+              · <a [href]="img.sourceUrl" target="_blank" rel="noopener">{{ t.vmc.source }}<lucide-icon [img]="icons.ExternalLink" [size]="11" aria-hidden="true"></lucide-icon></a>
+            }
+          }
+        </p>
+      </div>
+    </app-fold-window>
+  </aside>
+}
+
+<!-- No photo: the way to a day that has one -->
+<ng-template #empty>
+  <div class="vc__empty">
+    @if (vmc.available().length) {
+      <p>{{ t.vmc.none }}</p>
+      <button type="button" class="vc__btn" (click)="step(vmc.nearest())">{{ nearestLabel() }}</button>
+    } @else {
+      <p>{{ coverage() }}</p>
+      <button type="button" class="vc__btn" (click)="vmc.openShowcase()">{{ openLabel() }}</button>
     }
   </div>
-</aside>
+</ng-template>

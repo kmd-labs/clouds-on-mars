@@ -1,4 +1,5 @@
 @use "variables" as *;
+@use "styles/frame";
 
 :host {
   position: fixed;
@@ -10,6 +11,205 @@
 
   @include respond-to("tablet") {
     width: 244px;
+  }
+}
+
+// ---- wide screens: the "IMAGE" window, a title beside a thin rule and the photo in a frame, no panel
+.vcd {
+  display: block;
+}
+
+.vcd__title {
+  padding-left: 10px;
+  border-left: 1px solid #cfe0f5;
+
+  h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 22px;
+    letter-spacing: 0.05em;
+  }
+}
+
+.vcd__row {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+
+  @include respond-to("tablet") {
+    gap: 6px;
+  }
+}
+
+.vcd__id {
+  min-width: 0;
+  overflow: hidden;
+  padding-left: 9px;
+  border-left: 1px solid var(--hud-ice-dim);
+  font-family: var(--font-family-mono);
+  font-size: 10.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: color("text-desc");
+
+  // The narrower window: the whole ID still fits beside "Hide"
+  @include respond-to("tablet") {
+    padding-left: 6px;
+    font-size: 9px;
+  }
+}
+
+.vcd__when {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  margin: 0;
+  font-family: var(--font-family-mono);
+  font-size: 11px;
+  white-space: nowrap;
+  color: color("text-desc");
+}
+
+.vcd__picks {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.vcd__pick {
+  padding: 0 5px;
+  border: 1px solid color("line");
+  border-radius: var(--hud-radius-sm);
+  font: inherit;
+  line-height: 16px;
+  color: color("text-desc");
+  background: transparent;
+  cursor: pointer;
+
+  &[aria-pressed="true"] {
+    color: color("text-bright");
+    background: color("btn-active-blue");
+    border-color: color("btn-active-blue-border");
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hud-ice);
+    outline-offset: 2px;
+  }
+}
+
+.vcd__body {
+  // Only a very low window has to scroll
+  max-height: calc(100dvh - var(--dock-inset, 260px) - 134px);
+  min-height: 120px;
+  overflow-y: auto;
+  // Room for the corner points inside the scrolling box
+  margin: 0 -3px;
+  padding: 3px 3px 0;
+  @include custom-scrollbar;
+}
+
+.vcd__frame {
+  @include frame.frame;
+}
+
+// 4:3 as the camera took it where there is height for it, cropped towards the planet where there is less
+.vcd__stage {
+  height: clamp(112px, calc(100dvh - var(--dock-inset, 260px) - 278px), 214px);
+  overflow: hidden;
+}
+
+.vcd__actions {
+  display: flex;
+  gap: 4px;
+  height: 28px;
+  margin-top: 4px;
+}
+
+.vcd__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--hud-radius-sm);
+  font: inherit;
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  color: color("text-main");
+  text-shadow: inherit;
+  background: transparent;
+  cursor: pointer;
+
+  &--wide {
+    flex: 1;
+  }
+
+  &:hover:not(:disabled) {
+    background: color("btn-hover");
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hud-ice);
+    outline-offset: -2px;
+  }
+}
+
+.vcd__note {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  margin-top: 4px;
+
+  p {
+    flex: 1;
+    min-height: 2.9em;
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.45;
+    color: color("text-desc");
+  }
+}
+
+.vcd__credit {
+  min-height: 2.9em;
+  margin: 3px 0 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: color("text-dim");
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    color: color("link-color");
+  }
+}
+
+// The zoom mark is asked for, like the rest
+.vcd .vc__zoom {
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.vcd .vc__photo:hover .vc__zoom,
+.vcd .vc__photo:focus-visible .vc__zoom {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .vcd .vc__zoom {
+    opacity: 0.8;
   }
 }
 
@@ -58,15 +258,6 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-
-.vc__stage {
-  flex: none;
-  aspect-ratio: 16 / 11;
-  border: 1px solid color("line");
-  border-radius: var(--hud-radius-sm);
-  overflow: hidden;
-  background: var(--hud-inset);
 }
 
 .vc__photo,

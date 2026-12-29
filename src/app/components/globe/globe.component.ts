@@ -38,6 +38,7 @@ import { WindLayer } from './wind.layer';
 import { ShapesLayer } from './shapes.layer';
 import { PHOTO_GLSL, PHOTO_MIX, VmcLayer, photoUniforms } from './vmc.layer';
 import { VmcService } from '../../core/services/vmc.service';
+import { GlobeViewService } from '../../core/services/globe-view.service';
 import { OCC_H, OCC_MAX, OCC_NO_DATA, OCC_W, ShapesService } from '../../core/services/shapes.service';
 import { displayFont } from '../../core/utils/fonts';
 import { I18nService } from '../../core/i18n/i18n.service';
@@ -142,6 +143,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   private readonly windSvc = inject(WindService);
   private readonly shapes = inject(ShapesService);
   private readonly vmc = inject(VmcService);
+  private readonly globeView = inject(GlobeViewService);
 
   /** The VMC photo on the surface; off (and nothing downloaded) until the photos are switched on. */
   private readonly photo = photoUniforms();
@@ -1691,6 +1693,10 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
 
     this.updateOrbitRotateSpeed();
     this.controls.update();
+    // Where the view is centred, for the mini-map (the inverse of latLonToVec)
+    const eye = this.camera.position;
+    const lon = Math.atan2(eye.z, -eye.x) / DEG - 180;
+    this.globeView.look(Math.asin(eye.y / eye.length()) / DEG, lon < -180 ? lon + 360 : lon);
     this.updateSunDir();
     if (this.marsMat) this.marsMat.uniforms['uGrid'].value = 1;
     // Screen size of a degree of the surface straight below the camera (CSS px)
@@ -2116,5 +2122,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.camera.zoom = bottom ? Math.min(1, Math.max(0.62, (h - bottom - top) / (h * 0.87))) : 1;
     this.camera.setViewOffset(w, h, 0, shiftY, w, h);
     this.camera.updateProjectionMatrix();
+    // The planet as it sits in this window before anyone zooms: what the windows beside it keep clear of
+    const rim = Math.tan(Math.asin(this.R / this.fitDistance(w / (h || 1)))) / Math.tan((this.camera.fov / 2) * DEG);
+    this.globeView.home.set({ cx: w / 2, cy: h / 2 - shiftY, r: Math.round((h / 2) * this.camera.zoom * rim), height: h });
   }
 }

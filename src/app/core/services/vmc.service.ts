@@ -10,6 +10,7 @@ const SHOWCASE = { dataset: 'mix-uv-2025', date: '2025-11-13' } as const;
 /** One picture of src/assets/data/vmc/index.json (the fields the app reads; see the file's notes). */
 export interface VmcImage {
   id: string;
+  productId: string;
   utc: string;
   view: { file: string; width: number; height: number };
   map: {
