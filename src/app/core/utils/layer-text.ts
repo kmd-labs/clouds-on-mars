@@ -1,11 +1,17 @@
 import { Dict } from '../i18n/i18n.types';
 import { Species } from '../models/clouds.model';
 
-/** Instruments behind a layer: water ice comes from the dataset's own sources; dust and CO₂ always from MCS. */
+/**
+ * Instruments behind a layer: water ice comes from all of the dataset's sources; dust and CO₂ from MCS where it
+ * is one of them, else from the dataset's own instrument (TES).
+ */
+export function layerSources(sources: string[] | undefined, species: Species): string[] {
+  return species !== 'h2o' && sources?.includes('mcs') ? ['mcs'] : (sources ?? []);
+}
+
 export function sourceNames(t: Dict, sources: string[] | undefined, species: Species): string {
   const inst = t.panel.instruments;
-  const ids = species === 'h2o' ? (sources ?? []) : ['mcs'];
-  return ids.map(id => inst[id] ?? id.toUpperCase()).join(' · ');
+  return layerSources(sources, species).map(id => inst[id] ?? id.toUpperCase()).join(' · ');
 }
 
 /**

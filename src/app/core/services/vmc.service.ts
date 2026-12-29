@@ -3,6 +3,8 @@ import { CloudsDataService } from './clouds-data.service';
 import { MarsStateService } from './mars-state.service';
 
 export const VMC_DIR = 'assets/data/vmc/';
+/** The picture dataset made from these photos (scripts/build-vmc-imagery.mjs). */
+export const VMC_DATASET = 'vmc-2025';
 
 /** The demonstration day: a cloud over Elysium Mons in VMC, EXI and IUVS. Offered when the dataset has no photo dates. */
 const SHOWCASE = { dataset: 'mix-uv-2025', date: '2025-11-13' } as const;
@@ -55,8 +57,10 @@ export class VmcService {
     if (this.state.baselineOn()) return 'baseline';
     return this.state.shapeMap() !== 'off' && this.state.species() === 'h2o' ? 'occurrence' : null;
   });
-  /** Switched on and able to act. */
-  readonly on = computed(() => this.state.vmcOn() && !this.blocked());
+  /** The chosen dataset is these photos: the IMAGE window is there without the switch. */
+  readonly isDataset = computed(() => this.data.meta()?.id === VMC_DATASET);
+  /** Switched on (or the chosen dataset) and able to act. */
+  readonly on = computed(() => (this.state.vmcOn() || this.isDataset()) && !this.blocked());
 
   /** The photos whose day the selected dataset has, oldest first. */
   readonly available = computed<VmcImage[]>(() => {
@@ -108,6 +112,10 @@ export class VmcService {
   private fromLink = false;
 
   constructor() {
+    // The photos cover a small northern part of the planet: choosing the dataset turns the globe to them
+    effect(() => {
+      if (this.isDataset()) this.fromLink = true;
+    });
     effect(() => {
       if (this.on() && this.status() === 'idle') queueMicrotask(() => void this.load());
     });

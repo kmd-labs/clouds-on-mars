@@ -85,7 +85,7 @@
           [frames]="data.frames()"
           [index]="state.frameIndex()"
           [labels]="timelineLabels()"
-          [marks]="vmc.markedFrames()"
+          [marks]="vmc.isDataset() ? [] : vmc.markedFrames()"
           (indexChange)="state.setFrame($event)">
         </app-dual-timeline>
         <app-button variant="ghost" size="sm" [iconOnly]="true" [ariaLabel]="t.nextDay" [appTooltip]="t.nextDay" (btnClick)="state.step(1)">
@@ -214,7 +214,7 @@
                 <div class="dock__legend dock__legend--imagery" role="group" [attr.aria-label]="t.panel.legendTitle">
                   <span class="dock__legend-head">
                     <span class="dock__legend-name">{{ ig.title }}</span>
-                    <app-info-tip [label]="ig.title" [text]="t.panel.imgAbout"></app-info-tip>
+                    <app-info-tip [label]="ig.title" [text]="ig.about"></app-info-tip>
                   </span>
                   <span class="dock__legend-interp">{{ ig.body }}</span>
                   <span class="dock__legend-foot">{{ ig.note }} <app-cited [text]="ig.refs" mode="author" /></span>

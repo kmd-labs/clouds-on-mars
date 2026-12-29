@@ -6,7 +6,7 @@
       <h3 class="pn__label" aria-hidden="true">{{ g.label }}</h3>
       @for (d of g.items; track d.id) {
         <div class="ds__row" [class.ds__row--on]="state.datasetId() === d.id">
-          <button type="button" role="radio" class="ds__item" [attr.aria-checked]="state.datasetId() === d.id" [attr.aria-describedby]="info.textId" (click)="state.selectDataset(d.id)">
+          <button type="button" role="radio" class="ds__item" [attr.aria-checked]="state.datasetId() === d.id" [attr.aria-describedby]="info.textId" (click)="state.chooseDataset(d.id)">
             <lucide-icon class="ds__type" [img]="d.icon" [size]="14" aria-hidden="true"></lucide-icon>
             <span class="ds__name">{{ d.name }}</span>
             <span class="ds__period">{{ d.period }}</span>

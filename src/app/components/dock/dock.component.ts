@@ -9,7 +9,7 @@ import { VmcService } from '../../core/services/vmc.service';
 import { windRampCss } from '../../core/constants/wind-ramp';
 import { DEFAULT_START, MarsStateService } from '../../core/services/mars-state.service';
 import { isAphelionCloudSeason, northernSeason } from '../../core/utils/mars-season';
-import { baselineLineText, sourceNames } from '../../core/utils/layer-text';
+import { baselineLineText, layerSources, sourceNames } from '../../core/utils/layer-text';
 import { DualTimelineComponent, DualTimelineLabels } from '../dual-timeline/dual-timeline.component';
 import { AnalysisPanelComponent } from '../panels/analysis-panel.component';
 import { DatasetPanelComponent } from '../panels/dataset-panel.component';
@@ -19,12 +19,15 @@ import { InfoTipComponent } from '../info/info-tip.component';
 import { citeToken } from '../../core/utils/cite';
 import { playHint } from './play-hint';
 
-/** Data set and key publication behind each instrument, linked in the UV-colour pictures' legend. */
+/** Data set and key publication behind each instrument, linked in the pictures' legend. */
 const DATA_REFS: Record<string, string[]> = {
   marci: ['wolff2019', 'marci-maps'],
   mcs: ['mcs-ddr', 'kleinbohl2009'],
   exi: ['emm-sdc', 'jones2021'],
-  iuvs: ['iuvs-l1b', 'mcclintock2015']
+  iuvs: ['iuvs-l1b', 'mcclintock2015'],
+  tes: ['tes-pds', 'christensen2001'],
+  moc: ['mgs-mdgm', 'wang2002'],
+  vmc: ['vmc-psa']
 };
 
 @Component({
@@ -131,15 +134,18 @@ export class DockComponent {
     const lg = this.legend();
     // The scale's unit and source live here, not in the panel itself
     const about = lg ? [`${t.panel.unit}: ${lg.unitLine}`, `${t.panel.source}: ${lg.source}`] : [];
+    const note = lg && t.panel.datasetNote[this.numeric()?.id ?? ''];
+    if (note) about.push(note);
     const noData = this.state.basemap() === 'briefing' ? t.legendNoDataHatched : t.legendNoData;
     const caps = this.state.layers().caps ? [t.legendCap, `${t.legendCapGrow} / ${t.legendCapShrink}`] : [];
-    if (lg && this.data.meta()?.encoding.kind === 'index' && this.state.species() === 'h2o') about.push(t.panel.legendIndexZero);
+    if (lg && this.numeric()?.encoding.kind === 'index' && this.state.species() === 'h2o') about.push(t.panel.legendIndexZero);
     return [...about, noData, t.legendFilled, t.legendModel, ...caps].join(' · ');
   });
 
   readonly timelineLabels = computed<DualTimelineLabels>(() => {
     const t = this.i18n.t();
-    return { lang: t.htmlLang, marsYear: t.marsYearShort, seasons: t.seasons, northernShort: t.northernShort, ariaLabel: t.timelineLabel, gapLabel: t.panel.gapLabel };
+    const gapLabel = t.panel.pictures[this.data.meta()?.id ?? '']?.gapLabel ?? t.panel.gapLabel;
+    return { lang: t.htmlLang, marsYear: t.marsYearShort, seasons: t.seasons, northernShort: t.northernShort, ariaLabel: t.timelineLabel, gapLabel };
   });
 
   /** Earth and Mars dates of the selected day, plus per-day stats. */
@@ -195,15 +201,25 @@ export class DockComponent {
   readonly prevObsOk = computed(() => this.state.hasObservation(-1));
   readonly nextObsOk = computed(() => this.state.hasObservation(1));
 
-  /** Instruments behind the current layer (dust and CO₂ always come from MCS). */
-  private sourceNames(): string {
-    return sourceNames(this.i18n.t(), this.data.meta()?.sources, this.state.species());
-  }
+  /** The dataset with values on screen: the chosen one, or the one beside a picture dataset in a split screen. */
+  private readonly numeric = computed(() => {
+    const meta = this.data.meta();
+    if (!meta?.imagery) return meta;
+    const other = this.data.compareMeta();
+    return other && !other.imagery ? other : null;
+  });
 
-  /** Citation token for the current layer's data (same instruments as sourceNames; merged sets list both). */
-  private dataRefs(): string {
-    const ids = this.state.species() === 'h2o' ? (this.data.meta()?.sources ?? []) : ['mcs'];
-    return citeToken(ids.flatMap(id => DATA_REFS[id] ?? []));
+  /** The picture dataset on screen, on either side. */
+  private readonly picture = computed(() => {
+    const meta = this.data.meta();
+    if (meta?.imagery) return meta;
+    const other = this.state.comparePin() === null ? this.data.compareMeta() : null;
+    return other?.imagery ? other : null;
+  });
+
+  /** Instruments behind the current layer. */
+  private sourceNames(): string {
+    return sourceNames(this.i18n.t(), this.numeric()?.sources, this.state.species());
   }
 
   /** Calendar days without observations that the last step or playback tick passed over. */
@@ -214,7 +230,8 @@ export class DockComponent {
     const fmt = new Intl.DateTimeFormat(t.htmlLang, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
     const from = fmt.format(new Date(g.from));
     const to = fmt.format(new Date(g.to));
-    return (from === to ? t.panel.noObsDay : t.panel.noObsRange).replace('{from}', from).replace('{to}', to);
+    const own = t.panel.pictures[this.data.meta()?.id ?? ''];
+    return (from === to ? (own?.noObsDay ?? t.panel.noObsDay) : (own?.noObsRange ?? t.panel.noObsRange)).replace('{from}', from).replace('{to}', to);
   });
 
   /** Inline notice when the layer has nothing to show for this day (never a silent blank). */
@@ -273,10 +290,10 @@ export class DockComponent {
 
   /** Legend for the selected species and dataset encoding: meaning, unit (never a physical unit for an index), range. */
   readonly legend = computed(() => {
-    const meta = this.data.meta();
+    const meta = this.numeric();
     const sp = this.state.species();
     const t = this.i18n.t();
-    if (!meta || meta.imagery) return null;
+    if (!meta) return null;
     const e = meta.encoding;
     const max = sp === 'dust' ? e.dustDisplayMax : sp === 'co2' ? e.co2DisplayMax : e.displayMax;
     const v = t.panel.variables;
@@ -284,10 +301,11 @@ export class DockComponent {
     const name = kind === 'co2' ? v.co2 : kind === 'dust' ? v.dust : kind === 'tau' ? v.h2o.tau : kind === 'tauIr' ? v.h2o.tauIr : v.h2o.index;
     // The index scale is the visitor's choice and prints as offered (0.3 / 0.5 / 0.8)
     const maxText = kind === 'index' ? String(this.state.indexMax()) : max === undefined ? '' : max < 0.1 ? max.toFixed(3) : max.toFixed(max < 1 ? 2 : 0);
+    const own = sp === 'co2' ? undefined : t.panel.layerText[meta.id]?.[sp];
     return {
-      name,
-      interp: t.panel.legendInterp[kind],
-      unitLine: t.panel.legendUnit[kind],
+      name: own?.name ?? name,
+      interp: own?.interp ?? t.panel.legendInterp[kind],
+      unitLine: own?.unit ?? t.panel.legendUnit[kind],
       max: maxText,
       range: maxText ? `0–${maxText}` : '',
       source: this.sourceNames(),
@@ -296,13 +314,15 @@ export class DockComponent {
     };
   });
 
-  /** UV-colour pictures: no scale, a short reading guide with the three wavelength bands. */
+  /** Pictures: no scale, a short reading guide with what the colours are, and the credit. */
   readonly imageryLegend = computed(() => {
-    const ch = this.data.meta()?.imagery?.channels;
-    const t = this.i18n.t();
-    if (!ch) return null;
-    const nm = (k: 'r' | 'g' | 'b') => `${ch[k][0]}–${ch[k][1]}`;
-    return { refs: this.dataRefs(), title: t.panel.imgTitle, body: t.panel.imgBody.replace('{r}', nm('r')).replace('{g}', nm('g')).replace('{b}', nm('b')), note: t.panel.imgNote };
+    const meta = this.picture();
+    const text = meta && this.i18n.t().panel.pictures[meta.id];
+    if (!meta || !text) return null;
+    const ch = meta.imagery?.channels;
+    const nm = (k: 'r' | 'g' | 'b') => (ch ? `${ch[k][0]}–${ch[k][1]}` : '');
+    const refs = citeToken(meta.sources.flatMap(id => DATA_REFS[id] ?? []));
+    return { refs, title: text.title, about: text.about, body: text.body.replace('{r}', nm('r')).replace('{g}', nm('g')).replace('{b}', nm('b')), note: text.note };
   });
 
   /** One-line baseline description: "Seasonal baseline · Ls 150–155° · average of 9 days of MAVEN/IUVS". */

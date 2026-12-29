@@ -88,7 +88,7 @@ export class AppComponent {
     this.seo.update({
       title: 'KMD · Clouds on Mars',
       description:
-        'Daily maps of water-ice clouds, dust and CO₂ frost conditions on an interactive Mars globe, from MRO MARCI and MCS, Hope EXI and MAVEN IUVS observations.',
+        'Daily maps of water-ice clouds, dust and CO₂ frost conditions on an interactive Mars globe, from MRO MARCI and MCS, Hope EXI, MAVEN IUVS, Mars Global Surveyor and Mars Express observations.',
       canonicalUrl: 'https://kmd-labs.github.io/clouds-on-mars/'
     });
     void this.start();
@@ -183,7 +183,7 @@ export class AppComponent {
     const id = has(wanted.dataset) ? wanted.dataset! : has(LINK_DEFAULTS.dataset) ? LINK_DEFAULTS.dataset : idx?.default;
     const date = wanted.date ?? (id === LINK_DEFAULTS.dataset ? LINK_DEFAULTS.date : null);
     if (id) await this.state.selectDataset(id, date);
-    if (wanted.compare && wanted.compare !== id && idx?.datasets.some(d => d.id === wanted.compare)) {
+    if (wanted.compare && id && this.clouds.canCompare(id, wanted.compare)) {
       await this.state.selectCompare(wanted.compare);
     }
     if (wanted.pin) {
@@ -263,7 +263,7 @@ export class AppComponent {
   /** "H₂O ice · Day by day" (with the gap-filling letter when one is on: "H₂O ice · Day by day · C"). */
   readonly analysisSummary = computed(() => {
     const m = this.i18n.t().mode;
-    if (this.state.isImagery()) return `${m.imagery} · ${m.short.day}`;
+    if (this.state.isImagery()) return `${this.i18n.t().panel.pictures[this.state.datasetId() ?? '']?.short ?? ''} · ${m.short.day}`;
     const base = this.state.baselineOn();
     const gap = this.state.gapMode();
     const window = this.state.baselineWindow() === 10 ? m.baselineWindows.w10 : m.baselineWindows.w30;
@@ -275,7 +275,7 @@ export class AppComponent {
     const t = this.i18n.t();
     const analysis = t.displayModeNames[this.state.baselineOn() ? 'base' : 'day'];
     const gaps = this.state.baselineOn() || this.state.isImagery() ? '—' : t.gapNames[this.state.gapMode()];
-    const layer = this.state.isImagery() ? t.panel.imgTitle : t.speciesNames[this.state.species()];
+    const layer = this.state.isImagery() ? (t.panel.pictures[this.state.datasetId() ?? '']?.title ?? '') : t.speciesNames[this.state.species()];
     return `${t.mode.layer}: ${layer} · ${t.mode.analysis}: ${analysis} · ${t.mode.gaps}: ${gaps}`;
   });
 

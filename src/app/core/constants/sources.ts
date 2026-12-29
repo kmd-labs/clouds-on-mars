@@ -117,8 +117,46 @@ const ALL_SOURCES: DataSource[] = [
     access: { en: 'Open: the files were read without login from the NASA PDS Geosciences mirror', pl: 'Otwarte: pliki pobrano bez logowania z mirrora NASA PDS Geosciences' },
     url: 'https://pds-geosciences.wustl.edu/missions/mars_express/vmc.htm',
     refs: ['vmc-psa'],
-    datasets: [],
+    datasets: ['vmc-2025'],
     inApp: { en: 'In the app: Visual > Show > VMC photos', pl: 'W aplikacji: Widok > Pokaż > Zdjęcia VMC' }
+  },
+  {
+    id: 'tes',
+    name: 'TES',
+    spacecraft: 'Mars Global Surveyor',
+    agency: 'NASA',
+    band: { en: 'Thermal infrared spectrometer (nadir)', pl: 'Spektrometr podczerwieni termicznej (nadir)' },
+    status: 'in-app',
+    operating: false,
+    coverage: { en: 'Retrievals from 1999 to 2004 (MY24–27); app: one month as a sample, 1–31 January 2001 (MY25, Ls 97–111)', pl: 'Obserwacje z lat 1999–2004 (MY24–27); w aplikacji: jeden miesiąc jako próbka, 1–31 stycznia 2001 (MY25, Ls 97–111)' },
+    latency: { en: 'Archive (mission ended)', pl: 'Archiwum (misja zakończona)' },
+    method: {
+      en: 'Absorption optical depth of water ice (12.1 µm) and dust (9.3 µm) from single daytime (about 14:00) nadir spectra; scattering is not modelled. The app averages the retrievals of a day with uncertainty up to 0.1 into cells within 1.5° of them, so tracks are drawn about 3° wide although the instrument saw only a few km. No gaps are filled in the data.',
+      pl: 'Absorpcyjna grubość optyczna lodu wodnego (12,1 µm) i pyłu (9,3 µm) z pojedynczych dziennych (około 14:00) widm w nadirze; bez modelowania rozpraszania. Aplikacja uśrednia obserwacje z danego dnia o niepewności do 0,1 w komórkach oddalonych o najwyżej 1,5°, więc ślady mają na mapie ok. 3° szerokości, choć instrument widział tylko kilka km. W danych nie są uzupełniane żadne luki.'
+    },
+    access: { en: 'Open (PDS Atmospheres); the DOI record lists CC0 1.0', pl: 'Otwarte (PDS Atmospheres); rekord DOI podaje CC0 1.0' },
+    url: 'https://atmos.nmsu.edu/PDS/data/PDS4/mgs_tes_atmos_dust-ice/',
+    refs: ['christensen2001', 'tes-pds'],
+    datasets: ['tes-my25']
+  },
+  {
+    id: 'moc',
+    name: 'MOC daily maps',
+    spacecraft: 'Mars Global Surveyor',
+    agency: 'NASA · MSSS',
+    band: { en: 'Visible, red and blue wide-angle filters', pl: 'Widzialne: czerwony i niebieski filtr szerokokątny' },
+    status: 'in-app',
+    operating: false,
+    coverage: { en: 'Daily global maps by Wang and Ingersoll; app: one month as a sample, January 2001 (pictures)', pl: 'Dzienne mapy globalne Wang i Ingersolla; w aplikacji: jeden miesiąc jako próbka, styczeń 2001 (obrazy)' },
+    latency: { en: 'Archive (mission ended)', pl: 'Archiwum (misja zakończona)' },
+    method: {
+      en: 'Published daily maps made from wide-angle swaths, with green derived from the red and blue channels and the authors’ stretch. The app projects the equatorial and polar maps onto one grid and fills nothing. Display imagery, not a measurement.',
+      pl: 'Opublikowane mapy dzienne z pasów kamery szerokokątnej, z kanałem zielonym wyprowadzonym z czerwonego i niebieskiego oraz kontrastem autorów. Aplikacja rzutuje mapę równikową i polarne na jedną siatkę i niczego nie uzupełnia. Obraz poglądowy, nie pomiar.'
+    },
+    access: { en: 'Open, CC0 (Harvard Dataverse)', pl: 'Otwarte, CC0 (Harvard Dataverse)' },
+    url: 'https://doi.org/10.7910/DVN/WWRT1V',
+    refs: ['malin2001', 'wang2002', 'mgs-mdgm'],
+    datasets: ['moc-my25']
   },
   {
     id: 'tgo',

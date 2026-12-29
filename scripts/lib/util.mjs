@@ -68,3 +68,18 @@ export function marsYear(date, ls) {
   const years = (Date.parse(String(date).slice(0, 10) + 'T12:00:00Z') - Date.UTC(1955, 3, 11)) / 86400000 / 686.9726;
   return Number.isFinite(ls) ? Math.round(years - ls / 360) + 1 : Math.floor(years) + 1;
 }
+
+/**
+ * Add or update a picture dataset in imagery/index.json, the small list the app reads at start (the dataset's own
+ * index.json and pictures are read only when it is chosen). `extra`: group, after, compare, sameDaysOnly.
+ */
+export function upsertImagery(dir, index, extra) {
+  const file = path.join(ROOT, 'src/assets/data/imagery/index.json');
+  const list = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')).datasets : [];
+  const { frames } = index;
+  const entry = { id: index.id, dir, title: index.title, from: frames[0].date, to: frames[frames.length - 1].date, frames: frames.length, ...extra };
+  const at = list.findIndex(d => d.id === entry.id);
+  if (at === -1) list.push(entry);
+  else list[at] = entry;
+  fs.writeFileSync(file, JSON.stringify({ datasets: list }, null, 1));
+}

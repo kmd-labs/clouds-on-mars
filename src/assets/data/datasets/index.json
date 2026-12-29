@@ -103,6 +103,24 @@
     "images": 0,
     "profiles": 0
    }
+  },
+  {
+   "id": "tes-my25",
+   "title": "MGS TES · infrared ice & dust · Jan 2001",
+   "from": "2001-01-01",
+   "to": "2001-01-31",
+   "frames": 31,
+   "group": "archive",
+   "stats": {
+    "days": 31,
+    "missingDays": 0,
+    "meanCoverage": 0.10893548387096776,
+    "validCells": 875317,
+    "missingCells": 7159883,
+    "images": 0,
+    "profiles": 174192
+   },
+   "sameDaysOnly": true
   }
  ]
 }

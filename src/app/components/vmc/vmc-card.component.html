@@ -15,7 +15,7 @@
           <p class="vc__when">{{ when() }}</p>
         }
       </div>
-      <app-info-tip [label]="t.vmc.title" [text]="t.vmc.about"></app-info-tip>
+      <app-info-tip [label]="t.vmc.title" [text]="vmc.isDataset() ? t.vmc.aboutDataset : t.vmc.about"></app-info-tip>
       <button type="button" class="vc__icon" [attr.aria-expanded]="open()" [attr.aria-label]="open() ? t.vmc.collapse : t.vmc.expand" (click)="open.set(!open())">
           <lucide-icon [img]="open() ? icons.ChevronUp : icons.ChevronDown" [size]="16" aria-hidden="true"></lucide-icon>
       </button>
@@ -54,8 +54,8 @@
         }
 
         @if (img && open()) {
-          <p class="vc__text vc__text--lead">{{ t.vmc.sameDay }}</p>
-          <p class="vc__text">{{ exiLine() }} {{ accuracy() }} @if (wide()) { {{ t.vmc.wide }} } {{ t.vmc.light }}</p>
+          <p class="vc__text vc__text--lead">{{ vmc.isDataset() ? t.vmc.dataset : t.vmc.sameDay }}</p>
+          <p class="vc__text">@if (!vmc.isDataset()) { {{ exiLine() }} } {{ accuracy() }} @if (wide()) { {{ t.vmc.wide }} } @if (!vmc.isDataset()) { {{ t.vmc.light }} }</p>
           <p class="vc__credit">
             {{ vmc.index()?.credit }} · {{ vmc.index()?.license }} ·
             <a [href]="img.sourceUrl" target="_blank" rel="noopener">{{ t.vmc.source }}<lucide-icon [img]="icons.ExternalLink" [size]="11" aria-hidden="true"></lucide-icon></a>
@@ -125,7 +125,7 @@
         </div>
 
         <div class="vcd__note">
-          <p>Mars Express VMC.@if (img) { {{ t.vmc.sameDay }}}</p>
+          <p>Mars Express VMC.@if (img) { {{ vmc.isDataset() ? t.vmc.dataset : t.vmc.sameDay }}}</p>
           <app-info-tip [label]="t.vmc.title" [text]="about()"></app-info-tip>
         </div>
         <p class="vcd__credit">

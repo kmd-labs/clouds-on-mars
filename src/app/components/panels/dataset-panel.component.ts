@@ -18,7 +18,10 @@ const DATASET_TYPE: Record<string, { type: keyof Dict['datasetType']; icon: Luci
   'mcs-2025': { type: 'sounder', icon: Thermometer },
   'iuvs-2025': { type: 'spectrograph', icon: ScanLine },
   'iuvs-color-2025': { type: 'imagery', icon: Image },
-  'marci-my36': { type: 'archive', icon: Archive }
+  'marci-my36': { type: 'archive', icon: Archive },
+  'tes-my25': { type: 'irSpectrometer', icon: Thermometer },
+  'moc-my25': { type: 'wideAngle', icon: Image },
+  'vmc-2025': { type: 'photos', icon: Camera }
 };
 
 /** "Dataset": which observations are on the map, what they are compared with, and where they come from. */
@@ -41,7 +44,7 @@ export class DatasetPanelComponent {
   readonly icons = { Database };
   readonly uid = `dataset-${nextId++}`;
 
-  /** Recent multi-source sets and the MARCI archive, each with its period. */
+  /** Recent sets and the archive ones, each with its period. */
   readonly groups = computed(() => {
     const t = this.i18n.t();
     const fmt = new Intl.DateTimeFormat(t.htmlLang, { month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -56,7 +59,8 @@ export class DatasetPanelComponent {
             const from = fmt.format(new Date(d.from));
             const to = fmt.format(new Date(d.to));
             const kind = DATASET_TYPE[d.id] ?? { type: 'archive' as const, icon: Database };
-            const about = kind.type === 'imagery' ? `. ${t.panel.imgAbout}` : '';
+            const picture = t.panel.pictures[d.id];
+            const about = picture ? `. ${picture.about}` : '';
             const description = `${t.datasetType[kind.type]}. ${t.datasetDesc[d.id] ?? ''}${about}`;
             return { id: d.id, name: t.datasetShort[d.id] ?? d.title, description, icon: kind.icon, period: from === to ? from : `${from} – ${to}` };
           })
@@ -68,13 +72,12 @@ export class DatasetPanelComponent {
   readonly compareOptions = computed<{ value: string; label: string }[]>(() => {
     const t = this.i18n.t();
     const current = this.state.datasetId();
-    // The UV-colour pictures have no numeric values to compare, in either direction
-    const imagery = this.state.isImagery();
+    // Another date of the same dataset is offered for numbers only
     return [
       { value: '', label: t.compareNone },
-      ...(imagery ? [] : [{ value: COMPARE_DATE, label: t.compareDate }]),
+      ...(this.state.isImagery() ? [] : [{ value: COMPARE_DATE, label: t.compareDate }]),
       ...(this.data.index()?.datasets ?? [])
-        .filter(d => d.id !== current && d.kind !== 'imagery' && !imagery)
+        .filter(d => !!current && this.data.canCompare(current, d.id))
         .map(d => ({ value: d.id, label: t.datasetShort[d.id] ?? d.title }))
     ];
   });

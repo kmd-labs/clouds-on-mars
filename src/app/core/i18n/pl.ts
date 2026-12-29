@@ -67,15 +67,65 @@ export const PL: Dict = {
       co2: 'Wskaźnik sprzyjania kondensacji CO₂ (0–1)',
       dust: 'Grubość optyczna słupa pyłu (podczerwień)'
     },
-    instruments: { marci: 'MRO/MARCI', exi: 'Hope/EXI', mcs: 'MRO/MCS', iuvs: 'MAVEN/IUVS' },
+    instruments: { marci: 'MRO/MARCI', exi: 'Hope/EXI', mcs: 'MRO/MCS', iuvs: 'MAVEN/IUVS', tes: 'MGS/TES', moc: 'MGS/MOC', vmc: 'Mars Express/VMC' },
     baselineLine: 'Poziom sezonowy · Ls {from}–{to}° · średnia z {days} · {source}',
     dayCount: { one: '{n} dnia', few: '{n} dni', other: '{n} dni' },
     baselineLine30: 'Poziom sezonowy · 30 dni wokół {date} (Ls {from}–{to}°) · średnia z {days} · {source}, lekko wygładzona',
     covBaselineNote: 'Komórki z co najmniej jedną obserwacją w oknie Ls; średnio {n} dni na komórkę',
-    imgTitle: 'Obraz w barwach UV',
-    imgBody: 'Fałszywe barwy z trzech pasm średniego UV, rozciągane osobno dla każdej orbity; wagi barw, beżowy odcień i biały brzeg tarczy dobrano dla wyglądu. Jasne, białoniebieskie plamy to zwykle chmury lodowe lub mgła; beżowe tło to powierzchnia. Ku terminatorowi i biegunom barwa przechodzi w szarość. Luki między skanami do ok. 3,5° są interpolowane.',
-    imgNote: 'To obraz poglądowy, nie pomiar. Styl inspirowany projektem Cloudspotting on Mars: Shapes (Zooniverse).',
-    imgAbout: 'Jasność jest tu rozciągana kontrastowo osobno dla każdej orbity. Nie pokazuje ilości chmur. Biała obwódka wynika głównie z geometrii obserwacji.',
+    pictures: {
+      'iuvs-color-2025': {
+        title: 'Obraz w barwach UV',
+        body: 'Fałszywe barwy z trzech pasm średniego UV (czerwone {r} nm, zielone {g} nm, niebieskie {b} nm), rozciągane osobno dla każdej orbity; wagi barw, beżowy odcień i biały brzeg tarczy dobrano dla wyglądu. Jasne, białoniebieskie plamy to zwykle chmury lodowe lub mgła; beżowe tło to powierzchnia. Ku terminatorowi i biegunom barwa przechodzi w szarość. Luki między skanami do ok. 3,5° są interpolowane.',
+        note: 'To obraz poglądowy, nie pomiar. Styl inspirowany projektem Cloudspotting on Mars: Shapes (Zooniverse).',
+        about: 'Jasność jest tu rozciągana kontrastowo osobno dla każdej orbity. Nie pokazuje ilości chmur. Biała obwódka wynika głównie z geometrii obserwacji.',
+        layer: 'Obrazy w barwach UV to jedna warstwa',
+        noBaseline: 'Niedostępne dla obrazów w barwach UV',
+        gapOff: 'Tryby luk nie dotyczą tych obrazów; wąskie luki między skanami są już interpolowane',
+        short: 'kolor UV'
+      },
+      'moc-my25': {
+        title: 'Dzienne barwne mapy MOC',
+        body: 'Z dwóch filtrów szerokokątnej kamery MGS MOC, czerwonego (575–625 nm) i niebieskiego (400–450 nm); kanał zielony powstaje z nich (1/3 czerwonego + 2/3 niebieskiego), z kontrastem dobranym przez autorów. Chmury z lodu wodnego są białe do niebieskofioletowych; biały może też być szron lub czapa polarna. Luki między orbitami zostają puste, podobnie jak daleka południowa strefa nocy polarnej. Obserwacje dzienne, około 14:00 czasu lokalnego.',
+        note: 'Obraz poglądowy, nie pomiar. Skok jasności na szerokości 60° wynika z osobnego rozciągnięcia map polarnych przez autorów. H. Wang i A. P. Ingersoll, MGS MOC Mars Daily Global Maps, CC0.',
+        about: 'Opublikowane dzienne mapy globalne z pasów szerokokątnej kamery MOC; ich jasność nie pokazuje ilości chmur. Mapy podają Ls, a nie datę: dzień N miesiąca jest pokazany jako N stycznia 2001 (Ls zgadza się z dokładnością do 0,23°). 31 stycznia brakuje północnej części polarnej (ten plik w archiwum jest uszkodzony).',
+        layer: 'Barwne mapy MOC to jedna warstwa obrazów',
+        noBaseline: 'Niedostępne dla obrazów MOC',
+        gapOff: 'Tryby luk nie dotyczą tych obrazów: luki między orbitami zostają puste',
+        short: 'obrazy barwne'
+      },
+      'vmc-2025': {
+        title: 'Zdjęcia VMC',
+        body: 'Zdjęcia w świetle widzialnym z kamery Visual Monitoring Camera sondy ESA Mars Express, w balansie barw kamery, położone na mapie. Biały może być chmurą lub mgłą, ale też szronem albo czapą polarną. Prawie wyłącznie półkula północna, około 6–16% komórek mapy dziennie, w 19 dniach od 6 listopada do 5 grudnia 2025 r.; dni bez zdjęcia nie są uzupełniane.',
+        note: 'Obraz poglądowy, nie pomiar: jasność wyrównana względem wysokości Słońca, przy brzegu odjęta część mgły. ESA, A. Sánchez-Lavega, CC BY-NC 3.0 IGO.',
+        about: 'Położenie każdego zdjęcia wyznaczyło KMD Labs: mediana błędu 10–30 km dla 20 z 21 zdjęć, 67 km dla 26 lis 2025, przy brzegu więcej. Wysokie chmury mogą być przesunięte o dziesiątki km. Gdzie dwa zdjęcia z jednego dnia się pokrywają, pokazane jest to, które widziało miejsce bardziej z góry; okno ZDJĘCIE ma każde zdjęcie tak, jak widziała je kamera, z godziną.',
+        layer: 'Zdjęcia VMC to jedna warstwa obrazów',
+        noBaseline: 'Niedostępne dla zdjęć VMC',
+        gapOff: 'Tryby luk nie dotyczą zdjęć: nic nie jest uzupełniane',
+        short: 'zdjęcia',
+        noObsDay: 'Brak zdjęcia VMC w tym zbiorze z dnia {from}',
+        noObsRange: 'Brak zdjęć VMC w tym zbiorze od {from} do {to}',
+        gapLabel: '{n} dni bez zdjęcia'
+      }
+    },
+    layerText: {
+      'tes-my25': {
+        h2o: {
+          name: 'Absorpcyjna grubość optyczna lodu wodnego (12,1 µm)',
+          interp: 'Absorpcyjna grubość optyczna lodu wodnego przy 12,1 µm, z widm TES w podczerwieni: więcej = więcej chmur lodowych. Bez rozpraszania',
+          unit: 'bezwymiarowa (absorpcyjna grubość optyczna przy 12,1 µm)',
+          hint: 'Chmury z lodu wodnego: absorpcyjna grubość optyczna TES przy 12,1 µm, z dziennych widm w nadirze'
+        },
+        dust: {
+          name: 'Absorpcyjna grubość optyczna pyłu (9,3 µm)',
+          interp: 'Absorpcyjna grubość optyczna pyłu przy 9,3 µm, z widm TES w podczerwieni: więcej = więcej pyłu w powietrzu. Bez rozpraszania',
+          unit: 'bezwymiarowa (absorpcyjna grubość optyczna przy 9,3 µm)',
+          hint: 'Pył w atmosferze: absorpcyjna grubość optyczna TES przy 9,3 µm, z dziennych widm w nadirze'
+        }
+      }
+    },
+    datasetNote: {
+      'tes-my25': 'Ślady TES są rysowane na szerokość ok. 3°; instrument widział tylko kilka km. Czapy polarne: sezonowa średnia MARCI z MY34–36, nie obserwacja TES. D · Typowe i E · Model uzupełniają luki lodu wodnego ultrafioletową średnią MARCI z MY34–36 przeskalowaną do TES: inny instrument i inne lata'
+    },
     legendIndexZero: '0 to typowa jasność z danego dnia, a nie czyste niebo. Cienkiej, rozległej mgły nie widać',
   },
   menus: { dataset: 'Dane', analysis: 'Analiza', visual: 'Widok' },
@@ -105,7 +155,8 @@ export const PL: Dict = {
     blocked: {
       species: 'Tylko dla warstwy lodu wodnego',
       baseline: 'Niedostępne w średniej sezonowej',
-      dataset: 'Brak detekcji dla MCS: nie ma zdjęć chmur'
+      dataset: 'Brak detekcji dla MCS: nie ma zdjęć chmur',
+      other: 'W tym zbiorze nie wykrywano kształtów chmur'
     },
     loading: 'Wczytywanie kształtów chmur…',
     error: 'Nie udało się wczytać kształtów chmur. Wyłącz i włącz, aby spróbować ponownie.',
@@ -156,6 +207,10 @@ export const PL: Dict = {
     open: 'Otwórz Mix UV z {date}',
     loading: 'Ładowanie zdjęć…',
     error: 'Nie udało się wczytać zdjęć VMC. Wyłącz je i włącz ponownie.',
+    aboutDataset:
+      'Zdjęcia w świetle widzialnym z kamery Visual Monitoring Camera sondy ESA Mars Express. Położenie każdego wyznaczyło KMD Labs z brzegu tarczy i szczegółów powierzchni: mediana błędu 10–30 km dla 20 z 21 zdjęć, 67 km dla 26 lis 2025, przy brzegu więcej. Dotyczy to powierzchni; wysokie chmury mogą być przesunięte o dziesiątki km.',
+    dataset: 'Widok z kamery: zdjęcie pokazane na mapie.',
+    toggleDataset: 'Już widoczne: wybrany zbiór to te zdjęcia.',
     viewerNote: 'Widok z kamery, przed rzutowaniem na mapę. Barwy po kalibracji, jasność dobrana do wyświetlania.'
   },
   map: { scaleEquator: 'na równiku', scaleAt: 'na {lat}' },
@@ -167,7 +222,6 @@ export const PL: Dict = {
     baselineWindow: 'Okno uśredniania',
     baselineWindows: { w10: '10 dni', w30: '30 dni' },
     layerShort: { h2o: 'lód H₂O', co2: 'lód CO₂', dust: 'pył' },
-    imagery: 'kolor UV'
   },
   landing: {
     appName: 'Chmury na Marsie',
@@ -176,7 +230,7 @@ export const PL: Dict = {
     langLabel: 'Język',
     toMap: 'Otwórz mapę',
     read: 'O chmurach i danych',
-    lead: 'Dzienne mapy chmur, pyłu i zimnego powietrza na Marsie z instrumentów MARCI, EXI, MCS i IUVS na jednym globie, za okresy: {archive} oraz {recent} [@bell2009,@jones2021,@mccleese2007,@mcclintock2015].',
+    lead: 'Dzienne mapy i obrazy chmur, pyłu i zimnego powietrza na Marsie z instrumentów MARCI, EXI, MCS, IUVS, TES, MOC i VMC na jednym globie. Obejmują {recent} oraz osobne okresy archiwalne: {archive} [@bell2009,@jones2021,@mccleese2007,@mcclintock2015,@christensen2001,@malin2001,@vmc-psa].',
     byline: 'KMD Labs · dane do {date}',
     figure: 'Rycina',
     heroCaption: 'Glob: grubość optyczna lodu wodnego przy 320 nm z MRO/MARCI [@wolff2019], średnia z obserwacji z 15 dni przed i po {date} (MY {my}, Ls {ls}°), lekko wygładzona. Południową krawędź map MARCI, w pobliżu nocy polarnej, przycięto i wygładzono. Biel to chmury z lodu wodnego: im jaśniejsza, tym grubsze. Poziomice pokazują wysokość co 1 km, a mocniejsze co 5 km [@smith2001]. To stały obraz, nie bieżące warunki.',
@@ -312,7 +366,10 @@ export const PL: Dict = {
     'mcs-2025': 'MRO MCS',
     'iuvs-2025': 'MAVEN IUVS',
     'iuvs-color-2025': 'MAVEN IUVS · barwy UV',
-    'marci-my36': 'MRO MARCI · MY36'
+    'vmc-2025': 'Mars Express VMC · zdjęcia',
+    'marci-my36': 'MRO MARCI · MY36',
+    'tes-my25': 'MGS TES · sty 2001',
+    'moc-my25': 'MGS MOC · sty 2001'
   },
   datasetType: {
     mixUv: 'Połączone dwa instrumenty UV',
@@ -321,7 +378,10 @@ export const PL: Dict = {
     sounder: 'Sonda w podczerwieni',
     spectrograph: 'Spektrograf UV',
     imagery: 'Obrazy w fałszywych kolorach',
-    archive: 'Archiwum zdjęć'
+    archive: 'Archiwum zdjęć',
+    irSpectrometer: 'Spektrometr podczerwieni',
+    wideAngle: 'Mapy z kamery szerokokątnej (obrazy)',
+    photos: 'Fotografie'
   },
   datasetDesc: {
     'mix-2025': 'Zdjęcia UV tam, gdzie są, a resztę podczerwień; do tego CO₂ i pył',
@@ -330,7 +390,10 @@ export const PL: Dict = {
     'mcs-2025': 'Radiometr podczerwieni obserwujący horyzont: lód wodny, warunki dla CO₂, pył',
     'iuvs-2025': 'Ostatnie dwa miesiące misji MAVEN (poglądowo). Zero to typowa jasność z dnia, nie czyste niebo',
     'iuvs-color-2025': 'Dzienne obrazy w fałszywych barwach z trzech pasm UV (poglądowo)',
-    'marci-my36': 'Dzienne skalibrowane mapy chmur, archiwum (2021–2022)'
+    'marci-my36': 'Dzienne skalibrowane mapy chmur, archiwum (2021–2022)',
+    'tes-my25': 'Lód wodny i pył z Mars Global Surveyor, styczeń 2001 (MY25, Ls 97–111). Dzienne (około 14:00) obserwacje w nadirze; absorpcyjna grubość optyczna bez rozpraszania, lód przy 12,1 µm, pył przy 9,3 µm. Około 11% komórek mapy dziennie, w śladach rysowanych na szerokość ok. 3° (instrument widział tylko kilka km); w danych nic nie jest uzupełniane. Rysowane czapy polarne to sezonowa średnia MARCI z MY34–36, nie obserwacja TES',
+    'moc-my25': 'Dzienne barwne mapy globalne z szerokokątnej kamery Mars Global Surveyor, styczeń 2001. Obrazy, bez wartości',
+    'vmc-2025': 'Zdjęcia w świetle widzialnym z Mars Express położone na mapie, 19 dni między 6 lis a 5 gru 2025, północna część planety. Obrazy, bez wartości'
   },
   loadingDay: 'Wczytywanie dnia…',
   legendKeys: 'Jak czytać mapę',
@@ -436,16 +499,14 @@ export const PL: Dict = {
     co2: 'Gdzie powietrze jest dość zimne, by zamarzał CO₂ (suchy lód), według profili temperatury MCS. Dla tego okresu nie ma publicznych pomiarów lodu CO₂, więc to warunki do powstania chmur, nie zaobserwowane chmury',
     dust: 'Kolumna pyłu w atmosferze (MCS, podczerwień)'
   },
-  speciesImagery: 'Obrazy w barwach UV to jedna warstwa',
   displayModeNames: { day: 'Analiza dzień po dniu', base: 'Poziom sezonowy' },
   displayModeHints: {
     day: 'Obserwacje wybranego dnia',
     base: 'Średnia z własnych obserwacji tego zbioru w tym samym 5° oknie Ls'
   },
   baselineHint: 'Poziom sezonowy: średnia z własnych obserwacji tego zbioru, pokazana taka, jaka jest. Dwa okna: 10 dni to to samo 5° okno długości areocentrycznej Słońca (Ls), ok. 10 soli; 30 dni (domyślnie) uśrednia wszystkie obserwacje z ±15 dni wokół daty środka tego okna i lekko wygładza je w przestrzeni (rozmycie gaussowskie o ok. 1 komórce, 0,5°; dziury do 2 komórek są wypełniane, nic poza obserwowanym obszarem). Mniej dni na początku i końcu zbioru (liczbę podaje wiersz powyżej). To nie jest wieloletnia klimatologia; MARCI MY36 to tylko jego własny rok. Przesuwanie osi czasu przesuwa się po kolejnych oknach.',
-  baselineUnavailable: 'Niedostępne dla obrazów w barwach UV',
+  baselineUnavailable: 'Niedostępne dla tego zbioru',
   gapOffBaseline: 'Wypełnianie luk nie dotyczy: poziom sezonowy jest już średnią i pokazujemy go taki, jaki jest',
-  gapOffImagery: 'Tryby luk nie dotyczą tych obrazów; wąskie luki między skanami są już interpolowane',
   speciesUnavailable: 'Ten zbiór tego nie mierzy',
   gaps: 'Luki',
   gapNames: { raw: 'Surowe', A: 'A · Ostatnie', C: 'C · Interpolacja', D: 'D · Typowe', E: 'E · Model' },

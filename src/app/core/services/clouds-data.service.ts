@@ -1,8 +1,8 @@
 import { Injectable, computed, signal } from '@angular/core';
-import { BaselineFrame, BaselineMeta, BaselineWindow, ClimatologyBin, ClimatologyIndex, DatasetMeta, DatasetsIndex, Frame, ImageryIndex } from '../models/clouds.model';
+import { BaselineFrame, BaselineMeta, BaselineWindow, ClimatologyBin, ClimatologyIndex, DatasetMeta, DatasetSummary, DatasetsIndex, Frame, ImageryIndex, ImageryList } from '../models/clouds.model';
 
 const DATA_DIR = 'assets/data/';
-const IMAGERY_DIR = `${DATA_DIR}imagery/iuvs-color/`;
+const IMAGERY_DIR = `${DATA_DIR}imagery/`;
 /** Decoded chunks kept in memory (8 frames x 3-5 planes x 259 kB each; 24 chunks = 192 frames, below the old 256). */
 const MAX_CHUNKS = 24;
 /** Decoded seasonal-baseline bins kept in memory (2-4 planes x 259 kB each). */
@@ -32,8 +32,8 @@ export class CloudsDataService {
   /** Second dataset for the split-screen comparison (null = off). */
   readonly compareMeta = signal<DatasetMeta | null>(null);
 
-  /** Daily false-colour imagery index (null when the files are not shipped; the dataset is then not listed). */
-  readonly imageryIndex = signal<ImageryIndex | null>(null);
+  /** Folder of each picture dataset (from imagery/index.json; datasets not shipped are not listed). */
+  private readonly imageryDirs = new Map<string, string>();
   private readonly baselines = new Map<string, Promise<Uint8Array>>();
   private baselineLru: string[] = [];
   /** Each JSON file is requested once; later callers share the promise. */
@@ -71,26 +71,17 @@ export class CloudsDataService {
 
   private async load(): Promise<void> {
     try {
-      const [idx0, clim, img] = await Promise.all([
+      const [idx0, clim, pictures] = await Promise.all([
         this.getJson<DatasetsIndex>(`${DATA_DIR}datasets/index.json`),
         this.getJson<ClimatologyIndex>(`${DATA_DIR}climatology/index.json`, true),
-        this.getJson<ImageryIndex>(`${IMAGERY_DIR}index.json`, true)
+        this.getJson<ImageryList>(`${IMAGERY_DIR}index.json`, true)
       ]);
-      // The picture dataset is spliced into a copy, so the cached index.json stays as shipped
+      // The picture datasets are spliced into a copy, so the cached index.json stays as shipped
       const idx: DatasetsIndex = { ...idx0!, datasets: [...idx0!.datasets] };
-      if (img?.frames?.length && img.id) {
-        this.imageryIndex.set(img);
-        const summary = {
-          id: img.id,
-          title: img.title,
-          from: img.frames[0].date,
-          to: img.frames[img.frames.length - 1].date,
-          frames: img.frames.length,
-          group: 'recent' as const,
-          kind: 'imagery' as const
-        };
-        const at = idx.datasets.findIndex(d => d.id === 'iuvs-2025');
-        idx.datasets.splice(at === -1 ? idx.datasets.length : at + 1, 0, summary);
+      for (const { dir, after, ...entry } of pictures?.datasets ?? []) {
+        this.imageryDirs.set(entry.id, dir);
+        const at = idx.datasets.findIndex(d => d.id === after);
+        idx.datasets.splice(at === -1 ? idx.datasets.length : at + 1, 0, { ...entry, kind: 'imagery' });
       }
       this.index.set(idx);
       this.climIndex.set(clim);
@@ -104,13 +95,7 @@ export class CloudsDataService {
   async select(id: string): Promise<void> {
     this.status.set('loading');
     try {
-      const img = this.imageryIndex();
-      if (img && id === img.id) {
-        this.meta.set(this.imageryMeta(img));
-        this.status.set('ready');
-        return;
-      }
-      const meta = await this.getMeta(id);
+      const meta = await this.loadMeta(id);
       if (!meta.frames.length) throw new Error('no frames');
       this.meta.set(meta);
       this.status.set('ready');
@@ -120,20 +105,42 @@ export class CloudsDataService {
     }
   }
 
-  /** A DatasetMeta for the picture dataset, so the timeline and state work like for any other dataset. */
-  private imageryMeta(img: ImageryIndex): DatasetMeta {
+  private summary(id: string): DatasetSummary | undefined {
+    return this.index()?.datasets.find(d => d.id === id);
+  }
+
+  /** May `b` stand beside `a` in the split screen? Pictures only where marked so; the 2001 samples only on shared days. */
+  canCompare(a: string, b: string): boolean {
+    const x = this.summary(a);
+    const y = this.summary(b);
+    if (!x || !y || a === b) return false;
+    if ([x, y].some(d => d.kind === 'imagery' && !d.compare)) return false;
+    if (!x.sameDaysOnly && !y.sameDaysOnly) return true;
+    return x.from.slice(0, 10) <= y.to.slice(0, 10) && y.from.slice(0, 10) <= x.to.slice(0, 10);
+  }
+
+  /** The meta.json of a numeric dataset, or one made from a picture dataset's index. */
+  private async loadMeta(id: string): Promise<DatasetMeta> {
+    const dir = this.imageryDirs.get(id);
+    if (dir === undefined) return this.getMeta(id);
+    const at = `${IMAGERY_DIR}${dir}/`;
+    return this.imageryMeta((await this.getJson<ImageryIndex>(`${at}index.json`)) as ImageryIndex, at, this.summary(id)!.group);
+  }
+
+  /** A DatasetMeta for a picture dataset, so the timeline and state work like for any other dataset. */
+  private imageryMeta(img: ImageryIndex, dir: string, group: DatasetMeta['group']): DatasetMeta {
     return {
       id: img.id,
       title: img.title,
-      group: 'recent',
+      group,
       sources: [img.source],
       generated: img.generated,
       climGain: null,
       grid: { width: img.width, height: img.height, step: 360 / img.width, lon0: img.lonWest, lat0: img.latNorth, rowOrder: 'north-first' },
       encoding: { noData: 255, planes: [], scale: 1, unit: '', displayMax: 1, kind: 'index' },
       chunks: [],
-      frames: img.frames.map((f, i) => ({ id: f.date, date: f.date, ls: f.ls, my: f.my, coverage: f.coverage, mean: null, chunk: 0, slot: i, images: f.orbits })),
-      imagery: { dir: IMAGERY_DIR, files: img.frames.map(f => f.file), width: img.width, height: img.height, channels: img.channels, stretch: img.stretch }
+      frames: img.frames.map((f, i) => ({ id: f.date, date: f.date, ls: f.ls, my: f.my, coverage: f.coverage, mean: null, chunk: 0, slot: i, images: f.orbits ?? f.images })),
+      imagery: { dir, files: img.frames.map(f => f.file), width: img.width, height: img.height, channels: img.channels, stretch: img.stretch }
     };
   }
 
@@ -178,7 +185,7 @@ export class CloudsDataService {
       return;
     }
     try {
-      this.compareMeta.set(await this.getMeta(id));
+      this.compareMeta.set(await this.loadMeta(id));
     } catch (e) {
       console.error(e);
       this.compareMeta.set(null);

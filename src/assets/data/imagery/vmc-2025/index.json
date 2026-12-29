@@ -1,0 +1,169 @@
+{
+ "id": "vmc-2025",
+ "title": "Mars Express VMC · photos · Nov–Dec 2025",
+ "source": "vmc",
+ "generated": "2026-12-29T22:56:53.425Z",
+ "width": 1440,
+ "height": 720,
+ "lonWest": -180,
+ "latNorth": 90,
+ "rowOrder": "north-first",
+ "format": "webp",
+ "credit": "ESA, A. Sanchez-Lavega",
+ "license": "CC BY-NC 3.0 IGO",
+ "stretch": "camera colour balance kept; illumination and limb-haze correction of scripts/fetch-vmc.mjs; lowest emission angle wins where pictures of one day overlap; display imagery, not a measurement",
+ "frames": [
+  {
+   "date": "2025-11-06",
+   "ls": 167.5,
+   "my": 38,
+   "file": "2025-11-06.webp",
+   "images": 1,
+   "coverage": 0.079
+  },
+  {
+   "date": "2025-11-09",
+   "ls": 168.8,
+   "my": 38,
+   "file": "2025-11-09.webp",
+   "images": 1,
+   "coverage": 0.079
+  },
+  {
+   "date": "2025-11-10",
+   "ls": 169.4,
+   "my": 38,
+   "file": "2025-11-10.webp",
+   "images": 1,
+   "coverage": 0.079
+  },
+  {
+   "date": "2025-11-11",
+   "ls": 170,
+   "my": 38,
+   "file": "2025-11-11.webp",
+   "images": 1,
+   "coverage": 0.079
+  },
+  {
+   "date": "2025-11-12",
+   "ls": 170.7,
+   "my": 38,
+   "file": "2025-11-12.webp",
+   "images": 1,
+   "coverage": 0.079
+  },
+  {
+   "date": "2025-11-13",
+   "ls": 171.3,
+   "my": 38,
+   "file": "2025-11-13.webp",
+   "images": 1,
+   "coverage": 0.102
+  },
+  {
+   "date": "2025-11-15",
+   "ls": 171.9,
+   "my": 38,
+   "file": "2025-11-15.webp",
+   "images": 1,
+   "coverage": 0.079
+  },
+  {
+   "date": "2025-11-17",
+   "ls": 173.2,
+   "my": 38,
+   "file": "2025-11-17.webp",
+   "images": 1,
+   "coverage": 0.079
+  },
+  {
+   "date": "2025-11-18",
+   "ls": 173.9,
+   "my": 38,
+   "file": "2025-11-18.webp",
+   "images": 1,
+   "coverage": 0.08
+  },
+  {
+   "date": "2025-11-19",
+   "ls": 174.5,
+   "my": 38,
+   "file": "2025-11-19.webp",
+   "images": 1,
+   "coverage": 0.08
+  },
+  {
+   "date": "2025-11-22",
+   "ls": 175.9,
+   "my": 38,
+   "file": "2025-11-22.webp",
+   "images": 2,
+   "coverage": 0.155
+  },
+  {
+   "date": "2025-11-25",
+   "ls": 177.7,
+   "my": 38,
+   "file": "2025-11-25.webp",
+   "images": 1,
+   "coverage": 0.081
+  },
+  {
+   "date": "2025-11-26",
+   "ls": 178.4,
+   "my": 38,
+   "file": "2025-11-26.webp",
+   "images": 1,
+   "coverage": 0.081
+  },
+  {
+   "date": "2025-11-29",
+   "ls": 180.2,
+   "my": 38,
+   "file": "2025-11-29.webp",
+   "images": 1,
+   "coverage": 0.063
+  },
+  {
+   "date": "2025-11-30",
+   "ls": 180.4,
+   "my": 38,
+   "file": "2025-11-30.webp",
+   "images": 1,
+   "coverage": 0.081
+  },
+  {
+   "date": "2025-12-01",
+   "ls": 181,
+   "my": 38,
+   "file": "2025-12-01.webp",
+   "images": 1,
+   "coverage": 0.082
+  },
+  {
+   "date": "2025-12-02",
+   "ls": 181.7,
+   "my": 38,
+   "file": "2025-12-02.webp",
+   "images": 1,
+   "coverage": 0.082
+  },
+  {
+   "date": "2025-12-03",
+   "ls": 182.3,
+   "my": 38,
+   "file": "2025-12-03.webp",
+   "images": 1,
+   "coverage": 0.082
+  },
+  {
+   "date": "2025-12-05",
+   "ls": 183.5,
+   "my": 38,
+   "file": "2025-12-05.webp",
+   "images": 2,
+   "coverage": 0.126
+  }
+ ]
+}

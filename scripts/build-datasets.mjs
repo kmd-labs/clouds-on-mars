@@ -357,5 +357,10 @@ const order = ['mix-2025', 'mix-uv-2025', 'exi-2025', 'mcs-2025', 'iuvs-2025', '
 manifest.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
 // The app opens the MARCI archive by default (aphelion season); the recent merged data stays first in the list
 const defaultId = manifest.some(m => m.id === 'marci-my36') ? 'marci-my36' : manifest[0]?.id;
-fs.writeFileSync(path.join(OUT, 'index.json'), JSON.stringify({ generated: new Date().toISOString(), default: defaultId, datasets: manifest }, null, 1));
-console.log(`index: ${manifest.map(m => m.id).join(', ')}`);
+// Datasets this script does not build (e.g. tes-my25, from fetch-tes.mjs) keep their entries, after its own
+const indexFile = path.join(OUT, 'index.json');
+const before = fs.existsSync(indexFile) ? JSON.parse(fs.readFileSync(indexFile, 'utf8')).datasets : [];
+const others = before.filter(d => !order.includes(d.id) && fs.existsSync(path.join(OUT, d.id, 'meta.json')));
+const datasets = [...manifest, ...others];
+fs.writeFileSync(indexFile, JSON.stringify({ generated: new Date().toISOString(), default: defaultId, datasets }, null, 1));
+console.log(`index: ${datasets.map(m => m.id).join(', ')}`);

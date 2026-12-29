@@ -29,18 +29,20 @@
         <app-info-tip [label]="t.shapes.toggle" [text]="t.shapes.toggleHint + ' ' + t.shapes.about"></app-info-tip>
       </div>
       @if (shapes.blocked(); as why) {
-        <p class="pn__hint pn__hint--off">{{ t.shapes.blocked[why] }}</p>
+        <p class="pn__hint pn__hint--off">{{ why === 'dataset' && state.datasetId() !== 'mcs-2025' ? t.shapes.blocked.other : t.shapes.blocked[why] }}</p>
       } @else if (shapes.outlinesFailed()) {
         <p class="pn__hint vs__error" role="alert">{{ t.shapes.error }}</p>
       } @else if (state.shapesOn() && shapes.loading()) {
         <p class="pn__hint" role="status">{{ t.shapes.loading }}</p>
       }
       <div class="vs__shapes">
-        <app-toggle size="sm" [fullWidth]="true" [label]="t.vmc.toggle" [checked]="state.vmcOn()" [disabled]="!!vmc.blocked()" (checkedChange)="setVmc($event)">
+        <app-toggle size="sm" [fullWidth]="true" [label]="t.vmc.toggle" [checked]="state.vmcOn() || vmc.isDataset()" [disabled]="!!vmc.blocked() || vmc.isDataset()" (checkedChange)="setVmc($event)">
         </app-toggle>
-        <app-info-tip [label]="t.vmc.toggle" [text]="t.vmc.about"></app-info-tip>
+        <app-info-tip [label]="t.vmc.toggle" [text]="vmc.isDataset() ? t.vmc.aboutDataset : t.vmc.about"></app-info-tip>
       </div>
-      @if (vmc.blocked(); as why) {
+      @if (vmc.isDataset()) {
+        <p class="pn__hint pn__hint--off">{{ t.vmc.toggleDataset }}</p>
+      } @else if (vmc.blocked(); as why) {
         <p class="pn__hint pn__hint--off">{{ t.vmc.blocked[why] }}</p>
       }
       @if (windReady && state.windOn()) {

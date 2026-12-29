@@ -203,18 +203,31 @@ export class EntryComponent {
     });
   });
 
-  /** The two periods of the data: the MARCI archive ("2021–22") and the recent datasets ("October – December 2025"). */
+  /**
+   * The periods of the data: the archive ones, each on its own ("January 2001 and 2021–22": a single span would
+   * suggest data for the years between), and the recent datasets ("October – December 2025").
+   */
   private readonly periods = computed(() => {
     const all = this.data.index()?.datasets ?? [];
-    const archive = all.filter(d => d.group === 'archive').flatMap(d => [d.from, d.to]).sort();
+    const archive = all.filter(d => d.group === 'archive').sort((a, b) => a.from.localeCompare(b.from));
     const recent = all.filter(d => d.group === 'recent').flatMap(d => [d.from, d.to]).sort();
     if (!archive.length || !recent.length) return null;
+    const lang = this.i18n.t().htmlLang;
     const y = (iso: string) => new Date(iso).getUTCFullYear();
-    const month = new Intl.DateTimeFormat(this.i18n.t().htmlLang, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const month = new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    // Sets that share days are one period
+    const spans: { from: string; to: string }[] = [];
+    for (const d of archive) {
+      const last = spans[spans.length - 1];
+      if (last && d.from.slice(0, 10) <= last.to.slice(0, 10)) last.to = d.to > last.to ? d.to : last.to;
+      else spans.push({ from: d.from, to: d.to });
+    }
+    const name = (s: { from: string; to: string }) =>
+      s.from.slice(0, 7) === s.to.slice(0, 7) ? month.format(new Date(s.from)) : y(s.from) === y(s.to) ? String(y(s.from)) : `${y(s.from)}\u2060–\u2060${String(y(s.to)).slice(2)}`;
     return {
-      archive: `${y(archive[0])}–${String(y(archive[archive.length - 1])).slice(2)}`,
+      archive: new Intl.ListFormat(lang, { type: 'conjunction' }).format(spans.map(name)),
       recent: month.formatRange(new Date(recent[0]), new Date(recent[recent.length - 1])),
-      last: [archive[archive.length - 1], recent[recent.length - 1]].sort()[1].slice(0, 10)
+      last: [...archive.map(d => d.to), recent[recent.length - 1]].sort().pop()!.slice(0, 10)
     };
   });
 

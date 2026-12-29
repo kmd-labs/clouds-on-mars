@@ -39,7 +39,7 @@ export class AnalysisPanelComponent {
     return (['day', 'base'] as DisplayMode[]).map(m => ({
       value: m,
       label: t.displayModeNames[m],
-      tooltip: m === 'base' && off ? t.baselineUnavailable : t.displayModeHints[m],
+      tooltip: m === 'base' && off ? (this.picture()?.noBaseline ?? t.baselineUnavailable) : t.displayModeHints[m],
       disabled: m === 'base' && off
     }));
   });
@@ -50,10 +50,22 @@ export class AnalysisPanelComponent {
     return BASELINE_WINDOWS.map(v => ({ value: v, label: v === 10 ? w.w10 : w.w30, disabled: v === 30 && !this.data.meta()?.baseline30 }));
   });
 
-  /** Why gap filling is inactive (baseline or UV colour pictures), else null. */
+  /** The chosen picture dataset's own texts (null for numeric datasets). */
+  private picture() {
+    return this.data.meta()?.imagery ? (this.i18n.t().panel.pictures[this.data.meta()!.id] ?? null) : null;
+  }
+
+  /** The dataset's own wording for a layer, else the generic one. */
+  private speciesHint(s: Species): string {
+    const t = this.i18n.t();
+    const own = s === 'co2' ? undefined : t.panel.layerText[this.data.meta()?.id ?? '']?.[s];
+    return own?.hint ?? t.speciesHints[s];
+  }
+
+  /** Why gap filling is inactive (baseline or pictures), else null. */
   readonly gapOffNote = computed(() => {
     const t = this.i18n.t();
-    return this.state.isImagery() ? t.gapOffImagery : this.state.baselineOn() ? t.gapOffBaseline : null;
+    return this.picture()?.gapOff ?? (this.state.baselineOn() ? t.gapOffBaseline : null);
   });
 
   readonly gapOptions = computed<SwitcherOption<GapMode>[]>(() => {
@@ -79,13 +91,13 @@ export class AnalysisPanelComponent {
   readonly speciesOptions = computed<SwitcherOption<Species>[]>(() => {
     const t = this.i18n.t();
     const avail = this.state.availableSpecies();
-    const imagery = this.state.isImagery();
+    const picture = this.picture();
     return (['h2o', 'co2', 'dust'] as Species[]).map(s => {
       const ok = avail.includes(s);
       return {
         value: s,
         label: t.speciesNames[s],
-        tooltip: imagery ? t.speciesImagery : ok ? t.speciesHints[s] : `${t.speciesNames[s]}: ${t.speciesUnavailable}`,
+        tooltip: picture ? picture.layer : ok ? this.speciesHint(s) : `${t.speciesNames[s]}: ${t.speciesUnavailable}`,
         disabled: !ok
       };
     });
@@ -101,12 +113,11 @@ export class AnalysisPanelComponent {
 
   readonly analysisHint = computed(() => {
     const t = this.i18n.t();
-    if (this.state.isImagery()) return t.baselineUnavailable;
+    if (this.state.isImagery()) return this.picture()?.noBaseline ?? t.baselineUnavailable;
     return this.state.baselineOn() ? t.baselineHint : t.displayModeHints.day;
   });
 
   readonly layerHint = computed(() => {
-    const t = this.i18n.t();
-    return this.state.isImagery() ? t.speciesImagery : t.speciesHints[this.state.species()];
+    return this.picture()?.layer ?? this.speciesHint(this.state.species());
   });
 }

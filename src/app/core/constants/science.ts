@@ -126,7 +126,7 @@ export const SHAPES: { name: T; text: T }[] = [
   }
 ];
 
-export type InstrumentId = 'marci' | 'exi' | 'mcs' | 'iuvs';
+export type InstrumentId = 'marci' | 'exi' | 'mcs' | 'iuvs' | 'tes' | 'moc';
 
 export interface InstrumentNote {
   id: InstrumentId;
@@ -227,6 +227,46 @@ export const INSTRUMENT_NOTES: InstrumentNote[] = [
     archive: 'https://atmos.nmsu.edu/data_and_services/atmospheres_data/MAVEN/maven_iuvs.html',
     sources: { en: 'Mission, instrument and data set [@jakosky2015,@mcclintock2015,@iuvs-l1b].', pl: 'Misja, instrument i zbiór danych [@jakosky2015,@mcclintock2015,@iuvs-l1b].' }
   }
+  ,{
+    id: 'tes',
+    name: { en: 'TES (Thermal Emission Spectrometer), Mars Global Surveyor', pl: 'TES (Thermal Emission Spectrometer), Mars Global Surveyor' },
+    measures: {
+      en: 'Infrared spectrometer looking down at the surface; column optical depths of dust and water ice are retrieved from its spectra [@christensen2001,@smith2004,@tes-pds].',
+      pl: 'Spektrometr podczerwieni patrzący w dół na powierzchnię; z jego widm wyznacza się kolumnowe grubości optyczne pyłu i lodu wodnego [@christensen2001,@smith2004,@tes-pds].'
+    },
+    steps: [
+      { en: 'Single retrievals of 1–31 January 2001 (MY25, Ls 97–111) from the PDS bundle: water-ice absorption optical depth at 12.1 µm and dust absorption optical depth at 9.3 µm; scattering is not modelled. Daytime only, about 14:00.', pl: 'Pojedyncze obserwacje z 1–31 stycznia 2001 r. (MY25, Ls 97–111) z pakietu PDS: absorpcyjna grubość optyczna lodu wodnego przy 12,1 µm i pyłu przy 9,3 µm; bez modelowania rozpraszania. Tylko dzień, około 14:00.' },
+      { en: 'Retrievals with an uncertainty above 0.1 are dropped (829 of this month).', pl: 'Obserwacje o niepewności powyżej 0,1 są odrzucane (829 w tym miesiącu).' },
+      { en: 'Gridding: each 0.5° cell takes a weighted mean of the retrievals within 1.5° of its centre (weights from distance and uncertainty). A negative mean is stored as 0. Tracks are therefore drawn about 3° wide, although the instrument saw only a few km.', pl: 'Siatkowanie: każda komórka 0,5° dostaje średnią ważoną obserwacji oddalonych od jej środka o najwyżej 1,5° (wagi z odległości i niepewności). Ujemna średnia jest zapisywana jako 0. Ślady mają więc na mapie ok. 3° szerokości, choć instrument widział tylko kilka km.' },
+      { en: 'No gap is filled in the data and no other day is borrowed. The polar caps drawn are the MARCI MY34–36 seasonal average, not a TES observation.', pl: 'W danych nie wypełnia się żadnej luki i nie pożycza się innych dni. Rysowane czapy polarne to sezonowa średnia MARCI z MY34–36, nie obserwacja TES.' }
+    ],
+    limitation: {
+      en: 'About 11% of the map cells a day, in narrow daytime tracks. Absorption optical depth in the infrared is not comparable with the UV optical depth of MARCI or with the MCS column opacities. One month as a sample.',
+      pl: 'Około 11% komórek mapy dziennie, w wąskich dziennych śladach. Absorpcyjnej grubości optycznej w podczerwieni nie można porównywać z grubością w UV z MARCI ani z kolumnową z MCS. Jeden miesiąc jako próbka.'
+    },
+    count: { dataset: 'tes-my25', key: 'profiles', text: { en: 'Retrievals used in this period: {n}.', pl: 'Liczba obserwacji użytych w tym okresie: {n}.' } },
+    archive: 'https://atmos.nmsu.edu/PDS/data/PDS4/mgs_tes_atmos_dust-ice/',
+    sources: { en: 'Instrument and data set [@christensen2001,@tes-pds].', pl: 'Instrument i zbiór danych [@christensen2001,@tes-pds].' }
+  },
+  {
+    id: 'moc',
+    name: { en: 'MOC (Mars Orbiter Camera), Mars Global Surveyor', pl: 'MOC (Mars Orbiter Camera), Mars Global Surveyor' },
+    measures: {
+      en: 'Wide-angle cameras imaging the planet daily through red and blue filters [@malin2001]; Wang and Ingersoll assembled daily global maps from them [@wang2002,@mgs-mdgm].',
+      pl: 'Szerokokątne kamery fotografujące codziennie planetę przez filtry czerwony i niebieski [@malin2001]; Wang i Ingersoll złożyli z nich dzienne mapy globalne [@wang2002,@mgs-mdgm].'
+    },
+    steps: [
+      { en: 'The published daily maps of January 2001 are used with the authors’ own colours: red (575–625 nm), blue (400–450 nm), green made from them.', pl: 'Używamy opublikowanych map dziennych ze stycznia 2001 r. z kolorami autorów: czerwony (575–625 nm), niebieski (400–450 nm), zielony z nich wyprowadzony.' },
+      { en: 'Gridding: 0.25° cells; below 60° latitude an average of the equatorial map, poleward of it a resampling of the polar maps. Cells without data stay empty.', pl: 'Siatkowanie: komórki 0,25°; poniżej 60° szerokości średnia z mapy równikowej, bliżej biegunów przepróbkowanie map polarnych. Komórki bez danych zostają puste.' },
+      { en: 'The maps give a solar longitude and no date: day N is shown as N January 2001 (agreement in Ls within 0.23°).', pl: 'Mapy podają długość Słońca, a nie datę: dzień N jest pokazany jako N stycznia 2001 (zgodność Ls z dokładnością do 0,23°).' }
+    ],
+    limitation: {
+      en: 'Pictures, not a measurement. There is a brightness step at 60° latitude, gaps between orbits, no data in the southern polar night and no north polar part on 31 January. White can be frost or polar cap, not only cloud. One month as a sample.',
+      pl: 'Obrazy, nie pomiar. Widać skok jasności na szerokości 60°, luki między orbitami, brak danych w nocy polarnej na południu i brak północnej części polarnej 31 stycznia. Biały może być szronem lub czapą polarną, nie tylko chmurą. Jeden miesiąc jako próbka.'
+    },
+    archive: 'https://doi.org/10.7910/DVN/WWRT1V',
+    sources: { en: 'Camera, method and data set [@malin2001,@wang2002,@mgs-mdgm].', pl: 'Kamera, metoda i zbiór danych [@malin2001,@wang2002,@mgs-mdgm].' }
+  }
 ];
 
 /** Products derived from more than one source, or shown only as pictures. */
@@ -263,6 +303,7 @@ export const PRODUCT_NOTES: { name: T; steps: T[]; limitation: T }[] = [
     name: { en: 'Mars Express VMC photos', pl: 'Zdjęcia VMC z Mars Express' },
     steps: [
       { en: '21 calibrated colour pictures from 19 days, 6 November to 5 December 2025, from the ESA archive of the Visual Monitoring Camera [@vmc-psa].', pl: '21 skalibrowanych kolorowych zdjęć z 19 dni, od 6 listopada do 5 grudnia 2025 r., z archiwum ESA kamery Visual Monitoring Camera [@vmc-psa].' },
+      { en: 'The pictures can be laid under the cloud maps, and are also a dataset of their own: one map per day on a 0.25° grid, where overlapping pictures give way to the one seen more from above. It covers almost only the northern hemisphere, about 6–16% of the cells a day.', pl: 'Zdjęcia można położyć pod mapami chmur, a osobno tworzą też własny zbiór: jedną mapę na dzień w siatce 0,25°, gdzie przy nakładaniu się zostaje to widziane bardziej z góry. Obejmuje prawie wyłącznie półkulę północną, około 6–16% komórek dziennie.' },
       { en: 'The archive labels give no camera pointing or roll. KMD Labs solves them from the planet’s edge and surface markings, then projects each picture onto the map with the MOLA relief.', pl: 'Etykiety archiwum nie podają kierunku ani obrotu kamery. KMD Labs wyznacza je z brzegu tarczy i szczegółów powierzchni, a potem rzutuje każde zdjęcie na mapę z uwzględnieniem rzeźby terenu MOLA.' },
       { en: 'Each picture is kept where the surface is seen at up to 65° from the vertical (77° for 13 November, which adds the cloud over Elysium Mons) and the Sun is less than 80° from it. Brightness is mildly evened for the Sun’s height, and a little of the haze brightness towards the edge is subtracted. Nothing is sharpened or added.', pl: 'Ze zdjęcia zostaje obszar widziany pod kątem do 65° od pionu (77° dla 13 listopada, co dodaje chmurę nad Elysium Mons), gdzie Słońce jest mniej niż 80° od pionu. Jasność jest lekko wyrównana względem wysokości Słońca, a przy brzegu odejmuje się część jasności mgły. Niczego nie wyostrzamy ani nie dodajemy.' },
       { en: 'Median placement error on the surface is 10–30 km for 20 of the 21 pictures and 67 km for 26 November. At the dark spots and summits checked separately most offsets are a few tens of km, a few near the edge reach about 240 km.', pl: 'Mediana błędu położenia na powierzchni to 10–30 km dla 20 z 21 zdjęć i 67 km dla 26 listopada. Przy osobno sprawdzanych ciemnych plamach i szczytach większość przesunięć to kilkadziesiąt km, a przy brzegu pojedyncze sięgają około 240 km.' }
@@ -292,11 +333,14 @@ export const PRODUCT_NOTES: { name: T; steps: T[]; limitation: T }[] = [
 
 /** Rows of the dataset table, in reading order. */
 export const DATASET_ROWS: { id: string; quantity: T }[] = [
+  { id: 'tes-my25', quantity: { en: 'Water-ice (12.1 µm) and dust (9.3 µm) infrared absorption optical depth', pl: 'Absorpcyjna grubość optyczna w podczerwieni: lód wodny (12,1 µm) i pył (9,3 µm)' } },
+  { id: 'moc-my25', quantity: { en: 'Colour picture, no numbers', pl: 'Obraz barwny, bez wartości' } },
   { id: 'marci-my36', quantity: { en: 'Water-ice column optical depth at 320 nm', pl: 'Kolumnowa grubość optyczna lodu wodnego przy 320 nm' } },
   { id: 'exi-2025', quantity: { en: 'Relative UV cloud index (320 nm)', pl: 'Względny wskaźnik zachmurzenia w UV (320 nm)' } },
   { id: 'mcs-2025', quantity: { en: 'Infrared water-ice and dust column opacity; CO₂ condition index', pl: 'Kolumnowa grubość optyczna lodu i pyłu w podczerwieni; wskaźnik warunków CO₂' } },
   { id: 'iuvs-2025', quantity: { en: 'Relative UV cloud index (280–315 nm)', pl: 'Względny wskaźnik zachmurzenia w UV (280–315 nm)' } },
   { id: 'iuvs-color-2025', quantity: { en: 'False-colour picture, no numbers', pl: 'Obraz w fałszywych barwach, bez wartości' } },
+  { id: 'vmc-2025', quantity: { en: 'Visible-light photograph, no numbers', pl: 'Zdjęcie w świetle widzialnym, bez wartości' } },
   { id: 'mix-uv-2025', quantity: { en: 'Relative UV cloud index', pl: 'Względny wskaźnik zachmurzenia w UV' } },
   { id: 'mix-2025', quantity: { en: 'Relative cloud index; MCS dust and CO₂ index', pl: 'Względny wskaźnik zachmurzenia; pył i wskaźnik CO₂ z MCS' } }
 ];
@@ -305,8 +349,8 @@ export const LAYERS: { id: 'h2o' | 'co2' | 'dust'; name: T; shown: T; sources: T
   {
     id: 'h2o',
     name: { en: 'Water ice', pl: 'Lód wodny' },
-    shown: { en: 'Optical depth at 320 nm (MARCI), infrared column opacity (MCS), or a relative UV index (EXI, IUVS, merged).', pl: 'Grubość optyczna przy 320 nm (MARCI), grubość optyczna kolumny w podczerwieni (MCS) albo względny wskaźnik UV (EXI, IUVS, zbiory łączone).' },
-    sources: { en: 'MARCI, EXI, IUVS, MCS', pl: 'MARCI, EXI, IUVS, MCS' },
+    shown: { en: 'Optical depth at 320 nm (MARCI), infrared column opacity (MCS), absorption optical depth at 12.1 µm (TES), or a relative UV index (EXI, IUVS, merged).', pl: 'Grubość optyczna przy 320 nm (MARCI), grubość optyczna kolumny w podczerwieni (MCS), absorpcyjna grubość optyczna przy 12,1 µm (TES) albo względny wskaźnik UV (EXI, IUVS, zbiory łączone).' },
+    sources: { en: 'MARCI, EXI, IUVS, MCS, TES', pl: 'MARCI, EXI, IUVS, MCS, TES' },
     reading: { en: 'EXI and IUVS values are relative indices, not amounts of ice.', pl: 'Wartości EXI i IUVS to wskaźniki względne, a nie ilości lodu.' }
   },
   {
@@ -319,16 +363,16 @@ export const LAYERS: { id: 'h2o' | 'co2' | 'dust'; name: T; shown: T; sources: T
   {
     id: 'dust',
     name: { en: 'Dust', pl: 'Pył' },
-    shown: { en: 'Infrared dust column opacity from daytime MCS profiles.', pl: 'Kolumnowa grubość optyczna pyłu w podczerwieni z dziennych profili MCS.' },
-    sources: { en: 'MCS, also in Merged', pl: 'MCS, także w zbiorze łączonym' },
-    reading: { en: 'An infrared quantity, not the visible optical depth often quoted for Mars dust [@kleinbohl2009].', pl: 'Wielkość w podczerwieni, inna niż często podawana dla marsjańskiego pyłu grubość optyczna w świetle widzialnym [@kleinbohl2009].' }
+    shown: { en: 'Infrared dust column opacity from daytime MCS profiles, or absorption optical depth at 9.3 µm from TES.', pl: 'Kolumnowa grubość optyczna pyłu w podczerwieni z dziennych profili MCS albo absorpcyjna grubość optyczna przy 9,3 µm z TES.' },
+    sources: { en: 'MCS, also in Merged; TES', pl: 'MCS, także w zbiorze łączonym; TES' },
+    reading: { en: 'An infrared quantity, not the visible optical depth often quoted for Mars dust [@kleinbohl2009]. MCS and TES measure at different wavelengths: do not compare their values.', pl: 'Wielkość w podczerwieni, inna niż często podawana dla marsjańskiego pyłu grubość optyczna w świetle widzialnym [@kleinbohl2009]. MCS i TES mierzą na różnych długościach fali: ich wartości nie należy porównywać.' }
   }
 ];
 
 export const QUALITY: { name: T; text: T }[] = [
   {
     name: { en: 'Measured', pl: 'Zmierzone' },
-    text: { en: 'Radiances and brightness recorded by the instruments. The map does not show these directly, apart from the UV colour pictures, which are stretched for display.', pl: 'Radiancje i jasność zapisane przez instrumenty. Mapa nie pokazuje ich bezpośrednio, poza obrazami w barwach UV, rozciągniętymi na potrzeby wyświetlania.' }
+    text: { en: 'Radiances and brightness recorded by the instruments. The map does not show these directly, apart from the picture datasets (IUVS UV colour, MOC, VMC), which are processed for display.', pl: 'Radiancje i jasność zapisane przez instrumenty. Mapa nie pokazuje ich bezpośrednio, poza zbiorami obrazów (IUVS w barwach UV, MOC, VMC), przetworzonymi na potrzeby wyświetlania.' }
   },
   {
     name: { en: 'Derived', pl: 'Wyznaczone' },
@@ -342,8 +386,8 @@ export const QUALITY: { name: T; text: T }[] = [
 
 /** `wind`: shown only while the wind layer is available (WIND_LAYER_READY). */
 export const PIPELINE: (T & { wind?: boolean })[] = [
-  { en: 'Public archives are downloaded: MCS profiles and IUVS scans from the NASA Planetary Data System, MARCI cloud maps from MSSS, EXI images from the Emirates Mars Mission Science Data Center [@mcs-ddr,@iuvs-l1b,@marci-maps,@emm-sdc].', pl: 'Pobieramy publiczne archiwa: profile MCS i skany IUVS z NASA Planetary Data System, mapy chmur MARCI z MSSS, zdjęcia EXI z Science Data Center misji Emirates Mars Mission [@mcs-ddr,@iuvs-l1b,@marci-maps,@emm-sdc].' },
-  { en: 'Everything is resampled to one grid of 720 × 360 cells of 0.5°: by averaging (MARCI), Gaussian splatting (MCS), per-pixel projection (EXI) or pixel corners (IUVS).', pl: 'Wszystko przeliczamy na jedną siatkę 720 × 360 komórek po 0,5°: przez uśrednianie (MARCI), rozkład jądrem Gaussa (MCS), rzutowanie piksel po pikselu (EXI) lub według narożników pikseli (IUVS).' },
+  { en: 'Public archives are downloaded: MCS profiles and IUVS scans from the NASA Planetary Data System, MARCI cloud maps from MSSS, EXI images from the Emirates Mars Mission Science Data Center, TES retrievals from the PDS, MOC daily maps from their authors and VMC pictures from the ESA archive [@mcs-ddr,@iuvs-l1b,@marci-maps,@emm-sdc,@tes-pds,@mgs-mdgm,@vmc-psa].', pl: 'Pobieramy publiczne archiwa: profile MCS i skany IUVS z NASA Planetary Data System, mapy chmur MARCI z MSSS, zdjęcia EXI z Science Data Center misji Emirates Mars Mission, obserwacje TES z PDS, dzienne mapy MOC od ich autorów i zdjęcia VMC z archiwum ESA [@mcs-ddr,@iuvs-l1b,@marci-maps,@emm-sdc,@tes-pds,@mgs-mdgm,@vmc-psa].' },
+  { en: 'Numeric data are resampled to one grid of 720 × 360 cells of 0.5°: by averaging (MARCI), Gaussian splatting (MCS), per-pixel projection (EXI), pixel corners (IUVS) or a weighted mean within 1.5° (TES). Pictures use 0.25° cells.', pl: 'Dane liczbowe przeliczamy na jedną siatkę 720 × 360 komórek po 0,5°: przez uśrednianie (MARCI), rozkład jądrem Gaussa (MCS), rzutowanie piksel po pikselu (EXI), według narożników pikseli (IUVS) lub średnią ważoną w promieniu 1,5° (TES). Obrazy mają komórki 0,25°.' },
   { en: 'Polar caps are a seasonal estimate from MARCI Mars Years 34–36, smoothed over time. Where a dataset has recent observations of the cap edge, the edge follows them.', pl: 'Czapy polarne to sezonowe oszacowanie z danych MARCI z lat marsjańskich 34–36, wygładzone w czasie. Tam, gdzie zbiór ma niedawne obserwacje brzegu czapy, brzeg za nimi podąża.' },
   { en: 'The seasonal mean (the view behind this page) averages one dataset’s own observations within ±15 days of the centre date of a 5° Ls window, then smooths them with a Gaussian of about one cell and fills holes of up to 2 cells. A 10-day option averages the Ls window only. It is not a multi-year climatology.', pl: 'Średnia sezonowa (widok w tle tej strony) uśrednia własne obserwacje zbioru z ±15 dni wokół środka okna Ls o szerokości 5°, po czym wygładza je jądrem Gaussa o szerokości około jednej komórki i wypełnia dziury do 2 komórek. Opcja 10-dniowa uśrednia samo okno Ls. To nie jest klimatologia wieloletnia.' },
   { en: 'The “Briefing” planet style draws its contour lines from the gridded MOLA topography (NASA PDS, 4 points per degree, heights above the areoid), smoothed between grid points; lines every 1 km, stronger every 5 km, with 500 m lines added as you zoom in [@smith2001].', pl: 'Styl planety „Odprawa” rysuje poziomice z siatki wysokości MOLA (NASA PDS, 4 punkty na stopień, wysokości nad areoidą), wygładzonej między węzłami; linie co 1 km, mocniejsze co 5 km, a po przybliżeniu także co 500 m [@smith2001].' },
@@ -398,7 +442,7 @@ export const LIMITATIONS: T[] = [
   { en: 'The instruments measure different quantities at different local times. Compare patterns between datasets, not values.', pl: 'Instrumenty mierzą różne wielkości o różnych porach lokalnych. Między zbiorami danych należy porównywać wzorce, a nie wartości.' },
   { en: 'EXI and IUVS values are relative indices. Frost and polar caps are bright in the ultraviolet too and can resemble cloud.', pl: 'Wartości EXI i IUVS to wskaźniki względne. Szron i czapy polarne też są jasne w ultrafiolecie i mogą przypominać chmury.' },
   { en: 'The CO₂ layer marks conditions for condensation, not observed clouds.', pl: 'Warstwa CO₂ pokazuje warunki sprzyjające zamarzaniu CO₂, a nie zaobserwowane chmury.' },
-  { en: 'MARCI maps are from 2021–2022; the other datasets cover late 2025.', pl: 'Mapy MARCI pochodzą z lat 2021–2022, a pozostałe zbiory z końca 2025 r.' },
+  { en: 'The datasets cover separate periods: TES and MOC January 2001, MARCI 2021–2022, the others late 2025. Nothing on the map covers the time between them.', pl: 'Zbiory obejmują osobne okresy: TES i MOC styczeń 2001, MARCI lata 2021–2022, pozostałe koniec 2025 r. Niczego z czasu pomiędzy nimi na mapie nie ma.' },
   { en: 'Estimated values (gap modes A, C, D, E) are not observations. The narrow seams filled in IUVS processing are the exception to this marking.', pl: 'Wartości oszacowane (tryby A, C, D, E) nie są obserwacjami. Wąskie szwy wypełniane przy przetwarzaniu IUVS są wyjątkiem od tego oznaczania.' }
 ];
 
@@ -406,5 +450,7 @@ export const CREDITS: T[] = [
   { en: 'MCS and IUVS: data from the NASA Planetary Data System, where they are publicly available [@mcs-ddr,@iuvs-l1b].', pl: 'MCS i IUVS: dane z NASA Planetary Data System, gdzie są publicznie dostępne [@mcs-ddr,@iuvs-l1b].' },
   { en: 'MARCI: ice-cloud maps by Wolff et al., published by Malin Space Science Systems and the Space Science Institute [@wolff2019,@marci-maps]. This app shows resampled 0.5° derivatives, not the original products.', pl: 'MARCI: mapy chmur lodowych Wolffa i in., opublikowane przez Malin Space Science Systems i Space Science Institute [@wolff2019,@marci-maps]. Aplikacja pokazuje przeliczone do 0,5° produkty pochodne, a nie oryginały.' },
   { en: 'EXI: images from the Emirates Mars Mission Science Data Center, publicly released by the mission (download requires free registration) [@emm-sdc].', pl: 'EXI: zdjęcia z Science Data Center misji Emirates Mars Mission, udostępnione publicznie przez misję (pobranie wymaga bezpłatnej rejestracji) [@emm-sdc].' },
+  { en: 'TES: column optical depths by Montabone, Smith, Wolff and Cantor, NASA Planetary Data System; the DOI record lists CC0 1.0 [@tes-pds].', pl: 'TES: kolumnowe grubości optyczne autorstwa Montabone, Smitha, Wolffa i Cantora, NASA Planetary Data System; rekord DOI podaje CC0 1.0 [@tes-pds].' },
+  { en: 'MOC: daily global maps by H. Wang and A. P. Ingersoll, CC0 1.0 [@mgs-mdgm,@wang2002].', pl: 'MOC: dzienne mapy globalne H. Wang i A. P. Ingersolla, CC0 1.0 [@mgs-mdgm,@wang2002].' },
   { en: 'VMC: ESA, A. Sánchez-Lavega, CC BY-NC 3.0 IGO; pictures from Mars Express, shown here projected onto the map [@vmc-psa].', pl: 'VMC: ESA, A. Sánchez-Lavega, CC BY-NC 3.0 IGO; zdjęcia z Mars Express, tutaj zrzutowane na mapę [@vmc-psa].' }
 ];

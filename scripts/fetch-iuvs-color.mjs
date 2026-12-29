@@ -60,7 +60,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
-import { ROOT, CACHE, arg, flag, dayRange, marsYear } from './lib/util.mjs';
+import { ROOT, CACHE, arg, flag, dayRange, marsYear, upsertImagery } from './lib/util.mjs';
 import { readFits, hdu, bintable } from './lib/fits.mjs';
 
 const FROM = arg('from', '2025-10-01');
@@ -617,5 +617,6 @@ const index = {
   frames,
 };
 fs.writeFileSync(path.join(OUT, 'index.json'), JSON.stringify(index, null, 1));
+upsertImagery('iuvs-color', index, { group: 'recent', after: 'iuvs-2025' });
 if (matchLog.n) console.log(`  swath gain matching: ${matchLog.n} orbit-channels, rms ${(Math.sqrt(matchLog.sum2 / matchLog.n) * 100).toFixed(2)}%, max ${(matchLog.max * 100).toFixed(1)}%`);
 console.log(`IUVS colour: ${frames.length} frames, ${(total / 1e6).toFixed(1)} MB`);

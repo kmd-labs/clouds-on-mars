@@ -503,7 +503,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
 
   /** Put the shown day's VMC photo on the planet, or take it off. */
   private applyPhoto(): void {
-    const want = this.vmc.on() ? this.vmc.current() : null;
+    // The VMC picture dataset already has the photo on the planet: it is not laid on a second time
+    const want = this.vmc.on() && !this.vmc.isDataset() ? this.vmc.current() : null;
     const near = [this.vmc.previous(), this.vmc.next()].filter(i => i !== null);
     const playing = this.state.playing();
     // The clouds are never recoloured: the photo under them is dimmed a little instead, more under white clouds
@@ -1101,6 +1102,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         uHasData: { value: 0 },
         uVeil: { value: 1 },
         uImagery: { value: 0 },
+        uImageryRight: { value: 0 },
         uOcc: { value: null },
         uOccOn: { value: 0 },
         uNearFade: { value: 1 },
@@ -1116,7 +1118,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         }
       `,
       fragmentShader: `
-        // The days on screen (see day-blend.ts): data textures, or UV-colour pictures when uImagery is set
+        // The days on screen (see day-blend.ts): data textures, or pictures when uImagery is set
         uniform sampler2D uF0;
         uniform sampler2D uF1;
         uniform sampler2D uF2;
@@ -1135,7 +1137,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         uniform float uSplitPx;   // divider position in drawing-buffer pixels
         uniform float uHasData;
         uniform float uVeil;      // 0 hides the "no data" tint (picture capture only)
-        uniform float uImagery;
+        uniform float uImagery;       // the left side (or the whole planet) is a picture
+        uniform float uImageryRight;  // the same for the right of the divider
         uniform sampler2D uOcc;   // how often a shape appears (2° cells): x and validity, premultiplied
         uniform float uOccOn;     // 1: that map takes the place of the day's clouds
         uniform float uNearFade;
@@ -1243,9 +1246,10 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
           bool occ = uOccOn > 0.5;
           if (uShowClouds < 0.5 || (!occ && uHasData < 0.5)) discard;
           vec2 duv = vec2(vUv.x, 1.0 - vUv.y);
-          if (uImagery > 0.5 && !occ) {
-            // False-colour picture: linear filtering blends with unobserved (zero) texels, so divide by alpha
-            vec4 ti = blend(uF0, uF1, uF2, uF3, duv);
+          bool right = uCompare > 0.5 && gl_FragCoord.x > uSplitPx;
+          if ((right ? uImageryRight : uImagery) > 0.5 && !occ) {
+            // A picture: linear filtering blends with unobserved (zero) texels, so divide by alpha
+            vec4 ti = right ? blend(uC0, uC1, uC2, uC3, duv) : blend(uF0, uF1, uF2, uF3, duv);
             if (ti.a < 0.03) discard;
             vec3 rgb = pow(clamp(ti.rgb / ti.a, 0.0, 1.0), vec3(2.2));
             float a = smoothstep(0.03, 0.9, ti.a) * 0.97 * uNearFade;
@@ -1254,7 +1258,6 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
             #include <colorspace_fragment>
             return;
           }
-          bool right = uCompare > 0.5 && gl_FragCoord.x > uSplitPx;
           vec3 c = occ ? occurrence(duv) : field(right ? blend(uC0, uC1, uC2, uC3, duv) : blend(uF0, uF1, uF2, uF3, duv));
           float x = c.x, valid = c.y, q = c.z;
           // Quality 1 = seen that day; older or interpolated fills fade, model fills (< 0.35) are stippled

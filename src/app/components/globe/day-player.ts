@@ -39,6 +39,7 @@ interface Slot {
   failedAt: number;
   imagery: boolean;
   compareOn: boolean;
+  compImagery: boolean;
   tex: THREE.DataTexture;
   cap: THREE.DataTexture;
   comp: THREE.DataTexture;
@@ -163,15 +164,16 @@ export class DayPlayer {
     const baseOn = state.baselineOn();
     // While playing in Raw, the previous PERSIST_DAYS - 1 days stay visible, fading out, so partial coverage glides
     const persist = !imagery && !baseOn && playing && state.gapMode() === 'raw';
-    const mode: GapMode = persist ? 'A' : baseOn ? 'raw' : state.gapMode();
+    // Beside pictures the gap switch is off, so the other side shows only what was observed
+    const mode: GapMode = persist ? 'A' : baseOn || imagery ? 'raw' : state.gapMode();
     const windowDays = persist ? PERSIST_DAYS : state.windowDays();
     const species = state.species();
     const baselineWindow = state.baselineWindow();
     const indexMax = state.indexMax();
+    // Pictures can stand beside a dataset of the same days, not beside another day of their own
     const pin = imagery ? null : state.comparePin();
-    let compare = imagery ? null : pin !== null ? meta : data.compareMeta();
-    // The picture dataset has no numeric planes to compare
-    if (compare?.imagery || (pin !== null && !meta.frames[pin])) compare = null;
+    let compare = pin !== null ? meta : data.compareMeta();
+    if (pin !== null && !meta.frames[pin]) compare = null;
     const id = [meta.id, species, mode, mode === 'A' ? windowDays : 0, baseOn ? baselineWindow : 0, +persist, compare?.id ?? '', pin ?? '', indexMax, state.reloadNonce()].join('|');
     return { meta, species, mode, windowDays, baseOn, baselineWindow, persist, indexMax, compare, pin, id };
   }
@@ -239,6 +241,7 @@ export class DayPlayer {
     }
     weights.set(shown[0]?.[1] ?? 0, shown[1]?.[1] ?? 0, shown[2]?.[1] ?? 0, shown[3]?.[1] ?? 0);
     cloud.uniforms['uImagery'].value = shown[0][0].imagery ? 1 : 0;
+    cloud.uniforms['uImageryRight'].value = (shown[0][0].compareOn ? shown[0][0].compImagery : shown[0][0].imagery) ? 1 : 0;
     const head = target?.keys().next().value;
     if (head) cloud.uniforms['uCompare'].value = head.compareOn ? 1 : 0;
   }
@@ -273,7 +276,7 @@ export class DayPlayer {
     slot.loading = true;
     slot.failedAt = 0;
     try {
-      if (s.meta.imagery) await this.loadPicture(slot, s.meta, index);
+      if (s.meta.imagery) await this.loadPicture(slot, s, index);
       else await this.loadPlanes(slot, s, index);
       slot.ready = true;
     } catch (e) {
@@ -287,25 +290,44 @@ export class DayPlayer {
   private async loadPlanes(slot: Slot, s: Settings, index: number): Promise<void> {
     const day = await this.composeDay(s, s.meta, index, s.mode, s.baseOn, s.persist);
     if (!day) throw new Error('no data for this day');
-    let compare: Uint8Array | null = null;
-    if (s.compare) {
-      const date = s.meta.frames[index].date;
-      const ci = s.pin ?? this.host.data.indexForDate(s.compare, date);
-      const baseOn = this.host.state.baselineOn() && !!s.compare.baseline;
-      // No observation that day: an all-empty texture shows the "no data" veil on the right
-      if (ci >= 0) compare = (await this.composeDay(s, s.compare, ci, baseOn ? 'raw' : s.persist ? this.host.state.gapMode() : s.mode, baseOn, false))?.out ?? null;
-    }
+    const compare = await this.compareSide(s, s.meta.frames[index].date);
     const n = s.meta.grid.width * s.meta.grid.height * 4;
     // Persisted cells are not observations of the shown day: the dock keeps the day's own coverage
     const c = day.counts;
     slot.counts = s.persist ? { ...c, estimated: 0, missing: c.total - c.observed } : c;
     slot.info = day.info;
     slot.imagery = false;
-    slot.compareOn = !!s.compare;
-    this.useKind(slot, false, s.meta.grid.width, s.meta.grid.height);
+    slot.tex = this.sized(slot.tex, false, s.meta.grid.width, s.meta.grid.height);
     this.upload(slot.tex, day.out);
     this.upload(slot.cap, day.cap);
-    if (s.compare) this.upload(slot.comp, compare ?? new Uint8Array(n));
+    this.fillCompare(slot, compare, n);
+  }
+
+  /** The right half of a split screen for one date: a composed day, or a picture of that very day. */
+  private async compareSide(s: Settings, date: string): Promise<{ px: Uint8Array | null; picture: DatasetMeta['imagery'] } | null> {
+    if (!s.compare) return null;
+    const picture = s.compare.imagery;
+    if (picture) {
+      // Only the same day: a neighbouring picture would be another day under this date
+      const ci = s.compare.frames.findIndex(f => f.date.slice(0, 10) === date.slice(0, 10));
+      return { px: ci >= 0 ? await this.decode(s.compare, ci) : null, picture };
+    }
+    const ci = s.pin ?? this.host.data.indexForDate(s.compare, date);
+    const baseOn = this.host.state.baselineOn() && !!s.compare.baseline;
+    const mode = baseOn ? 'raw' : s.persist ? this.host.state.gapMode() : s.mode;
+    // No observation that day: an all-empty texture shows the "no data" veil on the right
+    const px = ci >= 0 ? ((await this.composeDay(s, s.compare, ci, mode, baseOn, false))?.out ?? null) : null;
+    return { px, picture: undefined };
+  }
+
+  private fillCompare(slot: Slot, side: Awaited<ReturnType<DayPlayer['compareSide']>>, planeBytes: number): void {
+    slot.compareOn = !!side;
+    slot.compImagery = !!side?.picture;
+    if (!side) return;
+    const w = side.picture?.width ?? slot.cap.image.width;
+    const h = side.picture?.height ?? slot.cap.image.height;
+    slot.comp = this.sized(slot.comp, !!side.picture, w, h);
+    this.upload(slot.comp, side.px ?? new Uint8Array(side.picture ? w * h * 4 : planeBytes));
   }
 
   private async composeDay(
@@ -355,11 +377,13 @@ export class DayPlayer {
     };
   }
 
-  /** The UV-colour dataset: the day's picture over the basemap (no numeric planes, caps or gap modes). */
-  private async loadPicture(slot: Slot, meta: DatasetMeta, index: number): Promise<void> {
+  /** A picture dataset: the day's picture over the basemap (no numeric planes, caps or gap modes). */
+  private async loadPicture(slot: Slot, s: Settings, index: number): Promise<void> {
+    const meta = s.meta;
     const im = meta.imagery!;
     const px = await this.decode(meta, index);
-    this.useKind(slot, true, im.width, im.height);
+    const compare = await this.compareSide(s, meta.frames[index].date);
+    slot.tex = this.sized(slot.tex, true, im.width, im.height);
     this.upload(slot.tex, px);
     const cap = slot.cap.image.data as Uint8Array;
     for (let o = 0; o < cap.length; o += 4) {
@@ -369,7 +393,7 @@ export class DayPlayer {
     }
     this.upload(slot.cap, cap);
     slot.imagery = true;
-    slot.compareOn = false;
+    this.fillCompare(slot, compare, slot.cap.image.width * slot.cap.image.height * 4);
     slot.info = null;
     // Observed share of the day, from the dataset's statistics
     const total = slot.cap.image.width * slot.cap.image.height;
@@ -377,14 +401,15 @@ export class DayPlayer {
     slot.counts = { observed, estimated: 0, missing: total - observed, total };
   }
 
-  /** Decoded, premultiplied RGBA pixels of one UV-colour picture (small cache; the browser caches the file). */
+  /** Decoded, premultiplied RGBA pixels of one picture (small cache; the browser caches the file). */
   private decode(meta: DatasetMeta, index: number): Promise<Uint8Array> {
     const im = meta.imagery!;
-    const file = im.files[meta.frames[index].slot];
+    // Picture datasets name their files by date: the key needs the folder too
+    const file = `${im.dir}${im.files[meta.frames[index].slot]}`;
     let p = this.images.get(file);
     if (!p) {
       p = (async () => {
-        const r = await fetch(`${im.dir}${file}`);
+        const r = await fetch(file);
         if (!r.ok) throw new Error(`${file}: HTTP ${r.status}`);
         const bmp = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
         const cv = document.createElement('canvas');
@@ -413,7 +438,7 @@ export class DayPlayer {
   private newSlot(): Slot {
     const w = 720;
     const h = 360;
-    return { key: '', ready: false, loading: false, failedAt: 0, imagery: false, compareOn: false, tex: this.texture(w, h, false), cap: this.texture(w, h, false), comp: this.texture(w, h, false), counts: null, info: null };
+    return { key: '', ready: false, loading: false, failedAt: 0, imagery: false, compareOn: false, compImagery: false, tex: this.texture(w, h, false), cap: this.texture(w, h, false), comp: this.texture(w, h, false), counts: null, info: null };
   }
 
   private texture(w: number, h: number, picture: boolean): THREE.DataTexture {
@@ -426,12 +451,11 @@ export class DayPlayer {
     return t;
   }
 
-  /** Numeric planes and pictures differ in size and filtering: replace the texture when the slot changes kind. */
-  private useKind(slot: Slot, picture: boolean, w: number, h: number): void {
-    const img = slot.tex.image;
-    if (img.width === w && img.height === h && slot.tex.generateMipmaps === picture) return;
-    slot.tex.dispose();
-    slot.tex = this.texture(w, h, picture);
+  /** Numeric planes and pictures differ in size and filtering: a texture of the wrong kind is replaced. */
+  private sized(t: THREE.DataTexture, picture: boolean, w: number, h: number): THREE.DataTexture {
+    if (t.image.width === w && t.image.height === h && t.generateMipmaps === picture) return t;
+    t.dispose();
+    return this.texture(w, h, picture);
   }
 
   /** Write and upload now (between frames), so the frame that first shows the day does not pay for it. */

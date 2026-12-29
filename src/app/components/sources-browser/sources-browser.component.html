@@ -41,6 +41,9 @@
         } @empty {
           <span class="sb__none">{{ s.inApp ? s.inApp[lang()] : l.notInApp }}</span>
         }
+        @if (s.inApp && s.datasets.length) {
+          <span class="sb__none">{{ s.inApp[lang()] }}</span>
+        }
       </div>
     </li>
   }

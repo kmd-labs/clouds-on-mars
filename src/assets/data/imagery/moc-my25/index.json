@@ -1,0 +1,235 @@
+{
+ "id": "moc-my25",
+ "title": "MGS MOC · daily global maps · Jan 2001",
+ "source": "moc",
+ "generated": "2026-12-29T23:10:49.806Z",
+ "width": 1440,
+ "height": 720,
+ "lonWest": -180,
+ "latNorth": 90,
+ "rowOrder": "north-first",
+ "format": "webp",
+ "credit": "H. Wang and A. P. Ingersoll, MGS MOC Mars Daily Global Maps (NASA/JPL/MSSS images)",
+ "license": "CC0 1.0",
+ "doi": "10.7910/DVN/WWRT1V",
+ "stretch": "the authors' red/blue stretch, green = 1/3 red + 2/3 blue; display imagery, not a measurement",
+ "frames": [
+  {
+   "date": "2001-01-01",
+   "ls": 97.2,
+   "my": 25,
+   "file": "2001-01-01.webp",
+   "coverage": 0.748
+  },
+  {
+   "date": "2001-01-02",
+   "ls": 97.6,
+   "my": 25,
+   "file": "2001-01-02.webp",
+   "coverage": 0.805
+  },
+  {
+   "date": "2001-01-03",
+   "ls": 98,
+   "my": 25,
+   "file": "2001-01-03.webp",
+   "coverage": 0.808
+  },
+  {
+   "date": "2001-01-04",
+   "ls": 98.6,
+   "my": 25,
+   "file": "2001-01-04.webp",
+   "coverage": 0.796
+  },
+  {
+   "date": "2001-01-05",
+   "ls": 99.1,
+   "my": 25,
+   "file": "2001-01-05.webp",
+   "coverage": 0.809
+  },
+  {
+   "date": "2001-01-06",
+   "ls": 99.5,
+   "my": 25,
+   "file": "2001-01-06.webp",
+   "coverage": 0.818
+  },
+  {
+   "date": "2001-01-07",
+   "ls": 99.9,
+   "my": 25,
+   "file": "2001-01-07.webp",
+   "coverage": 0.809
+  },
+  {
+   "date": "2001-01-08",
+   "ls": 100.4,
+   "my": 25,
+   "file": "2001-01-08.webp",
+   "coverage": 0.779
+  },
+  {
+   "date": "2001-01-09",
+   "ls": 100.9,
+   "my": 25,
+   "file": "2001-01-09.webp",
+   "coverage": 0.819
+  },
+  {
+   "date": "2001-01-10",
+   "ls": 101.2,
+   "my": 25,
+   "file": "2001-01-10.webp",
+   "coverage": 0.784
+  },
+  {
+   "date": "2001-01-11",
+   "ls": 101.7,
+   "my": 25,
+   "file": "2001-01-11.webp",
+   "coverage": 0.739
+  },
+  {
+   "date": "2001-01-12",
+   "ls": 102.2,
+   "my": 25,
+   "file": "2001-01-12.webp",
+   "coverage": 0.763
+  },
+  {
+   "date": "2001-01-13",
+   "ls": 102.7,
+   "my": 25,
+   "file": "2001-01-13.webp",
+   "coverage": 0.816
+  },
+  {
+   "date": "2001-01-14",
+   "ls": 103.2,
+   "my": 25,
+   "file": "2001-01-14.webp",
+   "coverage": 0.807
+  },
+  {
+   "date": "2001-01-15",
+   "ls": 103.7,
+   "my": 25,
+   "file": "2001-01-15.webp",
+   "coverage": 0.806
+  },
+  {
+   "date": "2001-01-16",
+   "ls": 104.1,
+   "my": 25,
+   "file": "2001-01-16.webp",
+   "coverage": 0.797
+  },
+  {
+   "date": "2001-01-17",
+   "ls": 104.5,
+   "my": 25,
+   "file": "2001-01-17.webp",
+   "coverage": 0.816
+  },
+  {
+   "date": "2001-01-18",
+   "ls": 105,
+   "my": 25,
+   "file": "2001-01-18.webp",
+   "coverage": 0.785
+  },
+  {
+   "date": "2001-01-19",
+   "ls": 105.4,
+   "my": 25,
+   "file": "2001-01-19.webp",
+   "coverage": 0.791
+  },
+  {
+   "date": "2001-01-20",
+   "ls": 105.8,
+   "my": 25,
+   "file": "2001-01-20.webp",
+   "coverage": 0.801
+  },
+  {
+   "date": "2001-01-21",
+   "ls": 106.3,
+   "my": 25,
+   "file": "2001-01-21.webp",
+   "coverage": 0.823
+  },
+  {
+   "date": "2001-01-22",
+   "ls": 106.7,
+   "my": 25,
+   "file": "2001-01-22.webp",
+   "coverage": 0.814
+  },
+  {
+   "date": "2001-01-23",
+   "ls": 107.2,
+   "my": 25,
+   "file": "2001-01-23.webp",
+   "coverage": 0.77
+  },
+  {
+   "date": "2001-01-24",
+   "ls": 107.7,
+   "my": 25,
+   "file": "2001-01-24.webp",
+   "coverage": 0.815
+  },
+  {
+   "date": "2001-01-25",
+   "ls": 108.1,
+   "my": 25,
+   "file": "2001-01-25.webp",
+   "coverage": 0.824
+  },
+  {
+   "date": "2001-01-26",
+   "ls": 108.6,
+   "my": 25,
+   "file": "2001-01-26.webp",
+   "coverage": 0.8
+  },
+  {
+   "date": "2001-01-27",
+   "ls": 109,
+   "my": 25,
+   "file": "2001-01-27.webp",
+   "coverage": 0.8
+  },
+  {
+   "date": "2001-01-28",
+   "ls": 109.5,
+   "my": 25,
+   "file": "2001-01-28.webp",
+   "coverage": 0.825
+  },
+  {
+   "date": "2001-01-29",
+   "ls": 110,
+   "my": 25,
+   "file": "2001-01-29.webp",
+   "coverage": 0.78
+  },
+  {
+   "date": "2001-01-30",
+   "ls": 110.4,
+   "my": 25,
+   "file": "2001-01-30.webp",
+   "coverage": 0.826
+  },
+  {
+   "date": "2001-01-31",
+   "ls": 110.8,
+   "my": 25,
+   "file": "2001-01-31.webp",
+   "coverage": 0.482
+  }
+ ]
+}

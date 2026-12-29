@@ -191,6 +191,27 @@ export class MarsStateService {
     return ['h2o', ...(planes.includes('co2') ? ['co2' as const] : []), ...(planes.includes('dust') ? ['dust' as const] : [])];
   });
 
+  private gapBeforeTes: GapMode | null = null;
+
+  /**
+   * A dataset picked in the menu. TES sees about a tenth of the planet a day, and the filling modes take the rest
+   * from another instrument and other years: it opens on what was measured, and the gap mode chosen before comes
+   * back on leaving it. The 2001 samples open on a day with both of them complete.
+   */
+  chooseDataset(id: string): Promise<void> {
+    const from = this.datasetId();
+    if (id === from) return Promise.resolve();
+    if (id === 'tes-my25') {
+      this.gapBeforeTes = this.gapMode();
+      this.gapMode.set('raw');
+    } else if (from === 'tes-my25') {
+      if (this.gapBeforeTes && this.gapMode() === 'raw') this.gapMode.set(this.gapBeforeTes);
+      this.gapBeforeTes = null;
+    }
+    const sample2001 = id === 'tes-my25' || id === 'moc-my25';
+    return this.selectDataset(id, sample2001 && !this.frame()?.date.startsWith('2001-') ? '2001-01-13' : null);
+  }
+
   /** Switch dataset, staying near `date` (or the current day) when the new dataset covers it. */
   async selectDataset(id: string, date?: string | null): Promise<void> {
     if (id === this.datasetId()) return;
@@ -200,6 +221,9 @@ export class MarsStateService {
     this.comparePin.set(null);
     this.gapNotice.set(null);
     this.datasetId.set(id);
+    // A comparison the new dataset cannot keep (itself, pictures, no common days) is switched off
+    const other = this.compareId();
+    if (other && !this.data.canCompare(id, other)) void this.selectCompare(null);
     await this.data.select(id);
     if (!this.availableSpecies().includes(this.species())) this.species.set('h2o');
     this.baselineInfo.set(null);

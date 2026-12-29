@@ -58,8 +58,10 @@ export class VmcCardComponent {
   /** The window's info tip: everything about how far to trust the photo on screen. */
   readonly about = computed(() => {
     const t = this.i18n.t().vmc;
-    const photo = this.image() ? [this.exiLine(), this.accuracy(), this.wide() ? t.wide : '', t.light] : [];
-    return [t.about, ...photo].filter(Boolean).join(' ');
+    // With the photos as the dataset there is no cloud map or EXI image to set them against
+    const own = this.vmc.isDataset();
+    const photo = this.image() ? [own ? '' : this.exiLine(), this.accuracy(), this.wide() ? t.wide : '', own ? '' : t.light] : [];
+    return [own ? t.aboutDataset : t.about, ...photo].filter(Boolean).join(' ');
   });
 
   time(image: VmcImage): string {

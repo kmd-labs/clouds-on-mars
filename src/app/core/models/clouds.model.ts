@@ -14,6 +14,10 @@ export interface DatasetSummary {
   group: 'recent' | 'archive';
   /** 'imagery': daily false-colour pictures (no numeric planes), see `ImageryIndex`. */
   kind?: 'imagery';
+  /** Offered for comparison only with datasets whose period overlaps its own (the one-month samples of 2001). */
+  sameDaysOnly?: boolean;
+  /** Picture datasets: may stand on one side of the split screen. */
+  compare?: boolean;
   /** Landing-page figures precomputed at build time (absent for the picture dataset). */
   stats?: DatasetStats;
 }
@@ -63,7 +67,7 @@ export interface DatasetMeta {
   /** The same bins as `baseline` averaged over +-15 days around each bin's centre date and lightly smoothed in space (0.5 deg sigma). */
   baseline30?: BaselineMeta;
   /** Imagery datasets: picture files instead of numeric chunks (frames[i].slot indexes `imagery.files`). */
-  imagery?: { dir: string; files: string[]; width: number; height: number; channels: Record<'r' | 'g' | 'b', [number, number]>; stretch: string };
+  imagery?: { dir: string; files: string[]; width: number; height: number; channels?: Record<'r' | 'g' | 'b', [number, number]>; stretch: string };
 }
 
 /** Seasonal-baseline averaging window in days: one 5° Ls bin (~10 sols) or +-15 days around its centre date, smoothed. */
@@ -82,7 +86,17 @@ export interface BaselineMeta {
   bins: { lsFrom: number; lsTo: number; days: number; file: string; bytes: number; date?: string; dateFrom?: string; dateTo?: string }[];
 }
 
-/** `src/assets/data/imagery/iuvs-color/index.json`. */
+/** `src/assets/data/imagery/index.json`: the picture datasets, one small entry each (read at start). */
+export interface ImageryList {
+  datasets: (Pick<DatasetSummary, 'id' | 'title' | 'from' | 'to' | 'frames' | 'group' | 'compare' | 'sameDaysOnly'> & {
+    /** Folder under `imagery/` with the dataset's index.json and pictures. */
+    dir: string;
+    /** Listed right after this dataset (otherwise at the end). */
+    after?: string;
+  })[];
+}
+
+/** `src/assets/data/imagery/<dir>/index.json`, read when the dataset is chosen. */
 export interface ImageryIndex {
   id: string;
   title: string;
@@ -94,9 +108,10 @@ export interface ImageryIndex {
   latNorth: number;
   rowOrder: 'north-first';
   format: string;
-  channels: Record<'r' | 'g' | 'b', [number, number]>;
+  /** Wavelength bands behind the three colours (IUVS only). */
+  channels?: Record<'r' | 'g' | 'b', [number, number]>;
   stretch: string;
-  frames: { date: string; ls: number; my: number; file: string; orbits: number; coverage: number }[];
+  frames: { date: string; ls: number; my: number; file: string; orbits?: number; images?: number; coverage: number }[];
 }
 
 export interface FrameInfo {

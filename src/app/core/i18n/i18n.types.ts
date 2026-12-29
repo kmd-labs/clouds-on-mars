@@ -4,6 +4,26 @@ export type Lang = 'en' | 'pl';
  * Every user-facing text of the application in one language.
  * Add new translation keys here first so TypeScript enforces parity across en.ts and pl.ts.
  */
+/** What a picture dataset says about itself. */
+export interface PictureText {
+  /** Legend: name, what the colours mean, and the status, credit and licence line. */
+  title: string;
+  body: string;
+  note: string;
+  /** Behind the legend's (i), also added to the dataset's description in the Data menu. */
+  about: string;
+  /** Why there is only one layer, no seasonal mean and no gap filling. */
+  layer: string;
+  noBaseline: string;
+  gapOff: string;
+  /** In the Analysis pill's summary. */
+  short: string;
+  /** Instead of "No observations ..." where days without a picture are not days without observations. */
+  noObsDay?: string;
+  noObsRange?: string;
+  gapLabel?: string;
+}
+
 export interface Dict {
   htmlLang: string;
   docTitle: string;
@@ -64,12 +84,12 @@ export interface Dict {
     dayCount: { one: string; few: string; other: string };
     /** Coverage footnote in baseline mode; {n} = mean days observed per observed cell. */
     covBaselineNote: string;
-    imgTitle: string;
-    /** {r} {g} {b} = wavelength ranges in nm. */
-    imgBody: string;
-    imgNote: string;
-    /** (i) of the UV-colour pictures: what their brightness and white rim do not mean. */
-    imgAbout: string;
+    /** The texts of each picture dataset (no numbers, no colour scale), by dataset id. */
+    pictures: Record<string, PictureText>;
+    /** Datasets whose layer is not the generic quantity of its kind: its own name, unit and hint, by dataset id. */
+    layerText: Record<string, Partial<Record<'h2o' | 'dust', { name: string; interp: string; unit: string; hint: string }>>>;
+    /** Added to the legend (i) of a dataset. */
+    datasetNote: Record<string, string>;
     /** Added to the legend (i) of the relative indices: what zero means. */
     legendIndexZero: string;
   };
@@ -101,7 +121,8 @@ export interface Dict {
     periods: { season: string; year: string };
     mapHint: string;
     /** Why a control is disabled. */
-    blocked: { species: string; baseline: string; dataset: string };
+    /** `dataset`: MCS; `other`: any other dataset without detections. */
+    blocked: { species: string; baseline: string; dataset: string; other: string };
     loading: string;
     error: string;
     /** The day's count; forms by Intl.PluralRules, {n} = count. */
@@ -128,6 +149,10 @@ export interface Dict {
     /** The (i) text: what the photos are, how they are placed, what to expect. */
     about: string;
     blocked: { heights: string; baseline: string; occurrence: string };
+    /** The same window when the chosen dataset is these photos: its (i), its note and the switch's hint. */
+    aboutDataset: string;
+    dataset: string;
+    toggleDataset: string;
     title: string;
     sameDay: string;
     /** {t} = "23 min" or "6 h". */
@@ -171,7 +196,6 @@ export interface Dict {
     baselineWindow: string;
     baselineWindows: { w10: string; w30: string };
     layerShort: { h2o: string; co2: string; dust: string };
-    imagery: string;
   };
   landing: {
     appName: string;
@@ -294,7 +318,7 @@ export interface Dict {
   comparePinNext: string;
   datasetShort: Record<string, string>;
   /** Instrument type of a dataset, the first words of its tooltip. */
-  datasetType: { mixUv: string; merged: string; camera: string; sounder: string; spectrograph: string; imagery: string; archive: string };
+  datasetType: { mixUv: string; merged: string; camera: string; sounder: string; spectrograph: string; imagery: string; archive: string; irSpectrometer: string; wideAngle: string; photos: string };
   datasetDesc: Record<string, string>;
   loadingDay: string;
   legendKeys: string;
@@ -386,13 +410,11 @@ export interface Dict {
   objMission: string;
   speciesNames: { h2o: string; co2: string; dust: string };
   speciesHints: { h2o: string; co2: string; dust: string };
-  speciesImagery: string;
   displayModeNames: { day: string; base: string };
   displayModeHints: { day: string; base: string };
   baselineHint: string;
   baselineUnavailable: string;
   gapOffBaseline: string;
-  gapOffImagery: string;
   speciesUnavailable: string;
   gaps: string;
   gapNames: { raw: string; A: string; C: string; D: string; E: string };

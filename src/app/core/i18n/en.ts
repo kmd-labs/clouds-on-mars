@@ -67,15 +67,65 @@ export const EN: Dict = {
       co2: 'CO₂ condensation-favourability index (0–1)',
       dust: 'Dust column opacity (infrared)'
     },
-    instruments: { marci: 'MRO/MARCI', exi: 'Hope/EXI', mcs: 'MRO/MCS', iuvs: 'MAVEN/IUVS' },
+    instruments: { marci: 'MRO/MARCI', exi: 'Hope/EXI', mcs: 'MRO/MCS', iuvs: 'MAVEN/IUVS', tes: 'MGS/TES', moc: 'MGS/MOC', vmc: 'Mars Express/VMC' },
     baselineLine: 'Seasonal baseline · Ls {from}–{to}° · average of {days} of {source}',
     dayCount: { one: '{n} day', few: '{n} days', other: '{n} days' },
     baselineLine30: 'Seasonal baseline · 30 days around {date} (Ls {from}–{to}°) · average of {days} of {source}, lightly smoothed',
     covBaselineNote: 'Cells with at least one observation in the Ls window; on average {n} days each',
-    imgTitle: 'UV colour image',
-    imgBody: 'False colour from three mid-UV bands, stretched separately for each orbit; colour weights, the tan tint and the white limb are chosen for the look. Bright, bluish-white patches are usually ice cloud or haze; the tan background is the surface. Colour fades to grey toward the terminator and poles. Gaps between scans up to ~3.5° wide are interpolated.',
-    imgNote: 'Display imagery, not a measurement. Style inspired by Cloudspotting on Mars: Shapes (Zooniverse).',
-    imgAbout: 'Brightness here is contrast-stretched for each orbit. It does not show the amount of cloud. The white rim is mostly viewing geometry.',
+    pictures: {
+      'iuvs-color-2025': {
+        title: 'UV colour image',
+        body: 'False colour from three mid-UV bands (red {r} nm, green {g} nm, blue {b} nm), stretched separately for each orbit; colour weights, the tan tint and the white limb are chosen for the look. Bright, bluish-white patches are usually ice cloud or haze; the tan background is the surface. Colour fades to grey toward the terminator and poles. Gaps between scans up to ~3.5° wide are interpolated.',
+        note: 'Display imagery, not a measurement. Style inspired by Cloudspotting on Mars: Shapes (Zooniverse).',
+        about: 'Brightness here is contrast-stretched for each orbit. It does not show the amount of cloud. The white rim is mostly viewing geometry.',
+        layer: 'The UV colour pictures are a single layer',
+        noBaseline: 'Not available for the UV colour pictures',
+        gapOff: 'Gap modes do not apply; narrow gaps between scans are already interpolated',
+        short: 'UV colour'
+      },
+      'moc-my25': {
+        title: 'MOC daily colour maps',
+        body: 'From the two wide-angle filters of MGS MOC, red (575–625 nm) and blue (400–450 nm); green is made from them (1/3 red + 2/3 blue), with the authors’ own stretch. Water-ice cloud looks white to bluish-violet; white can also be frost or a polar cap. Gaps between orbits stay empty, as does the far south in polar night. Daytime, about 14:00 local time.',
+        note: 'Display imagery, not a measurement. The brightness step at 60° latitude comes from the authors’ separate stretch of the polar maps. H. Wang and A. P. Ingersoll, MGS MOC Mars Daily Global Maps, CC0.',
+        about: 'Published daily global maps made from MOC wide-angle swaths; their brightness does not show an amount of cloud. The maps give Ls and no date: day N of the month is shown as N January 2001 (Ls agrees within 0.23°). 31 January has no north polar part (that file is broken in the archive).',
+        layer: 'The MOC colour maps are a single picture layer',
+        noBaseline: 'Not available for the MOC pictures',
+        gapOff: 'Gap modes do not apply to these pictures: gaps between orbits stay empty',
+        short: 'Colour pictures'
+      },
+      'vmc-2025': {
+        title: 'VMC photographs',
+        body: 'Visible-light photographs from the Visual Monitoring Camera on ESA’s Mars Express, in the camera’s colour balance, laid on the map. White can be cloud or haze, but also frost or a polar cap. Almost only the northern hemisphere, about 6–16% of the map cells a day, on 19 days from 6 November to 5 December 2025; days without a picture are not filled.',
+        note: 'Display imagery, not a measurement: brightness evened for the Sun’s height, some haze taken off near the edge. ESA, A. Sánchez-Lavega, CC BY-NC 3.0 IGO.',
+        about: 'KMD Labs solved where each picture lies: median error 10–30 km for 20 of 21 pictures, 67 km for 26 Nov 2025, more near the edge. High clouds may appear shifted by tens of km. Where two pictures of a day overlap, the one that saw the place more from above is shown; the IMAGE window has each picture as the camera saw it, with its time.',
+        layer: 'The VMC photographs are a single picture layer',
+        noBaseline: 'Not available for the VMC photographs',
+        gapOff: 'Gap modes do not apply to photographs: nothing is filled',
+        short: 'Photos',
+        noObsDay: 'No VMC picture in this dataset on {from}',
+        noObsRange: 'No VMC picture in this dataset from {from} to {to}',
+        gapLabel: '{n} days without a picture'
+      }
+    },
+    layerText: {
+      'tes-my25': {
+        h2o: {
+          name: 'Water-ice absorption optical depth (12.1 µm)',
+          interp: 'Water-ice absorption optical depth at 12.1 µm, from TES infrared spectra: higher = more ice cloud. Scattering is not included',
+          unit: 'dimensionless (absorption optical depth at 12.1 µm)',
+          hint: 'Water-ice clouds: TES absorption optical depth at 12.1 µm, from daytime nadir spectra'
+        },
+        dust: {
+          name: 'Dust absorption optical depth (9.3 µm)',
+          interp: 'Dust absorption optical depth at 9.3 µm, from TES infrared spectra: higher = more airborne dust. Scattering is not included',
+          unit: 'dimensionless (absorption optical depth at 9.3 µm)',
+          hint: 'Airborne dust: TES absorption optical depth at 9.3 µm, from daytime nadir spectra'
+        }
+      }
+    },
+    datasetNote: {
+      'tes-my25': 'TES tracks are drawn about 3° wide; the instrument saw only a few km. Polar caps: the MARCI MY34–36 seasonal average, not a TES observation. D · Typical and E · Model fill water-ice gaps from the MARCI MY34–36 ultraviolet average scaled to TES: another instrument and other years'
+    },
     legendIndexZero: '0 is the typical brightness of that day, not a clear sky. Thin, widespread haze does not show',
   },
   menus: { dataset: 'Dataset', analysis: 'Analysis', visual: 'Visual' },
@@ -105,7 +155,8 @@ export const EN: Dict = {
     blocked: {
       species: 'Water-ice layer only',
       baseline: 'Not in the seasonal baseline',
-      dataset: 'No detections for MCS: it has no cloud pictures'
+      dataset: 'No detections for MCS: it has no cloud pictures',
+      other: 'Cloud shapes were not detected in this dataset'
     },
     loading: 'Loading cloud shapes…',
     error: 'Could not load the cloud shapes. Switch off and on to retry.',
@@ -156,6 +207,10 @@ export const EN: Dict = {
     open: 'Open Mix UV on {date}',
     loading: 'Loading photos…',
     error: 'Could not load the VMC photos. Switch them off and on to try again.',
+    aboutDataset:
+      'Visible-light photos from the Visual Monitoring Camera on ESA’s Mars Express. KMD Labs solved where each one lies from the planet’s edge and surface markings: median error 10–30 km for 20 of 21 pictures, 67 km for 26 Nov 2025, more near the edge. That holds for the surface; high clouds may appear shifted by tens of km.',
+    dataset: 'The camera’s own view of the picture on the map.',
+    toggleDataset: 'Already shown: the chosen dataset is these photos.',
     viewerNote: 'The camera’s own view, before projection onto the map. Calibrated colour, brightness adjusted for display.'
   },
   map: { scaleEquator: 'at the equator', scaleAt: 'at {lat}' },
@@ -166,8 +221,7 @@ export const EN: Dict = {
     short: { day: 'Day by day', base: 'Seasonal baseline' },
     baselineWindow: 'Averaging window',
     baselineWindows: { w10: '10 days', w30: '30 days' },
-    layerShort: { h2o: 'H₂O ice', co2: 'CO₂ ice', dust: 'Dust' },
-    imagery: 'UV colour'
+    layerShort: { h2o: 'H₂O ice', co2: 'CO₂ ice', dust: 'Dust' }
   },
   landing: {
     appName: 'Clouds on Mars',
@@ -176,7 +230,7 @@ export const EN: Dict = {
     langLabel: 'Language',
     toMap: 'Open the map',
     read: 'Read about the clouds and the data',
-    lead: 'Daily maps of clouds, dust and cold air on Mars from the MARCI, EXI, MCS and IUVS instruments, on one globe, for {archive} and {recent} [@bell2009,@jones2021,@mccleese2007,@mcclintock2015].',
+    lead: 'Daily maps and pictures of clouds, dust and cold air on Mars from the MARCI, EXI, MCS, IUVS, TES, MOC and VMC instruments, on one globe. They cover {recent}, and separate archive periods: {archive} [@bell2009,@jones2021,@mccleese2007,@mcclintock2015,@christensen2001,@malin2001,@vmc-psa].',
     byline: 'KMD Labs · data to {date}',
     figure: 'Figure',
     heroCaption: 'The globe: water-ice optical depth at 320 nm from MRO/MARCI [@wolff2019], mean of the observations within 15 days either side of {date} (MY {my}, Ls {ls}°), lightly smoothed. The southern edge of the MARCI maps, near the polar night, is trimmed and softened. White is water-ice cloud: the brighter, the thicker. Contour lines show elevation every 1 km, stronger every 5 km [@smith2001]. A fixed picture, not current conditions.',
@@ -312,7 +366,10 @@ export const EN: Dict = {
     'mcs-2025': 'MRO MCS',
     'iuvs-2025': 'MAVEN IUVS',
     'iuvs-color-2025': 'MAVEN IUVS · UV colour',
-    'marci-my36': 'MRO MARCI · MY36'
+    'vmc-2025': 'Mars Express VMC · photos',
+    'marci-my36': 'MRO MARCI · MY36',
+    'tes-my25': 'MGS TES · Jan 2001',
+    'moc-my25': 'MGS MOC · Jan 2001'
   },
   datasetType: {
     mixUv: 'Two UV instruments combined',
@@ -321,7 +378,10 @@ export const EN: Dict = {
     sounder: 'Infrared sounder',
     spectrograph: 'UV spectrograph',
     imagery: 'False-colour imagery',
-    archive: 'Imaging archive'
+    archive: 'Imaging archive',
+    irSpectrometer: 'Infrared spectrometer',
+    wideAngle: 'Wide-angle camera maps (pictures)',
+    photos: 'Photographs'
   },
   datasetDesc: {
     'mix-2025': 'UV images where available, infrared elsewhere; plus CO₂ and dust',
@@ -330,7 +390,10 @@ export const EN: Dict = {
     'mcs-2025': 'Infrared limb sounder: water ice, CO₂ conditions, dust',
     'iuvs-2025': 'Last two months of the MAVEN mission (preview). Zero is the day’s typical brightness, not a clear sky',
     'iuvs-color-2025': 'Daily false-colour pictures from three UV bands (display imagery)',
-    'marci-my36': 'Daily calibrated cloud maps, archive (2021–2022)'
+    'marci-my36': 'Daily calibrated cloud maps, archive (2021–2022)',
+    'tes-my25': 'Water ice and dust from Mars Global Surveyor, January 2001 (MY25, Ls 97–111). Daytime (about 14:00) nadir retrievals; absorption optical depth without scattering, ice at 12.1 µm and dust at 9.3 µm. About 11% of the map cells a day, in tracks drawn about 3° wide (the instrument saw only a few km); nothing is filled in the data. The polar caps drawn are the MARCI MY34–36 seasonal average, not a TES observation',
+    'moc-my25': 'Daily global colour maps from the wide-angle camera of Mars Global Surveyor, January 2001. Pictures, no values',
+    'vmc-2025': 'Visible-light photos from Mars Express laid on the map, 19 days between 6 Nov and 5 Dec 2025, northern part of the planet. Pictures, no values'
   },
   loadingDay: 'Loading day…',
   legendKeys: 'How to read the map',
@@ -436,16 +499,14 @@ export const EN: Dict = {
     co2: 'Where the air is cold enough for CO₂ (dry ice) to freeze, from MCS temperature profiles. No public CO₂-ice retrievals exist for this period, so this marks cloud-forming conditions, not observed clouds',
     dust: 'Airborne dust column (MCS infrared)'
   },
-  speciesImagery: 'The UV colour pictures are a single layer',
   displayModeNames: { day: 'Day-by-day analysis', base: 'Seasonal baseline' },
   displayModeHints: {
     day: 'The observations of the selected day',
     base: 'The average of this dataset’s own observations in the same 5° Ls window'
   },
   baselineHint: 'Seasonal baseline: the average of this dataset’s own observations, shown as it is. Two windows: 10 days is the same 5° window of solar longitude (Ls), about 10 sols; 30 days (the default) averages every observation within ±15 days of that window’s centre date and smooths it lightly in space (a Gaussian of about 1 cell, 0.5°; holes of up to 2 cells are filled, nothing beyond the observed area). Fewer days at the start and end of a dataset (the line above gives the count). Not a multi-year climatology; MARCI MY36 is its own year only. Moving the timeline moves through the windows.',
-  baselineUnavailable: 'Not available for the UV colour pictures',
+  baselineUnavailable: 'Not available for this dataset',
   gapOffBaseline: 'Gap filling does not apply: the baseline is already an average, shown as it is',
-  gapOffImagery: 'Gap modes do not apply; narrow gaps between scans are already interpolated',
   speciesUnavailable: 'Not measured by this dataset',
   gaps: 'Gaps',
   gapNames: { raw: 'Raw', A: 'A · Recent', C: 'C · Interpolate', D: 'D · Typical', E: 'E · Model' },
