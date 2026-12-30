@@ -37,6 +37,7 @@ import {
 import { EntryComponent } from './components/entry/entry.component';
 import { MapCodeService } from './core/services/map-code.service';
 import { CameraLinkService } from './core/services/camera-link.service';
+import { BootService } from './core/services/boot.service';
 import { AcsService } from './core/services/acs.service';
 import { VmcService } from './core/services/vmc.service';
 import { LINK_DEFAULTS } from './core/services/mars-state.service';
@@ -104,6 +105,7 @@ export class AppComponent {
   readonly mapCode = inject(MapCodeService);
   /** Created here so that a shared link's camera is read before the address is rewritten: the globe arrives later. */
   private readonly camLink = inject(CameraLinkService);
+  readonly boot = inject(BootService);
 
   constructor() {
     this.seo.update({
@@ -134,6 +136,8 @@ export class AppComponent {
         }
       });
     });
+    // The first picture (index.html) is the loading screen of this first load; its logo plays once
+    this.boot.whenRevealed(() => this.onSplashRevealed());
     // A shared link needs the map's code at once
     if (location.hash) void this.mapCode.load();
     // The map's code and the starting map load behind the landing page, once the page itself is there

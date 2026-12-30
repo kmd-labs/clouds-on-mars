@@ -649,7 +649,7 @@ export const EN: Dict = {
   marsYear: 'Mars Year',
   marsYearShort: 'MY',
   solShort: 'Sol',
-  mapDownload: { message: 'The map could not be loaded. Check your connection and reload the page.', reload: 'Reload' },
+  mapDownload: { message: 'The map could not be loaded. Check your connection and reload the page.', page: 'The page could not be loaded. Check your connection and reload it.', reload: 'Reload' },
   splashStatus: { intro: 'Loading the introduction…', data: 'Loading spacecraft observations…', map: 'Drawing the clouds of Mars…' },
   driven: 'driven',
   seasons: { spring: 'spring', summer: 'summer', autumn: 'autumn', winter: 'winter' },

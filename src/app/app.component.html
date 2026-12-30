@@ -104,7 +104,9 @@
   }
 
   <!-- After the landing page in the DOM, so it also covers it ("Open the map" before the map is ready) -->
-  <app-splash (revealed)="onSplashRevealed()"></app-splash>
+  @if (boot.gone()) {
+    <app-splash></app-splash>
+  }
 
   <app-popup [closeAriaLabel]="t.close"></app-popup>
   <app-tooltip [closeAriaLabel]="t.close"></app-tooltip>
