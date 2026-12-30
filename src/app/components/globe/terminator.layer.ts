@@ -48,11 +48,13 @@ export class TerminatorLayer {
   private readonly material: THREE.ShaderMaterial;
   private readonly geos: THREE.BufferGeometry[];
   private readonly meshes: THREE.Mesh[];
+  /** The subsolar point on screen and how fast it moves (degrees, degrees a second); the longitude is not wrapped. */
   private readonly at = { lat: 0, lon: 0 };
-  private from = { lat: 0, lon: 0 };
+  private readonly speed = { lat: 0, lon: 0 };
   private to: SubsolarPoint | null = null;
-  private t = 1;
-  private dur = 0.35;
+  /** Response time of the glide: about a third of the time it takes to come to rest. */
+  private ease = 0.3;
+  private fade = 0.5;
   private on = 0;
 
   constructor(private readonly uniforms: TerminatorUniforms, radius: number, px: number, ink: string, casing: string, globe: THREE.Object3D, map: THREE.Object3D) {
@@ -94,42 +96,65 @@ export class TerminatorLayer {
     map.add(this.meshes[1]);
   }
 
-  /** The boundary wanted now (null: fade it away); `seconds` for the glide from the one on screen. */
-  set(sun: SubsolarPoint | null, seconds: number): void {
-    this.dur = seconds;
+  /**
+   * The boundary wanted now (null: fade it away). It glides there from wherever it is and at whatever speed it has,
+   * so a new target on the way bends the movement instead of starting it again. A longer way takes longer.
+   * `frameSeconds`: while playing, how long each picture stands; `reduced`: no visible glide.
+   */
+  set(sun: SubsolarPoint | null, frameSeconds: number | null, reduced: boolean): void {
+    this.fade = reduced ? 0.12 : 0.5;
     if (!sun) {
       this.to = null;
       return;
     }
     if (this.on === 0) {
       // Nothing on screen to glide from
-      this.at.lat = sun.lat;
-      this.at.lon = sun.lon;
-      this.t = 1;
-    } else {
-      this.from = { ...this.at };
-      this.t = 0;
+      Object.assign(this.at, { lat: sun.lat, lon: sun.lon });
+      Object.assign(this.speed, { lat: 0, lon: 0 });
+      this.to = { ...sun };
+      return;
     }
-    this.to = sun;
+    // The nearer way round, seen from a little ahead: a target almost opposite does not turn the movement back
+    const ahead = this.at.lon + Math.max(-60, Math.min(60, this.speed.lon * 0.3));
+    this.to = { ...sun, lon: ahead + shortWay(ahead, sun.lon) };
+    const way = Math.min(1, Math.abs(this.to.lon - this.at.lon) / 180);
+    const free = 0.24 + 0.3 * Math.sqrt(way);
+    this.ease = reduced ? 0.03 : frameSeconds === null ? free : Math.max(0.08, Math.min(0.6, frameSeconds * 0.25));
   }
 
-  /** Advance the glide and the fade; true while something still moves. */
-  step(dt: number): boolean {
+  /** Advance the glide and the fade; true while something still moves. `place` hears where the Sun now stands. */
+  step(dt: number, place: (lat: number, lon: number, on: number) => void): boolean {
     const want = this.to ? 1 : 0;
-    this.on = want > this.on ? Math.min(1, this.on + dt / this.dur) : Math.max(0, this.on - dt / this.dur);
+    this.on = want > this.on ? Math.min(1, this.on + dt / this.fade) : Math.max(0, this.on - dt / this.fade);
+    let gliding = false;
     if (this.to) {
-      this.t = Math.min(1, this.t + dt / this.dur);
-      const k = this.t * this.t * (3 - 2 * this.t);
-      const lon = this.t < 1 ? this.from.lon + shortWay(this.from.lon, this.to.lon) * k : this.to.lon;
-      this.at.lat = this.t < 1 ? this.from.lat + (this.to.lat - this.from.lat) * k : this.to.lat;
-      this.at.lon = lon;
+      for (const k of ['lat', 'lon'] as const) gliding = this.glide(k, this.to[k], dt) || gliding;
+      if (!gliding) this.to.lon = this.at.lon = shortWay(0, this.at.lon);
     }
     const lat = (this.at.lat * Math.PI) / 180;
     const lon = (this.at.lon * Math.PI) / 180;
+    const shown = this.on * this.on * (3 - 2 * this.on);
     (this.uniforms['uTermSun'].value as THREE.Vector3).set(Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat));
-    this.uniforms['uTermOn'].value = this.on;
+    this.uniforms['uTermOn'].value = shown;
     for (const m of this.meshes) m.visible = this.on > 0;
-    return this.on !== want || (!!this.to && this.t < 1);
+    place(this.at.lat, shortWay(0, this.at.lon), shown);
+    return this.on !== want || gliding;
+  }
+
+  /** A critically damped spring, solved exactly so that any frame rate draws the same path. False once at rest. */
+  private glide(k: 'lat' | 'lon', to: number, dt: number): boolean {
+    const off = this.at[k] - to;
+    if (Math.abs(off) < 0.02 && Math.abs(this.speed[k]) < 0.1) {
+      this.at[k] = to;
+      this.speed[k] = 0;
+      return false;
+    }
+    const w = 2 / this.ease;
+    const b = this.speed[k] + w * off;
+    const decay = Math.exp(-w * dt);
+    this.at[k] = to + (off + b * dt) * decay;
+    this.speed[k] = (b - w * (off + b * dt)) * decay;
+    return true;
   }
 
   dispose(): void {

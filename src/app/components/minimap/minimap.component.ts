@@ -6,7 +6,6 @@ import { MarsStateService } from '../../core/services/mars-state.service';
 import { RoversService } from '../../core/services/rovers.service';
 import { ShapesService } from '../../core/services/shapes.service';
 import { TwilightService } from '../../core/services/twilight.service';
-import { TerminatorService } from '../../core/services/terminator.service';
 import { nightMap } from '../../core/utils/terminator';
 import { VMC_DIR, VmcService } from '../../core/services/vmc.service';
 import { FoldWindowComponent } from '../fold-window/fold-window.component';
@@ -42,9 +41,9 @@ export class MinimapComponent {
   private readonly twilight = inject(TwilightService);
   private readonly roversSvc = inject(RoversService);
 
-  private readonly terminator = inject(TerminatorService);
 
   private readonly cross = viewChild<ElementRef<HTMLElement>>('cross');
+  private readonly night = viewChild<ElementRef<SVGGElement>>('night');
 
   readonly meridians = [30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330];
   readonly parallels = [30, 60, 90, 120, 150];
@@ -58,12 +57,6 @@ export class MinimapComponent {
     const width = Math.min(MAX_W, Math.floor(disc.cx - disc.r - LEFT - GAP));
     const top = Math.round(disc.height - this.state.stageInsetBottom() - GAP - HEAD_H - width / 2);
     return width >= MIN_W && top >= HEADER_BOTTOM ? { width, top } : null;
-  });
-
-  /** The night side at the picture's moment, while that layer is on. */
-  readonly night = computed(() => {
-    const sun = this.terminator.sun();
-    return sun ? nightMap(sun) : null;
   });
 
   /** The day's photo where it lies; a box over the ±180° line is drawn on both sides. */
@@ -95,6 +88,25 @@ export class MinimapComponent {
         this.globe.watch((lat, lon) => {
           v.style.transform = `translateX(${((lon + 180) / 3.6).toFixed(2)}%)`;
           h.style.transform = `translateY(${((90 - lat) / 1.8).toFixed(2)}%)`;
+        })
+      );
+    });
+
+    // The night side at the picture's moment glides together with the globe's
+    effect(onCleanup => {
+      const g = this.night()?.nativeElement;
+      if (!g) return;
+      const [day, night, line, mark] = Array.from(g.children);
+      onCleanup(
+        this.globe.watchSun((lat, lon, on) => {
+          g.setAttribute('display', on > 0 ? 'inline' : 'none');
+          if (!on) return;
+          g.style.opacity = String(on);
+          const n = nightMap({ lat, lon });
+          day.setAttribute('d', n.day);
+          night.setAttribute('d', n.night);
+          line.setAttribute('d', n.line);
+          mark.setAttribute('transform', `translate(${n.sun.x.toFixed(2)} ${n.sun.y.toFixed(2)})`);
         })
       );
     });

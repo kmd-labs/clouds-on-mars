@@ -46,7 +46,6 @@ import { AcsProfile } from '../../core/models/profiles.model';
 import { SideWindowsService } from '../../core/services/side-windows.service';
 import { TerminatorService } from '../../core/services/terminator.service';
 import { TERMINATOR_GLSL, TerminatorLayer, terminatorUniforms } from './terminator.layer';
-import { FADE_REDUCED_S, FADE_SETTLE_S } from './day-blend';
 import { GlobeViewService } from '../../core/services/globe-view.service';
 import { OCC_H, OCC_MAX, OCC_NO_DATA, OCC_W, ShapesService } from '../../core/services/shapes.service';
 import { displayFont } from '../../core/utils/fonts';
@@ -570,7 +569,6 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.vmcLayer.set(want, near, playing);
   }
 
-  /** Turn the globe, or frame the 2D map, on a photo. Unasked turns happen only when it is out of sight. */
   /** Hand the wanted subsolar point to the boundary layer, which glides to it in the frames that follow. */
   private applyTerminator(): void {
     const sun = this.terminator.sun();
@@ -586,10 +584,12 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       this.mapGroup
     );
     const reduced = !animation || (this.motionMq?.matches ?? false);
-    this.termLayer.set(sun, reduced ? FADE_REDUCED_S : FADE_SETTLE_S);
+    const playing = untracked(() => this.state.playing()) ? 1 / untracked(() => this.state.speed()) : null;
+    this.termLayer.set(sun, playing, reduced);
     this.requestRender();
   }
 
+  /** Turn the globe, or frame the 2D map, on a photo. Unasked turns happen only when it is out of sight. */
   private applyTurn(): void {
     const turn = this.vmc.turnRequest();
     if (!turn || turn.nonce === this.handledTurn) return;
@@ -1798,6 +1798,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.ngZone.runOutsideAngular(() => (this.animId = requestAnimationFrame(this.animate)));
   }
 
+  private readonly placeSun = (lat: number, lon: number, on: number): void => this.globeView.sun(lat, lon, on);
+
   private animate = (now: number): void => {
     if (this.animId) cancelAnimationFrame(this.animId);
     this.animId = 0;
@@ -1810,7 +1812,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.clockDt = raw;
     this.lastTime = now;
 
-    const termBusy = this.termLayer?.step(this.clockDt) ?? false;
+    const termBusy = this.termLayer?.step(this.clockDt, this.placeSun) ?? false;
     if (this.mapOn) this.drawMap(dt);
     else this.drawGlobe(dt);
     this.drawShapes();
