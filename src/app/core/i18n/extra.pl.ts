@@ -1,6 +1,7 @@
 import { ExtraDict } from './extra.types';
 
 export const EXTRA_PL: ExtraDict = {
+  madeWith: 'Kod powstał z pomocą AI. Dane pochodzą z archiwów misji, a źródła i ograniczenia są opisane przy każdym zbiorze.',
   weather: {
     title: 'Pogoda przy Curiosity',
     min: 'Temperatura powietrza, najniższa',

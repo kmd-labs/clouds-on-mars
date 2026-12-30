@@ -1,6 +1,7 @@
 import { ExtraDict } from './extra.types';
 
 export const EXTRA_EN: ExtraDict = {
+  madeWith: 'The code was written with the help of AI. The data come from public mission archives, and the sources and limits are described for each dataset.',
   weather: {
     title: 'Weather at Curiosity',
     min: 'Air temperature, lowest',
