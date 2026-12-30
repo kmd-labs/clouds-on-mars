@@ -3,7 +3,7 @@ import { BreakpointService, SwitcherComponent, SwitcherOption } from '@kmd/desig
 import { I18nService } from '../../core/i18n/i18n.service';
 import { InfoTipComponent } from '../info/info-tip.component';
 import { CloudsDataService } from '../../core/services/clouds-data.service';
-import { BASELINE_WINDOWS, DisplayMode, MarsStateService, WINDOWS } from '../../core/services/mars-state.service';
+import { AnalysisMode, BASELINE_WINDOWS, MarsStateService, WINDOWS } from '../../core/services/mars-state.service';
 import { CLIMATOLOGY_MODES, GapMode } from '../../core/utils/compose';
 import { BaselineWindow, Species } from '../../core/models/clouds.model';
 import { baselineLineText, sourceNames } from '../../core/utils/layer-text';
@@ -32,13 +32,15 @@ export class AnalysisPanelComponent {
   readonly sheet = input(false);
   readonly uid = `analysis-${nextId++}`;
 
-  /** Day by day vs the seasonal baseline of the selected dataset. */
-  readonly displayOptions = computed<SwitcherOption<DisplayMode>[]>(() => {
+  /** Day by day, shot by shot (where the dataset has single photos) or the seasonal baseline. */
+  readonly displayOptions = computed<SwitcherOption<AnalysisMode>[]>(() => {
     const t = this.i18n.t();
-    const off = this.state.isImagery() || !this.data.meta()?.baseline;
-    return (['day', 'base'] as DisplayMode[]).map(m => ({
+    // Single photos carry no baseline of their own: the dataset's daily maps do
+    const off = this.state.isImagery() || (!this.state.shots() && !this.data.meta()?.baseline);
+    const modes: AnalysisMode[] = this.state.shotsOffered() ? ['day', 'shot', 'base'] : ['day', 'base'];
+    return modes.map(m => ({
       value: m,
-      label: t.displayModeNames[m],
+      label: modes.length > 2 ? t.mode.short[m] : t.displayModeNames[m],
       tooltip: m === 'base' && off ? (this.picture()?.noBaseline ?? t.baselineUnavailable) : t.displayModeHints[m],
       disabled: m === 'base' && off
     }));
@@ -62,9 +64,10 @@ export class AnalysisPanelComponent {
     return own?.hint ?? t.speciesHints[s];
   }
 
-  /** Why gap filling is inactive (baseline or pictures), else null. */
+  /** Why gap filling is inactive (single photo, baseline or pictures), else null. */
   readonly gapOffNote = computed(() => {
     const t = this.i18n.t();
+    if (this.state.shots()) return t.shots.gapOff;
     return this.picture()?.gapOff ?? (this.state.baselineOn() ? t.gapOffBaseline : null);
   });
 
@@ -114,6 +117,7 @@ export class AnalysisPanelComponent {
 
   readonly analysisHint = computed(() => {
     const t = this.i18n.t();
+    if (this.state.shots()) return `${t.displayModeHints.shot} ${t.shots.about[this.state.shotKind()]}`;
     if (this.state.isImagery()) return this.picture()?.noBaseline ?? t.baselineUnavailable;
     return this.state.baselineOn() ? t.baselineHint : t.displayModeHints.day;
   });

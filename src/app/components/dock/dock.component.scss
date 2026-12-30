@@ -180,6 +180,19 @@ $label-col: 72px; // two 28 px step buttons + the slider's margin + its 8 px ins
   text-overflow: ellipsis;
 }
 
+// Shot by shot: when the photo was taken and which of its day it is
+.dock__shot {
+  flex: none;
+  margin-left: 0.6em;
+  color: color("text-main");
+  white-space: nowrap;
+
+  &::before {
+    content: "· ";
+    color: color("text-dim");
+  }
+}
+
 .dock__loading {
   display: inline-flex;
   flex: none;
@@ -810,6 +823,27 @@ $label-col: 72px; // two 28 px step buttons + the slider's margin + its 8 px ins
 
   .dock__loading-text {
     display: none;
+  }
+
+  // The date and the photo's time take two lines
+  .dock__earth--shot {
+    height: auto;
+
+    .dock__date--earth {
+      flex-wrap: wrap;
+      height: auto;
+      min-width: 0;
+    }
+
+    .dock__shot {
+      order: 1;
+      flex: 1 0 calc(100% - 70px);
+      margin: 0 0 0 70px;
+
+      &::before {
+        content: none;
+      }
+    }
   }
 
   // Slider on its own full-width row, the 40 px buttons below it

@@ -27,9 +27,9 @@
       size="sm"
       [fullWidth]="true"
       [options]="displayOptions()"
-      [value]="state.isImagery() ? 'day' : state.displayMode()"
+      [value]="state.analysisMode()"
       [ariaLabel]="t.mode.analysis"
-      (valueChange)="$event && state.displayMode.set($event)">
+      (valueChange)="$event && state.setAnalysis($event)">
     </app-switcher>
     @if (state.baselineOn()) {
       <app-switcher
@@ -50,17 +50,17 @@
   <section class="pn__group" [attr.aria-labelledby]="uid + '-gaps'">
     <div class="pn__head">
       <h3 class="pn__label" [id]="uid + '-gaps'">{{ t.mode.gaps }}</h3>
-      <app-info-tip [label]="t.mode.gaps" [text]="t.gapHints[state.gapMode()]"></app-info-tip>
+      <app-info-tip [label]="t.mode.gaps" [text]="t.gapHints[state.gap()]"></app-info-tip>
     </div>
     <app-switcher
       size="sm"
       [fullWidth]="true"
       [options]="gapOptions()"
-      [value]="state.gapMode()"
+      [value]="state.gap()"
       [ariaLabel]="t.mode.gaps"
       (valueChange)="$event && state.gapMode.set($event)">
     </app-switcher>
-    @if (state.gapMode() === 'A' && !gapOffNote()) {
+    @if (state.gap() === 'A' && !gapOffNote()) {
       <div class="pn__row">
         <span class="an__unit">{{ t.windowDays }}</span>
         <app-switcher size="sm" [options]="windowOptions()" [value]="state.windowDays()" [ariaLabel]="t.windowDays" (valueChange)="$event !== undefined && state.windowDays.set($event)">

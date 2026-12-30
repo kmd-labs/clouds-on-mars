@@ -6,7 +6,9 @@
 
 <!-- After the day's count: about its twilight clouds, or the way to a day that has some -->
 <ng-template #twilightExtra>
-  @if (twilightInfo(); as info) {
+  @if (twilight.otherScan(); as other) {
+    <button type="button" class="dock__twi-link" (click)="twilight.go(other.day)">{{ t.shots.twilightOther.replace('{time}', other.utc.slice(11, 16)) }}</button>
+  } @else if (twilightInfo(); as info) {
     <button type="button" class="dock__twi-link" (click)="twilight.go(twilight.halves()[0].day)">{{ t.shapes.twilight.show }}</button>
     <app-info-tip class="dock__twi-info" [label]="t.shapes.twilight.infoLabel" [text]="info"></app-info-tip>
   } @else if (twilightLink(); as link) {
@@ -87,10 +89,10 @@
 
       <!-- Timeline: Mars calendar above the line, Earth calendar below -->
       <div class="dock__timeline">
-        <app-button class="dock__skip" variant="ghost" size="sm" [iconOnly]="true" [disabled]="!prevObsOk()" [ariaLabel]="t.panel.prevObs" [appTooltip]="prevObsOk() ? t.panel.prevObs : t.panel.noObsFrom" (btnClick)="state.jumpToObservation(-1)">
+        <app-button class="dock__skip" variant="ghost" size="sm" [iconOnly]="true" [disabled]="!prevObsOk()" [ariaLabel]="stepLabels().skipPrev" [appTooltip]="prevObsOk() ? stepLabels().skipPrev : t.panel.noObsFrom" (btnClick)="state.jumpToObservation(-1)">
           <lucide-icon [img]="icons.ChevronsLeft" [size]="16" aria-hidden="true"></lucide-icon>
         </app-button>
-        <app-button variant="ghost" size="sm" [iconOnly]="true" [ariaLabel]="t.prevDay" [appTooltip]="t.prevDay" (btnClick)="state.step(-1)">
+        <app-button variant="ghost" size="sm" [iconOnly]="true" [ariaLabel]="stepLabels().prev" [appTooltip]="stepLabels().prev" (btnClick)="state.step(-1)">
           <lucide-icon [img]="icons.ChevronLeft" [size]="16" aria-hidden="true"></lucide-icon>
         </app-button>
         <app-dual-timeline
@@ -101,12 +103,13 @@
           [marks]="vmc.isDataset() ? [] : vmc.markedFrames()"
           [rings]="acs.markedFrames()"
           [showCoverage]="!state.isPoints()"
+          [byTime]="state.shots()"
           (indexChange)="state.setFrame($event)">
         </app-dual-timeline>
-        <app-button variant="ghost" size="sm" [iconOnly]="true" [ariaLabel]="t.nextDay" [appTooltip]="t.nextDay" (btnClick)="state.step(1)">
+        <app-button variant="ghost" size="sm" [iconOnly]="true" [ariaLabel]="stepLabels().next" [appTooltip]="stepLabels().next" (btnClick)="state.step(1)">
           <lucide-icon [img]="icons.ChevronRight" [size]="16" aria-hidden="true"></lucide-icon>
         </app-button>
-        <app-button class="dock__skip" variant="ghost" size="sm" [iconOnly]="true" [disabled]="!nextObsOk()" [ariaLabel]="t.panel.nextObs" [appTooltip]="nextObsOk() ? t.panel.nextObs : t.panel.noObsFrom" (btnClick)="state.jumpToObservation(1)">
+        <app-button class="dock__skip" variant="ghost" size="sm" [iconOnly]="true" [disabled]="!nextObsOk()" [ariaLabel]="stepLabels().skipNext" [appTooltip]="nextObsOk() ? stepLabels().skipNext : t.panel.noObsFrom" (btnClick)="state.jumpToObservation(1)">
           <lucide-icon [img]="icons.ChevronsRight" [size]="16" aria-hidden="true"></lucide-icon>
         </app-button>
         <span class="dock__playwrap">
@@ -127,9 +130,12 @@
       </div>
 
       @if (r) {
-        <div class="dock__earth">
-          <p class="dock__date dock__date--earth" aria-live="polite">
+        <div class="dock__earth" [class.dock__earth--shot]="!!r.shot">
+          <p class="dock__date dock__date--earth" [attr.aria-live]="state.playing() && r.shot ? 'off' : 'polite'">
             <i>{{ t.earth }}</i><span class="dock__date-text">{{ r.earth }}</span>
+            @if (r.shot; as s) {
+              <span class="dock__shot"><span class="mono">{{ s.time }}</span> · {{ s.of }}</span>
+            }
             @if (loadingDay()) {
               <span class="dock__loading" role="status">
                 <lucide-icon [img]="icons.Loader" [size]="12" aria-hidden="true"></lucide-icon><span class="dock__loading-text">{{ t.loadingDay }}</span>
@@ -248,9 +254,9 @@
 
             <!-- Coverage of this day: observed / estimated / missing cells -->
             @if (!occLegend() && !state.isPoints()) {
-            <div class="dock__covp" role="group" [attr.aria-label]="t.panel.coverageTitle" [class.dock__covp--stale]="cv?.stale">
-              <button type="button" class="dock__covp-head" [attr.aria-expanded]="covOpen()" [attr.aria-label]="covOpen() ? t.panel.covHideDetail : t.panel.covShowDetail" [appTooltip]="t.coverageHint + '. ' + (cv?.note ?? t.panel.covEstimatedHint)" (click)="covOpen.set(!covOpen())">
-                <span class="dock__legend-name">{{ t.panel.coverageTitle }}</span>
+            <div class="dock__covp" role="group" [attr.aria-label]="cv?.title ?? t.panel.coverageTitle" [class.dock__covp--stale]="cv?.stale">
+              <button type="button" class="dock__covp-head" [attr.aria-expanded]="covOpen()" [attr.aria-label]="covOpen() ? t.panel.covHideDetail : t.panel.covShowDetail" [appTooltip]="cv ? cv.hint + (cv.note ? '. ' + cv.note : '') : t.coverageHint" (click)="covOpen.set(!covOpen())">
+                <span class="dock__legend-name">{{ cv?.title ?? t.panel.coverageTitle }}</span>
                 <b class="mono dock__covp-pct">{{ cv ? cv.observedPct : '—' }}</b>
                 <lucide-icon [img]="covOpen() ? icons.ChevronUp : icons.ChevronDown" [size]="13" aria-hidden="true"></lucide-icon>
               </button>

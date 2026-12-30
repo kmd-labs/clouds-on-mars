@@ -88,7 +88,7 @@ export class VisualPanelComponent {
   });
 
   readonly speedOptions = computed<SwitcherOption<number>[]>(() =>
-    SPEEDS.map(s => ({ value: s, label: `${s}×`, tooltip: `${s} ${this.i18n.t().daysPerSecond}` }))
+    SPEEDS.map(s => ({ value: s, label: `${s}×`, tooltip: `${s} ${this.state.shots() ? this.i18n.t().shots.perSecond : this.i18n.t().daysPerSecond}` }))
   );
 
   readonly windLevelOptions = computed<SwitcherOption<WindLevel>[]>(() => {
@@ -98,7 +98,7 @@ export class VisualPanelComponent {
 
   readonly shapeMapOptions = computed<SwitcherOption<'off' | ShapeClass>[]>(() => {
     const t = this.i18n.t().shapes;
-    const disabled = this.state.species() !== 'h2o' || this.state.isPoints();
+    const disabled = this.state.species() !== 'h2o' || this.state.isPoints() || this.state.shots();
     return [
       { value: 'off', label: t.off },
       { value: 'disk', label: t.classes.disk, disabled },

@@ -1,6 +1,7 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { CloudsDataService } from './clouds-data.service';
 import { MarsStateService } from './mars-state.service';
+import { shotIndex } from '../utils/shots';
 
 export const VMC_DIR = 'assets/data/vmc/';
 /** The picture dataset made from these photos (scripts/build-vmc-imagery.mjs). */
@@ -55,7 +56,7 @@ export class VmcService {
   readonly blocked = computed<VmcBlock | null>(() => {
     if (this.state.view() === 'heights') return 'heights';
     if (this.state.baselineOn()) return 'baseline';
-    return this.state.shapeMap() !== 'off' && this.state.species() === 'h2o' ? 'occurrence' : null;
+    return this.state.occurrence() !== 'off' && this.state.species() === 'h2o' ? 'occurrence' : null;
   });
   /** The chosen dataset is these photos: the IMAGE window is there without the switch. */
   readonly isDataset = computed(() => this.data.meta()?.id === VMC_DATASET);
@@ -102,6 +103,8 @@ export class VmcService {
 
   /** Frame indices that have a photo, for the timeline's marks. */
   readonly markedFrames = computed(() => {
+    // Single photos: one mark per day, on the one nearest in time
+    if (this.state.shots()) return [...new Set(this.available().map(x => shotIndex(this.data.frames(), vmcDate(x), Date.parse(x.utc))))];
     const days = new Set(this.available().map(vmcDate));
     return this.data.frames().flatMap((f, i) => (days.has(f.date.slice(0, 10)) ? [i] : []));
   });
@@ -141,8 +144,9 @@ export class VmcService {
   /** Move the timeline to a photo's day and show that photo. */
   go(image: VmcImage): void {
     const date = vmcDate(image);
-    const frame = this.data.frames().findIndex(f => f.date.slice(0, 10) === date);
+    let frame = this.data.frames().findIndex(f => f.date.slice(0, 10) === date);
     if (frame < 0) return;
+    if (this.state.shots()) frame = shotIndex(this.data.frames(), date, Date.parse(image.utc));
     this.state.playing.set(false);
     this.state.vmcPick.set(this.available().filter(i => vmcDate(i) === date).indexOf(image));
     this.state.setFrame(frame);

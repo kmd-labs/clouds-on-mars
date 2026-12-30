@@ -76,7 +76,8 @@ export class DatasetPanelComponent {
     // Another date of the same dataset is offered for numbers only
     return [
       { value: '', label: t.compareNone },
-      ...(this.state.isImagery() ? [] : [{ value: COMPARE_DATE, label: t.compareDate }]),
+      // Two single photos side by side, pictures too
+      ...(this.state.isImagery() && !this.state.shots() ? [] : [{ value: COMPARE_DATE, label: t.compareDate }]),
       ...(this.data.index()?.datasets ?? [])
         .filter(d => !!current && this.data.canCompare(current, d.id))
         .map(d => ({ value: d.id, label: t.datasetShort[d.id] ?? d.title }))

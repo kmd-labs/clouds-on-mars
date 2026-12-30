@@ -2,6 +2,7 @@ import { Injectable, computed, effect, inject, signal, untracked } from '@angula
 import { AcsProfile, ProfilesFile } from '../models/profiles.model';
 import { CloudsDataService } from './clouds-data.service';
 import { MarsStateService } from './mars-state.service';
+import { shotIndex } from '../utils/shots';
 import { SideWindowsService } from './side-windows.service';
 
 /** The dataset made of these profiles (assets/data/profiles/index.json), and its folder. */
@@ -29,7 +30,7 @@ export class AcsService {
   readonly blocked = computed<AcsBlock | null>(() => {
     if (this.state.view() === 'heights') return 'heights';
     if (this.state.baselineOn()) return 'baseline';
-    return this.state.shapeMap() !== 'off' && this.state.species() === 'h2o' ? 'occurrence' : null;
+    return this.state.occurrence() !== 'off' && this.state.species() === 'h2o' ? 'occurrence' : null;
   });
   /** The chosen dataset is these profiles: markers and window are there without the switch. */
   readonly isDataset = computed(() => this.data.meta()?.id === ACS_DATASET);
@@ -76,6 +77,8 @@ export class AcsService {
 
   /** Frame indices that have a profile, for the timeline's marks. */
   readonly markedFrames = computed(() => {
+    // Single photos: one mark per day, on the one nearest in time
+    if (this.state.shots()) return [...new Set(this.available().map(x => shotIndex(this.data.frames(), acsDate(x), Date.parse(x.utc))))];
     const days = new Set(this.available().map(acsDate));
     return this.data.frames().flatMap((f, i) => (days.has(f.date.slice(0, 10)) ? [i] : []));
   });
@@ -118,8 +121,9 @@ export class AcsService {
   /** Move the timeline to a profile's day and show that profile. */
   go(profile: AcsProfile, force = false): void {
     const date = acsDate(profile);
-    const frame = this.data.frames().findIndex(f => f.date.slice(0, 10) === date);
+    let frame = this.data.frames().findIndex(f => f.date.slice(0, 10) === date);
     if (frame < 0) return;
+    if (this.state.shots()) frame = shotIndex(this.data.frames(), date, Date.parse(profile.utc));
     this.state.playing.set(false);
     this.state.acsPick.set(this.available().filter(p => acsDate(p) === date).indexOf(profile));
     this.state.setFrame(frame);

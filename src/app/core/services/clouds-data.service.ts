@@ -64,8 +64,8 @@ export class CloudsDataService {
     return p;
   }
 
-  private getMeta(id: string): Promise<DatasetMeta> {
-    return this.getJson<DatasetMeta>(`${DATA_DIR}datasets/${id}/meta.json`) as Promise<DatasetMeta>;
+  private getMeta(folder: string): Promise<DatasetMeta> {
+    return this.getJson<DatasetMeta>(`${DATA_DIR}${folder}/meta.json`) as Promise<DatasetMeta>;
   }
 
   /** Loads the dataset list once, however many components ask. */
@@ -101,11 +101,10 @@ export class CloudsDataService {
     }
   }
 
-  async select(id: string): Promise<void> {
+  async select(id: string, shots = false): Promise<void> {
     this.status.set('loading');
     try {
-      const meta = await this.loadMeta(id);
-      if (!meta.frames.length) throw new Error('no frames');
+      const meta = await this.loadFrames(id, shots);
       this.meta.set(meta);
       this.status.set('ready');
     } catch (e) {
@@ -114,7 +113,14 @@ export class CloudsDataService {
     }
   }
 
-  private summary(id: string): DatasetSummary | undefined {
+  /** The other set of frames of the chosen dataset, without the loading state: the caller sets `meta`. */
+  async loadFrames(id: string, shots: boolean): Promise<DatasetMeta> {
+    const meta = await this.loadMeta(id, shots);
+    if (!meta.frames.length) throw new Error('no frames');
+    return meta;
+  }
+
+  summary(id: string): DatasetSummary | undefined {
     return this.index()?.datasets.find(d => d.id === id);
   }
 
@@ -130,13 +136,20 @@ export class CloudsDataService {
   }
 
   /** The meta.json of a numeric dataset, or one made from a picture dataset's index. */
-  private async loadMeta(id: string): Promise<DatasetMeta> {
+  private async loadMeta(id: string, shots = false): Promise<DatasetMeta> {
     const points = this.profileDirs.get(id);
     if (points !== undefined) return this.pointsMeta(await this.profiles(points), this.summary(id)!);
+    const variant = shots ? this.summary(id)?.shots?.dir : undefined;
     const dir = this.imageryDirs.get(id);
-    if (dir === undefined) return this.getMeta(id);
-    const at = `${IMAGERY_DIR}${dir}/`;
-    return this.imageryMeta((await this.getJson<ImageryIndex>(`${at}index.json`)) as ImageryIndex, at, this.summary(id)!.group);
+    if (dir === undefined) {
+      const folder = `datasets/${variant ?? id}`;
+      const meta = await this.getMeta(folder);
+      meta.folder = folder;
+      return meta;
+    }
+    const folder = `imagery/${variant ?? dir}`;
+    const at = `${DATA_DIR}${folder}/`;
+    return { ...this.imageryMeta((await this.getJson<ImageryIndex>(`${at}index.json`)) as ImageryIndex, at, this.summary(id)!.group), folder };
   }
 
   /** The profiles of one source (fetched once, shared with the markers and the PROFILE window). */
@@ -178,7 +191,8 @@ export class CloudsDataService {
       grid: { width: img.width, height: img.height, step: 360 / img.width, lon0: img.lonWest, lat0: img.latNorth, rowOrder: 'north-first' },
       encoding: { noData: 255, planes: [], scale: 1, unit: '', displayMax: 1, kind: 'index' },
       chunks: [],
-      frames: img.frames.map((f, i) => ({ id: f.date, date: f.date, ls: f.ls, my: f.my, coverage: f.coverage, mean: null, chunk: 0, slot: i, images: f.orbits ?? f.images })),
+      shots: img.shots,
+      frames: img.frames.map((f, i) => ({ id: f.id ?? f.date, date: f.date, scan: f.scan, n: f.n, of: f.of, centre: f.centre, shapes: f.shapes, ls: f.ls, my: f.my, coverage: f.coverage, mean: null, chunk: 0, slot: i, images: f.orbits ?? f.images })),
       imagery: { dir, files: img.frames.map(f => f.file), width: img.width, height: img.height, channels: img.channels, stretch: img.stretch }
     };
   }
@@ -203,10 +217,10 @@ export class CloudsDataService {
   }
 
   private baselineBin(meta: DatasetMeta, set: BaselineMeta, at: number): Promise<Uint8Array> {
-    const key = `${meta.id}/${set.bins[at].file}`;
+    const key = `${meta.folder}/${set.bins[at].file}`;
     let p = this.baselines.get(key);
     if (!p) {
-      p = fetchBytes(`${DATA_DIR}datasets/${meta.id}/${set.bins[at].file}`);
+      p = fetchBytes(`${DATA_DIR}${key}`);
       p.catch(() => this.baselines.delete(key));
       this.baselines.set(key, p);
     }
@@ -297,13 +311,13 @@ export class CloudsDataService {
   }
 
   private chunk(meta: DatasetMeta, i: number): Promise<Uint8Array> {
-    const key = `${meta.id}/${i}`;
+    const key = `${meta.folder}/${i}`;
     const hit = this.chunks.get(key);
     if (hit) {
       this.touch(key);
       return hit;
     }
-    const p = fetchBytes(`${DATA_DIR}datasets/${meta.id}/${meta.chunks[i].file}`);
+    const p = fetchBytes(`${DATA_DIR}${meta.folder}/${meta.chunks[i].file}`);
     p.catch(() => this.chunks.delete(key));
     this.chunks.set(key, p);
     this.touch(key);

@@ -98,13 +98,17 @@ export class DayPlayer {
     let settings = this.settings(meta, playing);
     const fadeFor = (s: number) => this.fade.start(reduced ? FADE_REDUCED_S : s);
 
-    if (meta !== this.meta || state.shownIndex() < 0) {
+    if (!this.meta || meta.id !== this.meta.id) {
       // Another dataset: show it at once
       this.fade.cut();
       this.published = null;
       this.u = this.velocity = 0;
     } else {
-      if (i !== this.index) {
+      // The other set of frames of this dataset (day by day / shot by shot): one soft change
+      if (meta !== this.meta) {
+        fadeFor(FADE_SETTLE_S);
+        this.u = this.velocity = 0;
+      } else if (i !== this.index) {
         fadeFor(FADE_STEP_S);
         this.u = 0;
       }
@@ -133,7 +137,7 @@ export class DayPlayer {
         // The last day does not sweep into the first: one soft crossfade
         this.u = wrap ? -0.5 : this.u - 1;
         if (wrap) fadeFor(FADE_WRAP_S);
-        this.host.zone.run(() => state.step(1));
+        this.host.zone.run(() => state.advance(1));
         i = this.index = state.frameIndex();
       }
     }
@@ -163,18 +167,18 @@ export class DayPlayer {
     const imagery = !!meta.imagery;
     const baseOn = state.baselineOn();
     // While playing in Raw, the previous PERSIST_DAYS - 1 days stay visible, fading out, so partial coverage glides
-    const persist = !imagery && !baseOn && playing && state.gapMode() === 'raw';
+    const persist = !imagery && !baseOn && !meta.shots && playing && state.gap() === 'raw';
     // Beside pictures the gap switch is off, so the other side shows only what was observed
-    const mode: GapMode = persist ? 'A' : baseOn || imagery ? 'raw' : state.gapMode();
+    const mode: GapMode = persist ? 'A' : baseOn || imagery ? 'raw' : state.gap();
     const windowDays = persist ? PERSIST_DAYS : state.windowDays();
     const species = state.species();
     const baselineWindow = state.baselineWindow();
     const indexMax = state.indexMax();
-    // Pictures can stand beside a dataset of the same days, not beside another day of their own
-    const pin = imagery ? null : state.comparePin();
+    // Pictures can stand beside a dataset of the same days, not beside another day of their own (single photos can)
+    const pin = imagery && !meta.shots ? null : state.comparePin();
     let compare = pin !== null ? meta : data.compareMeta();
     if (pin !== null && !meta.frames[pin]) compare = null;
-    const id = [meta.id, species, mode, mode === 'A' ? windowDays : 0, baseOn ? baselineWindow : 0, +persist, compare?.id ?? '', pin ?? '', indexMax, state.reloadNonce()].join('|');
+    const id = [meta.folder, species, mode, mode === 'A' ? windowDays : 0, baseOn ? baselineWindow : 0, +persist, compare?.folder ?? '', pin ?? '', indexMax, state.reloadNonce()].join('|');
     return { meta, species, mode, windowDays, baseOn, baselineWindow, persist, indexMax, compare, pin, id };
   }
 
@@ -309,12 +313,12 @@ export class DayPlayer {
     const picture = s.compare.imagery;
     if (picture) {
       // Only the same day: a neighbouring picture would be another day under this date
-      const ci = s.compare.frames.findIndex(f => f.date.slice(0, 10) === date.slice(0, 10));
+      const ci = s.pin ?? s.compare.frames.findIndex(f => f.date.slice(0, 10) === date.slice(0, 10));
       return { px: ci >= 0 ? await this.decode(s.compare, ci) : null, picture };
     }
     const ci = s.pin ?? this.host.data.indexForDate(s.compare, date);
     const baseOn = this.host.state.baselineOn() && !!s.compare.baseline;
-    const mode = baseOn ? 'raw' : s.persist ? this.host.state.gapMode() : s.mode;
+    const mode = baseOn ? 'raw' : s.persist ? this.host.state.gap() : s.mode;
     // No observation that day: an all-empty texture shows the "no data" veil on the right
     const px = ci >= 0 ? ((await this.composeDay(s, s.compare, ci, mode, baseOn, false))?.out ?? null) : null;
     return { px, picture: undefined };

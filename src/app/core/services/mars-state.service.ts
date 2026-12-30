@@ -3,6 +3,7 @@ import { CloudsDataService } from './clouds-data.service';
 import { ComposeCounts, GapMode } from '../utils/compose';
 import { BaselineWindow, Species } from '../models/clouds.model';
 import { MapBox } from '../constants/map-places';
+import { SHOTS_BY_DEFAULT, dayOf, hasTime, neighbourDay, shotIndex, utcMs } from '../utils/shots';
 import type { WindLevel } from './wind.service';
 
 /** What the stage shows: the 3D globe, the flat 2D map, or the latitude x height chart of MCS profiles. */
@@ -52,6 +53,8 @@ function loadAnimation(): boolean {
 
 /** What a day shows: that day's observations, or the dataset's own average for the day's Ls window. */
 export type DisplayMode = 'day' | 'base';
+/** The choices of "Analysis": the two above, and one frame per scan or image where the dataset has them. */
+export type AnalysisMode = DisplayMode | 'shot';
 export const BASELINE_WINDOWS: readonly BaselineWindow[] = [10, 30];
 
 /** What the baseline on screen is: its Ls window, window length, centre date (30-day set), and day counts. */
@@ -196,6 +199,83 @@ export class MarsStateService {
   /** The seasonal baseline is what the map shows now. */
   readonly baselineOn = computed(() => this.displayMode() === 'base' && !this.isImagery() && !!this.data.meta()?.baseline);
 
+  // ---- shot by shot (utils/shots.ts)
+
+  /** Shot by shot (true) or day by day (false), as last chosen in this visit; null: the dataset's own default. */
+  readonly shotPick = signal<boolean | null>(null);
+  /** The frames on screen are single scans or images. */
+  readonly shots = computed(() => !!this.data.meta()?.shots);
+  readonly shotsOffered = computed(() => !!this.data.summary(this.datasetId() ?? '')?.shots);
+  readonly analysisMode = computed<AnalysisMode>(() => (this.baselineOn() ? 'base' : this.shots() ? 'shot' : 'day'));
+  /** What one shot of the chosen dataset is. */
+  readonly shotKind = computed<'scan' | 'image'>(() => (this.datasetId()?.startsWith('exi') ? 'image' : 'scan'));
+  /** Gap filling as it acts: none on a single photo. The chosen mode stays for the day maps. */
+  readonly gap = computed<GapMode>(() => (this.shots() ? 'raw' : this.gapMode()));
+  /** The occurrence map as it acts: not beside single photos. */
+  readonly occurrence = computed(() => (this.shots() ? 'off' : this.shapeMap()));
+  /** The day a switch to single photos asked for had none: which one is shown instead. */
+  readonly shotDayNotice = signal<{ asked: string; shown: string } | null>(null);
+  /** Bumped by every step and play press of the visitor (not by playback): the globe may turn to the photo again. */
+  readonly followNonce = signal(0);
+  /** The instant looked at on a day (ms), if something on screen says one (set by TerminatorService). */
+  momentHint: (day: string) => number | null = () => null;
+
+  private wantsShots(id: string): boolean {
+    const s = this.data.summary(id);
+    if (!s?.shots) return false;
+    // A seasonal average is made of days (the pictures have none)
+    if (this.displayMode() === 'base' && s.kind !== 'imagery') return false;
+    return this.shotPick() ?? SHOTS_BY_DEFAULT.has(id);
+  }
+
+  async setAnalysis(mode: AnalysisMode): Promise<void> {
+    if (mode !== 'base') this.shotPick.set(mode === 'shot');
+    this.displayMode.set(mode === 'base' ? 'base' : 'day');
+    await this.applyVariant();
+  }
+
+  private variantRequest = 0;
+
+  /** Load the set of frames the mode asks for and stay on the same day. */
+  private async applyVariant(): Promise<void> {
+    const id = this.datasetId();
+    const request = ++this.variantRequest;
+    if (!id || this.data.meta()?.id !== id) return;
+    const want = this.wantsShots(id);
+    if (want === this.shots()) return;
+    let meta;
+    try {
+      meta = await this.data.loadFrames(id, want);
+    } catch (e) {
+      console.error(e);
+      return;
+    }
+    if (request !== this.variantRequest || this.datasetId() !== id) return;
+    const frames = this.data.frames();
+    const current = frames[this.frameIndex()];
+    const pin = this.comparePin();
+    const pinned = pin === null ? null : frames[pin];
+    const at = (date: string) => {
+      const day = dayOf(date);
+      return shotIndex(meta.frames, day, want ? this.momentHint(day) : null);
+    };
+    const next = current ? at(current.date) : meta.frames.length - 1;
+    this.playing.set(false);
+    this.shownIndex.set(-1);
+    this.gapNotice.set(null);
+    this.data.meta.set(meta);
+    this.frameIndex.set(next);
+    this.comparePin.set(pinned ? at(pinned.date) : null);
+    this.noteDay(want && current ? dayOf(current.date) : null);
+    this.followNonce.update(n => n + 1);
+  }
+
+  private noteDay(asked: string | null, index = this.frameIndex()): void {
+    const frame = this.data.frames()[index];
+    const shown = frame ? dayOf(frame.date) : null;
+    this.shotDayNotice.set(asked && shown && asked !== shown ? { asked, shown } : null);
+  }
+
   readonly frameCount = computed(() => this.data.frames().length);
   readonly frame = computed(() => this.data.frames()[this.frameIndex()] ?? null);
   /** Species the selected dataset measures (water ice always; dust and CO2 only from MCS). */
@@ -228,16 +308,18 @@ export class MarsStateService {
   /** Switch dataset, staying near `date` (or the current day) when the new dataset covers it. */
   async selectDataset(id: string, date?: string | null): Promise<void> {
     if (id === this.datasetId()) return;
-    const keepDate = date ?? this.frame()?.date;
+    // A single photo stands for its day when the next set of frames is made of days
+    const keepDate = date ?? (this.shots() ? this.frame()?.date.slice(0, 10) : this.frame()?.date);
     this.playing.set(false);
     this.shownIndex.set(-1);
     this.comparePin.set(null);
     this.gapNotice.set(null);
+    this.shotDayNotice.set(null);
     this.datasetId.set(id);
     // A comparison the new dataset cannot keep (itself, pictures, no common days) is switched off
     const other = this.compareId();
     if (other && !this.data.canCompare(id, other)) void this.selectCompare(null);
-    await this.data.select(id);
+    await this.data.select(id, this.wantsShots(id));
     if (!this.availableSpecies().includes(this.species())) this.species.set('h2o');
     // Single profiles have no map: an occurrence map left on would look like one of theirs
     if (this.isPoints()) this.shapeMap.set('off');
@@ -246,7 +328,14 @@ export class MarsStateService {
     const frames = this.data.frames();
     const t = keepDate ? Date.parse(keepDate) : NaN;
     let idx = frames.length - 1;
-    if (!Number.isNaN(t) && t >= Date.parse(frames[0].date) && t <= Date.parse(frames[frames.length - 1].date)) {
+    const period = this.data.summary(id)!;
+    if (this.shots() && keepDate && dayOf(keepDate) >= dayOf(period.from) && dayOf(keepDate) <= dayOf(period.to)) {
+      // The very shot of a link, else one of that day (or of the nearest day with single photos, and say so)
+      const day = dayOf(keepDate);
+      const exact = frames.findIndex(f => f.id === keepDate);
+      idx = exact >= 0 ? exact : shotIndex(frames, day, hasTime(keepDate) ? utcMs(keepDate) : this.momentHint(day));
+      this.noteDay(day, idx);
+    } else if (!Number.isNaN(t) && t >= Date.parse(frames[0].date) && t <= Date.parse(frames[frames.length - 1].date)) {
       idx = frames.reduce((best, f, i) => (Math.abs(Date.parse(f.date) - t) < Math.abs(Date.parse(frames[best].date) - t) ? i : best), 0);
     }
     this.frameIndex.set(Math.max(0, idx));
@@ -273,6 +362,7 @@ export class MarsStateService {
     this.playing.set(false);
     this.view.set(d.view);
     this.displayMode.set(d.displayMode);
+    this.shotPick.set(null);
     this.baselineWindow.set(30);
     this.species.set(d.species);
     this.gapMode.set(d.gapMode);
@@ -350,18 +440,38 @@ export class MarsStateService {
   setFrame(i: number): void {
     const n = this.frameCount();
     if (!n) return;
+    this.followNonce.update(v => v + 1);
     this.goto(Math.max(0, Math.min(n - 1, Math.round(i))));
   }
 
   step(delta: number): void {
+    this.followNonce.update(v => v + 1);
+    this.advance(delta);
+  }
+
+  /** The playback clock's own step. */
+  advance(delta: number): void {
     const n = this.frameCount();
     if (!n) return;
     this.goto((this.frameIndex() + delta + n) % n);
   }
 
+  /** The larger step: to the neighbouring day when the frames are single photos, else a week. */
+  leap(dir: -1 | 1): void {
+    if (!this.shots()) return this.step(7 * dir);
+    const i = neighbourDay(this.data.frames(), this.frameIndex(), dir);
+    this.setFrame(i >= 0 ? i : dir > 0 ? 0 : this.frameCount() - 1);
+  }
+
   /** Nearest frame before (-1) or after (+1) the current one with observations; false when there is none. */
   jumpToObservation(dir: -1 | 1): boolean {
     const frames = this.data.frames();
+    // Every single photo is an observation: the double arrows go a day further instead
+    if (this.shots()) {
+      const i = neighbourDay(frames, this.frameIndex(), dir);
+      if (i >= 0) this.setFrame(i);
+      return i >= 0;
+    }
     for (let i = this.frameIndex() + dir; i >= 0 && i < frames.length; i += dir) {
       if (frames[i].coverage > 0 || this.isPoints()) {
         this.goto(i);
@@ -374,6 +484,7 @@ export class MarsStateService {
   /** Is there a frame with coverage > 0 in that direction? */
   hasObservation(dir: -1 | 1): boolean {
     const frames = this.data.frames();
+    if (this.shots()) return neighbourDay(frames, this.frameIndex(), dir) >= 0;
     for (let i = this.frameIndex() + dir; i >= 0 && i < frames.length; i += dir) if (frames[i].coverage > 0 || this.isPoints()) return true;
     return false;
   }
@@ -386,7 +497,8 @@ export class MarsStateService {
     const prev = this.frameIndex();
     const frames = this.data.frames();
     let notice: { from: string; to: string } | null = null;
-    if (next !== prev && Math.abs(next - prev) <= 7 && frames[prev] && frames[next]) {
+    const near = () => (this.shots() ? Math.abs(Date.parse(frames[next].date) - Date.parse(frames[prev].date)) <= 7.5 * 86400000 : Math.abs(next - prev) <= 7);
+    if (next !== prev && frames[prev] && frames[next] && near()) {
       const lo = Math.min(prev, next);
       const hi = Math.max(prev, next);
       const day = (d: string) => Math.floor(Date.parse(d) / 86400000);
@@ -401,6 +513,7 @@ export class MarsStateService {
       }
     }
     this.gapNotice.set(notice);
+    this.shotDayNotice.set(null);
     this.frameIndex.set(next);
   }
 
@@ -435,6 +548,8 @@ export class MarsStateService {
 
   togglePlay(): void {
     this.playing.update(p => !p);
+    // Pressing play (not pause) lets the globe follow the photos again
+    if (this.playing()) this.followNonce.update(v => v + 1);
   }
 
   private readonly playListeners = new Set<(position: number | null) => void>();

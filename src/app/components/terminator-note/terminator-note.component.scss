@@ -45,6 +45,16 @@
     white-space: nowrap;
   }
 
+  p.tn__text {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  p.tn__text > span + span {
+    margin-left: 6px;
+  }
+
   .tn__step button {
     width: 22px;
     height: 22px;

@@ -9,6 +9,7 @@
  * Wind streaks: NASA Ames Mars Climate Modeling Center FV3 Mars GCM, Beta Output Release 1 (doi:10.25966/rjgg-r639), modelled not measured.
  */
 import { DayPlayer } from './day-player';
+import { ShotTurn } from './shot-turn';
 import {
   AfterViewInit,
   Component,
@@ -231,6 +232,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   private handledFocus = 0;
   private markers: Marker[] = [];
   private flight: { from: THREE.Vector3; to: THREE.Vector3; t: number } | null = null;
+  /** Shot by shot: the globe turning to where the photo on screen was taken (utils/shot-turn.ts). */
+  private readonly shotTurn = new ShotTurn();
 
   private readonly sunDir = new THREE.Vector3(0.68, 0.34, 0.65).normalize();
   private readonly tmpV = new THREE.Vector3();
@@ -248,21 +251,29 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     const f = index === null ? null : this.data.frames()[index];
     if (!f) return '';
     const date = new Intl.DateTimeFormat(this.i18n.t().htmlLang, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(f.date));
-    return `${date} · Ls ${f.ls.toFixed(0)}°`;
+    // A single photo is told apart by its time
+    return this.state.shots() ? `${date}, ${f.date.slice(11, 16)} UTC` : `${date} · Ls ${f.ls.toFixed(0)}°`;
   }
   readonly leftName = computed(() => {
     if (this.pinMode()) return this.dayLabel(this.state.frameIndex());
     const id = this.state.datasetId();
-    return id ? (this.i18n.t().datasetShort[id] ?? id) : '';
+    const name = id ? (this.i18n.t().datasetShort[id] ?? id) : '';
+    const f = this.data.frames()[this.state.frameIndex()];
+    return this.state.shots() && f ? `${name} · ${f.date.slice(11, 16)} UTC` : name;
   });
   readonly rightName = computed(() => {
     if (this.pinMode()) return `${this.i18n.t().comparePinned} ${this.dayLabel(this.state.comparePin())}`;
     const id = this.data.compareMeta()?.id;
-    return id ? (this.i18n.t().datasetShort[id] ?? id) : '';
+    const name = id ? (this.i18n.t().datasetShort[id] ?? id) : '';
+    // Beside a single photo the other dataset shows its map of the whole day
+    return this.state.shots() && id ? `${name} · ${this.i18n.t().shots.wholeDay}` : name;
   });
   readonly pinPrevOk = computed(() => (this.state.comparePin() ?? 0) > 0);
   readonly pinNextOk = computed(() => (this.state.comparePin() ?? 0) < this.state.frameCount() - 1);
-  readonly pinLabels = computed(() => ({ prev: this.i18n.t().comparePinPrev, next: this.i18n.t().comparePinNext }));
+  readonly pinLabels = computed(() => {
+    const t = this.i18n.t();
+    return this.state.shots() ? { prev: t.shots.pinPrevious, next: t.shots.pinNext } : { prev: t.comparePinPrev, next: t.comparePinNext };
+  });
 
   stepPin(delta: number, e: Event): void {
     this.state.stepPin(delta);
@@ -652,6 +663,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   flyTo(lat: number, lon: number, altitude = 3.2): void {
     const to = this.latLonToVec(lat, lon, this.R + altitude);
     this.flight = { from: this.camera.position.clone(), to, t: 0 };
+    this.shotTurn.stop();
     this.requestRender();
   }
 
@@ -724,7 +736,11 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.controls.maxDistance = 110;
     this.controls.enablePan = false;
     this.controls.zoomSpeed = 1.1;
-    this.controls.addEventListener('start', () => (this.flight = null));
+    this.controls.addEventListener('start', () => {
+      this.flight = null;
+      // The visitor's own drag or zoom: the globe stops following until the next step or play press
+      this.shotTurn.suspend();
+    });
     // Dragging, zooming and the damping glide after release all fire 'change': that keeps the loop running
     this.controls.addEventListener('change', () => this.requestRender());
     this.updateOrbitRotateSpeed();
@@ -1813,14 +1829,17 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.lastTime = now;
 
     const termBusy = this.termLayer?.step(this.clockDt, this.placeSun) ?? false;
+    const turning = !this.mapOn && this.followShot(dt);
     if (this.mapOn) this.drawMap(dt);
     else this.drawGlobe(dt);
     this.drawShapes();
 
     // Carry on only while something is animating (a glide, a fade, a flight, playback) or changed during the frame
-    const busy = !!this.flight || !!this.mapTween || this.dayBusy || termBusy || this.dirty || (!!this.wind?.animating && !document.hidden);
-    if (busy && !this.animId) this.ngZone.runOutsideAngular(() => (this.animId = requestAnimationFrame(this.animate)));
-    else this.lastTime = 0;
+    const busy = !!this.flight || turning || !!this.mapTween || this.dayBusy || termBusy || this.dirty || (!!this.wind?.animating && !document.hidden);
+    // A redraw asked for during this frame (the camera moving) has its animId already: the clock must not restart
+    // then, or each such frame counts as 1/60 s and playback runs fast on a faster screen
+    if (!busy) this.lastTime = 0;
+    else if (!this.animId) this.ngZone.runOutsideAngular(() => (this.animId = requestAnimationFrame(this.animate)));
   };
 
   /** The outlines of the shown day over the frame just drawn; nothing is computed while they are off. */
@@ -1887,6 +1906,17 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       });
     }
     this.dayBusy = this.player?.step(this.clockDt) ?? false;
+  }
+
+  /** Turn towards the photo on screen when it is out of sight. Returns whether the globe is still moving. */
+  private followShot(dt: number): boolean {
+    const meta = this.data.meta();
+    if (!meta || this.data.status() !== 'ready' || !this.controls) return false;
+    const reduced = !this.state.animation() || (this.motionMq?.matches ?? false);
+    const centre = this.state.shots() ? this.data.frames()[this.state.frameIndex()]?.centre : undefined;
+    const key = `${meta.folder}#${this.state.frameIndex()}`;
+    // A flight asked for by name (a photo, a profile, a cloud, a site) has the camera
+    return this.shotTurn.step(this.camera.position, centre, key, this.state.followNonce(), reduced, !!this.flight, dt);
   }
 
   private drawGlobe(dt: number): void {

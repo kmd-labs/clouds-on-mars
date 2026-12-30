@@ -33,6 +33,7 @@ import { AcsService } from './core/services/acs.service';
 import { VmcService } from './core/services/vmc.service';
 import { MinimapComponent } from './components/minimap/minimap.component';
 import { LINK_DEFAULTS } from './core/services/mars-state.service';
+import { dayOf, hasTime, shotIndex, utcMs } from './core/utils/shots';
 import { UrlStateService } from './core/services/url-state.service';
 import { CloudsDataService } from './core/services/clouds-data.service';
 import { RoversService } from './core/services/rovers.service';
@@ -189,7 +190,9 @@ export class AppComponent {
       await this.state.selectCompare(wanted.compare);
     }
     if (wanted.pin) {
-      const pinned = this.clouds.indexForDate(this.clouds.meta()!, wanted.pin);
+      const meta = this.clouds.meta()!;
+      let pinned = this.clouds.indexForDate(meta, wanted.pin);
+      if (meta.shots && pinned >= 0) pinned = shotIndex(meta.frames, dayOf(wanted.pin), hasTime(wanted.pin) ? utcMs(wanted.pin) : null);
       if (pinned >= 0 && !this.state.compareId()) this.state.pinDate(pinned);
     }
     this.url.track();
@@ -223,7 +226,8 @@ export class AppComponent {
       case 'ArrowLeft':
       case 'ArrowRight':
         if (onControl) return;
-        this.state.step((e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 7 : 1));
+        if (e.shiftKey) this.state.leap(e.key === 'ArrowLeft' ? -1 : 1);
+        else this.state.step(e.key === 'ArrowLeft' ? -1 : 1);
         break;
       case 'Home':
         this.state.setFrame(0);
@@ -265,18 +269,18 @@ export class AppComponent {
   /** "H₂O ice · Day by day" (with the gap-filling letter when one is on: "H₂O ice · Day by day · C"). */
   readonly analysisSummary = computed(() => {
     const m = this.i18n.t().mode;
-    if (this.state.isImagery()) return `${this.i18n.t().panel.pictures[this.state.datasetId() ?? '']?.short ?? ''} · ${m.short.day}`;
+    if (this.state.isImagery()) return `${this.i18n.t().panel.pictures[this.state.datasetId() ?? '']?.short ?? ''} · ${this.state.shots() ? m.short.shot : m.short.day}`;
     const base = this.state.baselineOn();
-    const gap = this.state.gapMode();
+    const gap = this.state.gap();
     const window = this.state.baselineWindow() === 10 ? m.baselineWindows.w10 : m.baselineWindows.w30;
-    return [m.layerShort[this.state.species()], base ? `${m.short.base} (${window})` : m.short.day, ...(!base && gap !== 'raw' ? [gap] : [])].join(' · ');
+    return [m.layerShort[this.state.species()], base ? `${m.short.base} (${window})` : this.state.shots() ? m.short.shot : m.short.day, ...(!base && gap !== 'raw' ? [gap] : [])].join(' · ');
   });
 
   /** Full wording for the Analysis pill's tooltip. */
   readonly analysisDetail = computed(() => {
     const t = this.i18n.t();
-    const analysis = t.displayModeNames[this.state.baselineOn() ? 'base' : 'day'];
-    const gaps = this.state.baselineOn() || this.state.isImagery() ? '—' : t.gapNames[this.state.gapMode()];
+    const analysis = t.displayModeNames[this.state.analysisMode()];
+    const gaps = this.state.baselineOn() || this.state.shots() || this.state.isImagery() ? '—' : t.gapNames[this.state.gapMode()];
     const layer = this.state.isImagery() ? (t.panel.pictures[this.state.datasetId() ?? '']?.title ?? '') : t.speciesNames[this.state.species()];
     return `${t.mode.layer}: ${layer} · ${t.mode.analysis}: ${analysis} · ${t.mode.gaps}: ${gaps}`;
   });

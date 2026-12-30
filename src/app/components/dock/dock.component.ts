@@ -148,13 +148,14 @@ export class DockComponent {
     const noData = this.state.basemap() === 'briefing' ? t.legendNoDataHatched : t.legendNoData;
     const caps = this.state.layers().caps ? [t.legendCap, `${t.legendCapGrow} / ${t.legendCapShrink}`] : [];
     if (lg && this.numeric()?.encoding.kind === 'index' && this.state.species() === 'h2o') about.push(t.panel.legendIndexZero);
-    return [...about, noData, t.legendFilled, t.legendModel, ...caps].join(' · ');
+    return [...about, noData, ...(this.state.shots() ? [] : [t.legendFilled, t.legendModel]), ...caps].join(' · ');
   });
 
   readonly timelineLabels = computed<DualTimelineLabels>(() => {
     const t = this.i18n.t();
     const gapLabel = t.panel.pictures[this.data.meta()?.id ?? '']?.gapLabel ?? t.panel.gapLabel;
-    return { lang: t.htmlLang, marsYear: t.marsYearShort, seasons: t.seasons, northernShort: t.northernShort, ariaLabel: t.timelineLabel, gapLabel };
+    const ariaLabel = this.state.shots() ? t.shots.timeline[this.state.shotKind()] : t.timelineLabel;
+    return { lang: t.htmlLang, marsYear: t.marsYearShort, seasons: t.seasons, northernShort: t.northernShort, ariaLabel, gapLabel };
   });
 
   /** Earth and Mars dates of the selected day, plus per-day stats. */
@@ -164,6 +165,12 @@ export class DockComponent {
     const t = this.i18n.t();
     if (!f || !meta) return null;
     const earth = new Intl.DateTimeFormat(t.htmlLang, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(f.date));
+    // A single photo: when it was taken (a MAVEN scan: from start to end) and which of the day's it is
+    const clock = (iso: string) => iso.slice(11, 16);
+    const shot =
+      this.state.shots() && f.n && f.of
+        ? { time: `${f.scan ? `${clock(f.scan[0])}–${clock(f.scan[1])}` : clock(f.date)} UTC`, of: t.shots.of[this.state.shotKind()](f.n, f.of) }
+        : null;
     const mixShares = f.shares
       ? Object.entries(f.shares)
           .map(([k, v]) => `${k} ${Math.round(v * 100)}%`)
@@ -171,6 +178,7 @@ export class DockComponent {
       : null;
     return {
       earth,
+      shot,
       // "MY 38 · Ls 245° · northern autumn"
       mars: `${t.marsYearShort} ${f.my} · Ls ${Math.round(f.ls) % 360}° · ${t.seasonsNorthern[northernSeason(f.ls)]}`,
       aphelion: isAphelionCloudSeason(f.ls),
@@ -197,7 +205,9 @@ export class DockComponent {
     const base = this.state.baselineInfo();
     return {
       stale,
-      note: this.state.baselineOn() && base ? t.panel.covBaselineNote.replace('{n}', pf.format(base.avgDays)) : t.panel.covEstimatedHint,
+      title: this.state.shots() ? t.shots.coverageTitle : t.panel.coverageTitle,
+      hint: this.state.shots() ? t.shots.coverageNote : t.coverageHint,
+      note: this.state.shots() ? '' : this.state.baselineOn() && base ? t.panel.covBaselineNote.replace('{n}', pf.format(base.avgDays)) : t.panel.covEstimatedHint,
       observedPct: `${pf.format((c.observed / c.total) * 100)}%`,
       rows: [row('observed', t.panel.covObserved), row('estimated', t.panel.covEstimated), row('missing', t.panel.covMissing)],
       /** Screen-reader summary of the segmented bar. */
@@ -205,6 +215,14 @@ export class DockComponent {
         .map(r => `${r.label} ${r.count} ${t.panel.covCells} (${r.pctText})`)
         .join(', ')
     };
+  });
+
+  /** The step and skip buttons, named after what they move by. */
+  readonly stepLabels = computed(() => {
+    const t = this.i18n.t();
+    if (!this.state.shots()) return { prev: t.prevDay, next: t.nextDay, skipPrev: t.panel.prevObs, skipNext: t.panel.nextObs };
+    const kind = this.state.shotKind();
+    return { prev: t.shots.previous[kind], next: t.shots.next[kind], skipPrev: t.shots.previousDay, skipNext: t.shots.nextDay };
   });
 
   readonly prevObsOk = computed(() => this.state.hasObservation(-1));
@@ -234,9 +252,11 @@ export class DockComponent {
   /** Calendar days without observations that the last step or playback tick passed over. */
   readonly gapNote = computed(() => {
     const g = this.state.gapNotice();
+    const asked = this.state.shotDayNotice();
     const t = this.i18n.t();
-    if (!g) return null;
+    if (!g && !asked) return null;
     const fmt = new Intl.DateTimeFormat(t.htmlLang, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    if (!g) return t.shots.dayNotice.replace('{asked}', fmt.format(new Date(asked!.asked))).replace('{shown}', fmt.format(new Date(asked!.shown)));
     const from = fmt.format(new Date(g.from));
     const to = fmt.format(new Date(g.to));
     const own = t.panel.pictures[this.data.meta()?.id ?? ''];
@@ -251,6 +271,7 @@ export class DockComponent {
     if (!f || this.loadingDay() || this.state.isImagery() || this.state.baselineOn()) return null;
     const layer = t.speciesNames[sp];
     if (!this.state.availableSpecies().includes(sp)) return t.panel.emptyNotMeasured.replace('{layer}', layer);
+    if (f.coverage <= 0 && this.state.shots()) return t.shots.empty.replace('{layer}', layer);
     if (f.coverage <= 0) return (this.state.gapMode() === 'raw' ? t.panel.emptyNoObs : t.panel.emptyNoObsFilled).replace('{layer}', layer);
     return null;
   });
@@ -314,7 +335,7 @@ export class DockComponent {
       return lo === hi ? lo : `${lo}–${hi}`;
     };
     // Both halves of a split screen can show the same day: told once
-    const days = [...new Set(this.twilight.halves().map(h => h.day))];
+    const days = [...new Map(this.twilight.halves().map(h => [h.day.date, h.day])).values()];
     if (!days.length) return null;
     const each = days.map(day => {
       const times = [...new Set([day.clouds[0], day.clouds[day.clouds.length - 1]].map(c => c.utc.slice(11, 16)))];
@@ -361,7 +382,7 @@ export class DockComponent {
       max: maxText,
       range: maxText ? `0–${maxText}` : '',
       source: this.sourceNames(),
-      raw: this.state.baselineOn() || this.state.gapMode() === 'raw',
+      raw: this.state.baselineOn() || this.state.gap() === 'raw',
       derived: sp === 'co2'
     };
   });

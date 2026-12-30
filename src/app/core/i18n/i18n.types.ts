@@ -270,7 +270,7 @@ export interface Dict {
     gaps: string;
     layer: string;
     /** Pill summary: analysis, then the layer ("Day by day · H₂O ice"). */
-    short: { day: string; base: string };
+    short: { day: string; base: string; shot: string };
     /** Window switcher of the seasonal baseline (the group label and the two options). */
     baselineWindow: string;
     baselineWindows: { w10: string; w30: string };
@@ -489,8 +489,34 @@ export interface Dict {
   objMission: string;
   speciesNames: { h2o: string; co2: string; dust: string };
   speciesHints: { h2o: string; co2: string; dust: string };
-  displayModeNames: { day: string; base: string };
-  displayModeHints: { day: string; base: string };
+  displayModeNames: { day: string; base: string; shot: string };
+  displayModeHints: { day: string; base: string; shot: string };
+  /** "Shot by shot": one frame per MAVEN scan ('scan') or Hope image ('image') instead of per day. */
+  shots: {
+    /** The (i) of Analysis, after displayModeHints.shot: what one shot is. */
+    about: { scan: string; image: string };
+    of: { scan: (n: number, of: number) => string; image: (n: number, of: number) => string };
+    previous: { scan: string; image: string };
+    next: { scan: string; image: string };
+    timeline: { scan: string; image: string };
+    previousDay: string;
+    nextDay: string;
+    perSecond: string;
+    playbackHint: string;
+    animationHint: string;
+    gapOff: string;
+    coverageTitle: string;
+    coverageNote: string;
+    empty: string;
+    dayNotice: string;
+    pinPrevious: string;
+    pinNext: string;
+    wholeDay: string;
+    shapesBlocked: string;
+    occurrenceOff: string;
+    twilightOther: string;
+    terminator: { scan: string; image: string; notVmc: string };
+  };
   baselineHint: string;
   baselineUnavailable: string;
   gapOffBaseline: string;

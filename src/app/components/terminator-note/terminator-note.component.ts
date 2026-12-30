@@ -3,6 +3,7 @@ import { LucideAngularModule, ChevronLeft, ChevronRight, SunMoon } from 'lucide-
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TerminatorService } from '../../core/services/terminator.service';
 import { MarsStateService } from '../../core/services/mars-state.service';
+import { VmcService } from '../../core/services/vmc.service';
 import { InfoTipComponent } from '../info/info-tip.component';
 
 /**
@@ -19,10 +20,15 @@ import { InfoTipComponent } from '../info/info-tip.component';
       <div class="tn" [class.tn--inline]="inline()">
         <lucide-icon [img]="icons.SunMoon" [size]="13" aria-hidden="true"></lucide-icon>
         @if (view(); as v) {
+          @if (v.shot) {
+            <!-- Shot by shot the dock's date row already says when: only what the line belongs to -->
+            <p class="tn__text">{{ v.shot }}</p>
+          } @else {
           <p class="tn__text" [attr.aria-live]="state.playing() ? 'off' : 'polite'">
             <span class="tn__title">{{ t.prefix }}</span>
             <span class="tn__when"><span class="mono">{{ v.date }}, {{ v.time }} UTC</span> · {{ v.source }}@if (v.scan) {<span class="mono tn__scan">{{ v.scan }}</span>}</span>
           </p>
+          }
           @if (v.count > 1) {
             <span class="tn__step">
               <button type="button" [disabled]="v.index === 0" [attr.aria-label]="t.previous" (click)="terminator.step(-1)">
@@ -53,6 +59,8 @@ export class TerminatorNoteComponent {
   readonly terminator = inject(TerminatorService);
   readonly icons = { ChevronLeft, ChevronRight, SunMoon };
 
+  private readonly vmc = inject(VmcService);
+
   readonly view = computed(() => {
     const m = this.terminator.moment();
     if (!m) return null;
@@ -62,9 +70,13 @@ export class TerminatorNoteComponent {
     // Whole minutes, cut like the times in the IMAGE and PROFILE windows
     const clock = (ms: number) => new Date(ms).toISOString().slice(11, 16);
     // One exposure or one profile: nothing to step through
-    const single = m.source === 'vmc' || m.source === 'acs';
+    const single = m.source === 'vmc' || m.source === 'acs' || this.state.shots();
+    const s = this.i18n.t().shots.terminator;
+    const photo = this.vmc.on() && this.vmc.current();
+    const shot = this.state.shots() ? `${s[this.state.shotKind()]}${photo ? ` (${s.notVmc})` : ''}` : '';
     const scan = m.scan ? `${clock(m.scan[0])}–${clock(m.scan[1])}` : '';
     return {
+      shot,
       date,
       time: clock(m.t),
       source: t.sources[m.source],

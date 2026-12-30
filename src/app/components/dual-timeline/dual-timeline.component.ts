@@ -2,6 +2,7 @@ import { Component, DestroyRef, ElementRef, afterRenderEffect, computed, inject,
 import { MarsStateService } from '../../core/services/mars-state.service';
 import { FrameInfo } from '../../core/models/clouds.model';
 import { northernSeason } from '../../core/utils/mars-season';
+import { timePositions } from '../../core/utils/shots';
 
 interface Tick {
   /** 0..1 along the track. */
@@ -58,6 +59,8 @@ export class DualTimelineComponent {
   readonly rings = input<number[]>([]);
   /** Off for data that are single points: no coverage strip and no share in the bubble. */
   readonly showCoverage = input(true);
+  /** Frames stand by their real time instead of evenly (single photos: many a day, days apart). */
+  readonly byTime = input(false);
 
   /** Rendered width (px), so labels are thinned by real spacing rather than a share of the track. */
   private readonly width = signal(600);
@@ -96,7 +99,31 @@ export class DualTimelineComponent {
   }
 
   private readonly n = computed(() => Math.max(1, this.frames().length - 1));
-  readonly pos = (i: number) => i / this.n();
+  private readonly times = computed(() => (this.byTime() ? timePositions(this.frames()) : null));
+  /** 0..1 along the track of a frame index (fractional while playing). */
+  readonly pos = (i: number) => {
+    const t = this.times();
+    if (!t) return i / this.n();
+    const k = Math.max(0, Math.min(t.length - 1, Math.floor(i)));
+    return t[k] + ((t[Math.min(t.length - 1, k + 1)] ?? t[k]) - t[k]) * (i - k);
+  };
+  /** The frame index (fractional between two frames) at `f` along the track. */
+  private indexAt(f: number): number {
+    const t = this.times();
+    const x = Math.max(0, Math.min(1, f));
+    if (!t) return x * (this.frames().length - 1);
+    let k = 0;
+    while (k < t.length - 2 && t[k + 1] <= x) k++;
+    return k + Math.max(0, Math.min(1, (x - t[k]) / Math.max(1e-9, t[k + 1] - t[k])));
+  }
+  /** The range input counts frames, or thousandths of a percent of the time span. */
+  readonly inputMax = computed(() => (this.byTime() ? 100000 : this.frames().length - 1));
+  readonly inputValue = computed(() => (this.byTime() ? Math.round(this.thumbF() * 100000) : this.index()));
+  /** The date as shown: with the time of day where there are several a day. */
+  private earthDate(f: FrameInfo): string {
+    const date = new Intl.DateTimeFormat(this.labels().lang, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(f.date));
+    return this.byTime() ? `${date}, ${f.date.slice(11, 16)} UTC` : date;
+  }
 
   readonly thumbF = computed(() => this.pos(this.index()));
 
@@ -208,14 +235,17 @@ export class DualTimelineComponent {
     const f = this.frames()[this.index()];
     if (!f) return '';
     const l = this.labels();
-    const earth = new Intl.DateTimeFormat(l.lang, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(f.date));
+    const earth = this.earthDate(f);
     return `${earth} · ${l.marsYear} ${f.my} · Ls ${f.ls.toFixed(1)}°`;
   });
 
   /** Coverage strip as an SVG path, one column per day. */
   readonly coveragePath = computed(() => {
     const fr = this.frames();
-    return fr.map((f, i) => `M${i} 1V${(1 - Math.min(1, f.coverage * 1.6)).toFixed(3)}`).join('');
+    const y = (f: FrameInfo) => (1 - Math.min(1, f.coverage * 1.6)).toFixed(3);
+    if (!this.byTime()) return fr.map((f, i) => `M${i} 1V${y(f)}`).join('');
+    // Short strokes where each photo stands (a viewBox 1000 wide)
+    return fr.map((f, i) => `M${(this.pos(i) * 1000).toFixed(2)} 1V${y(f)}`).join('');
   });
 
   /** Hovered day (index), shown as a bubble with both calendars before clicking. */
@@ -233,7 +263,7 @@ export class DualTimelineComponent {
     const f = i === null ? null : this.frames()[i];
     if (!f) return null;
     const l = this.labels();
-    const earth = new Intl.DateTimeFormat(l.lang, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(f.date));
+    const earth = this.earthDate(f);
     return { f: this.pos(i!), earth, mars: `${l.marsYear} ${f.my} · Ls ${f.ls.toFixed(1)}°`, coverage: Math.round(f.coverage * 100) };
   });
 
@@ -242,17 +272,34 @@ export class DualTimelineComponent {
     const el = e.currentTarget as HTMLElement;
     const r = el.getBoundingClientRect();
     const f = (e.clientX - r.left - 8) / Math.max(1, r.width - 16);
-    const x = Math.max(0, Math.min(1, f)) * (this.frames().length - 1);
+    const x = this.indexAt(f);
     this.hover.set(Math.round(x));
     const k = Math.ceil(x);
     this.hoverGap.set(k - x > 1e-6 && x > k - 1 + 1e-6 ? (this.gapByEnd().get(k) ?? null) : null);
   }
 
   onInput(e: Event): void {
-    this.indexChange.emit(Number((e.target as HTMLInputElement).value));
+    const v = Number((e.target as HTMLInputElement).value);
+    this.indexChange.emit(this.byTime() ? Math.round(this.indexAt(v / 100000)) : v);
   }
 
   onKey(e: KeyboardEvent): void {
+    // The input counts time there: the arrows must still move by one photo
+    if (this.byTime()) {
+      const step: Record<string, number> = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, Home: -Infinity, End: Infinity };
+      if (e.key in step) {
+        e.preventDefault();
+        this.indexChange.emit(Math.max(0, Math.min(this.frames().length - 1, this.index() + step[e.key])));
+        return;
+      }
+      if (e.key === 'PageUp' || e.key === 'PageDown') {
+        e.preventDefault();
+        const fr = this.frames();
+        const t = Date.parse(fr[this.index()].date) + (e.key === 'PageUp' ? 7 : -7) * 86400000;
+        this.indexChange.emit(fr.reduce((best, f, i) => (Math.abs(Date.parse(f.date) - t) < Math.abs(Date.parse(fr[best].date) - t) ? i : best), 0));
+        return;
+      }
+    }
     // Page keys jump a week, Home/End handled natively by the range input
     if (e.key === 'PageUp' || e.key === 'PageDown') {
       e.preventDefault();

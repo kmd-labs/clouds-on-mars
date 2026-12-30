@@ -34,7 +34,7 @@
         }
       </span>
     }
-    <svg class="dt__coverage" [class.dt__coverage--none]="!showCoverage()" [attr.viewBox]="'0 0 ' + frames().length + ' 1'" preserveAspectRatio="none" aria-hidden="true">
+    <svg class="dt__coverage" [class.dt__coverage--none]="!showCoverage()" [class.dt__coverage--time]="byTime()" [attr.viewBox]="'0 0 ' + (byTime() ? 1000 : frames().length) + ' 1'" preserveAspectRatio="none" aria-hidden="true">
       <path [attr.d]="coveragePath()" />
     </svg>
     @for (g of gaps(); track g.from) {
@@ -51,9 +51,9 @@
       type="range"
       class="dt__input"
       min="0"
-      [max]="frames().length - 1"
+      [max]="inputMax()"
       step="1"
-      [value]="index()"
+      [value]="inputValue()"
       [attr.aria-label]="l.ariaLabel"
       [attr.aria-valuetext]="valueText()"
       (input)="onInput($event)"

@@ -1,5 +1,6 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { CloudsDataService } from './clouds-data.service';
+import { FrameInfo } from '../models/clouds.model';
 import { MarsStateService, ShapeClass } from './mars-state.service';
 import { fetchBytes } from './wind.service';
 
@@ -36,7 +37,7 @@ export const OCC_MAX: Record<ShapeClass, { season: number; year: number }> = {
 };
 
 /** Why the outlines cannot be drawn for what is on screen. */
-export type ShapesBlock = 'species' | 'baseline' | 'dataset';
+export type ShapesBlock = 'species' | 'baseline' | 'dataset' | 'shots';
 
 /** One side of the screen and the detections that belong on it ('all' without a comparison). */
 export interface ShapesHalf {
@@ -44,6 +45,8 @@ export interface ShapesHalf {
   dataset: string;
   /** The day this side shows, YYYY-MM-DD. */
   date: string;
+  /** The single photo this side shows (its scan times); absent on a day map. */
+  shot?: FrameInfo;
   /** null = the day was not analysed, or the file is not there yet. */
   list: Detection[] | null;
   analysed: boolean;
@@ -67,6 +70,8 @@ export class ShapesService {
   readonly blocked = computed<ShapesBlock | null>(() => {
     if (this.state.species() !== 'h2o') return 'species';
     if (this.state.baselineOn()) return 'baseline';
+    // Hope's detections were made on maps of whole days: they cannot be told apart by image
+    if (this.state.shots() && !this.data.frames()[0]?.shapes) return 'shots';
     return this.datasets().some(d => DETECTION_SET[d]) ? null : 'dataset';
   });
 
@@ -81,7 +86,7 @@ export class ShapesService {
 
   /** The class and period of the occurrence map that was chosen and can act; null = off. */
   readonly mapWanted = computed(() => {
-    const cls = this.state.shapeMap();
+    const cls = this.state.occurrence();
     if (cls === 'off' || this.state.species() !== 'h2o' || this.state.view() === 'heights') return null;
     const period = this.state.shapePeriod();
     const ls = this.state.frame()?.ls;
@@ -110,20 +115,25 @@ export class ShapesService {
     const i = this.state.shownIndex();
     if (!this.outlinesOn() || !meta || i < 0 || !meta.frames[i]) return [];
     const index = this.get<{ datasets: { id: string; waveSkipped?: string[] }[] }>('index.json');
-    const half = (side: ShapesHalf['side'], dataset: string, iso: string): ShapesHalf => {
+    const half = (side: ShapesHalf['side'], dataset: string, frame: FrameInfo): ShapesHalf => {
       const set = DETECTION_SET[dataset];
-      const date = iso.slice(0, 10);
+      const date = frame.date.slice(0, 10);
       const days = set ? this.get<Detections>(`detections-${set}.json`) : null;
-      const list = days?.[date] ?? null;
-      return { side, dataset, date, list, analysed: !!list, wavesSkipped: !!index?.datasets.find(d => d.id === set)?.waveSkipped?.includes(date) };
+      const shot = this.state.shots() && frame.shapes ? frame : undefined;
+      // A single scan: only the detections it saw itself
+      const day = days?.[date] ?? null;
+      const list = shot ? (day?.filter((_, k) => shot.shapes!.includes(k)) ?? null) : day;
+      return { side, dataset, date, shot, list, analysed: !!list, wavesSkipped: !!index?.datasets.find(d => d.id === set)?.waveSkipped?.includes(date) };
     };
-    const date = meta.frames[i].date;
-    const pin = meta.imagery ? null : this.state.comparePin();
+    const frame = meta.frames[i];
+    // Beside single photos another dataset shows its map of the whole day
+    const daily: FrameInfo = { ...frame, scan: undefined, shapes: undefined };
+    const pin = meta.imagery && !meta.shots ? null : this.state.comparePin();
     const other = this.datasets()[1];
     // The occurrence map covers both halves: no split screen under it
-    if (this.map() || (pin === null && !other)) return [half('all', meta.id, date)];
+    if (this.map() || (pin === null && !other)) return [half('all', meta.id, frame)];
     const pinned = pin === null ? null : meta.frames[pin];
-    return [half('left', meta.id, date), pinned ? half('right', meta.id, pinned.date) : half('right', other ?? meta.id, date)];
+    return [half('left', meta.id, frame), pinned ? half('right', meta.id, pinned) : half('right', other ?? meta.id, daily)];
   });
 
   constructor() {

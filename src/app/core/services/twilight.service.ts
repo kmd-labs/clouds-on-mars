@@ -1,7 +1,8 @@
-import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { CloudsDataService } from './clouds-data.service';
 import { MarsStateService } from './mars-state.service';
 import { ShapesHalf, ShapesService } from './shapes.service';
+import { dayOf, shotIndex } from '../utils/shots';
 
 export const TWILIGHT_DIR = 'assets/data/twilight/';
 
@@ -67,18 +68,34 @@ export class TwilightService {
     const days = this.days();
     return this.shapes.halves().flatMap(half => {
       const day = TWILIGHT_DATASETS.has(half.dataset) ? days.find(d => d.date === half.date) : undefined;
-      return day ? [{ side: half.side, day }] : [];
+      if (!day) return [];
+      const scan = half.shot?.scan;
+      if (!scan) return [{ side: half.side, day }];
+      // A single scan: the clouds it saw, and their picture only with them
+      const [from, to] = scan.map(t => Date.parse(t));
+      const seen = day.clouds.flatMap((c, i) => (Date.parse(c.utc) >= from && Date.parse(c.utc) <= to ? [i] : []));
+      return seen.length ? [{ side: half.side, day: { ...day, clouds: seen.map(i => day.clouds[i]), marks: seen.map(i => day.marks[i]) } }] : [];
     });
+  });
+
+  /** Single scans: the scan of the shown day that saw the twilight clouds, when this one did not. */
+  readonly otherScan = computed<{ day: TwilightDay; utc: string } | null>(() => {
+    const main = this.shapes.halves()[0];
+    if (!main?.shot || this.halves().some(h => h.side !== 'right')) return null;
+    const day = this.days().find(d => d.date === main.date);
+    if (!day) return null;
+    const frame = this.data.frames()[this.frameOf(day)];
+    return frame && frame.id !== main.shot.id ? { day, utc: frame.date } : null;
   });
 
   /** On a MAVEN day without any: the listed day closest to it that the dataset on the timeline has. */
   readonly nearest = computed<TwilightDay | null>(() => {
     const main = this.shapes.halves()[0];
     if (!main || !TWILIGHT_DATASETS.has(main.dataset) || this.halves().length) return null;
-    const have = new Set(this.data.frames().map(f => f.date.slice(0, 10)));
+    const have = new Set(this.data.frames().map(f => dayOf(f.date)));
     const gap = (d: TwilightDay) => Math.abs(Date.parse(d.date) - Date.parse(main.date));
     return this.days()
-      .filter(d => have.has(d.date))
+      .filter(d => have.has(d.date) && d.date !== main.date)
       .reduce<TwilightDay | null>((best, d) => (!best || gap(d) < gap(best) ? d : best), null);
   });
 
@@ -86,11 +103,19 @@ export class TwilightService {
   readonly turnRequest = signal<{ lat: number; lon: number; nonce: number } | null>(null);
 
   private turnWhenShown = false;
+  private linkedDayOnly = false;
 
   constructor() {
     effect(() => {
       const day = this.halves()[0]?.day;
       if (!this.turnWhenShown || !this.shapes.halves().length || (this.wanted() && this.status() !== 'ready' && this.status() !== 'error')) return;
+      // A link naming only the day opens on the scan that saw the clouds
+      const other = this.linkedDayOnly ? untracked(() => this.otherScan()) : null;
+      if (other) {
+        this.linkedDayOnly = false;
+        queueMicrotask(() => this.go(other.day));
+        return;
+      }
       this.turnWhenShown = false;
       // The 2D map shows the whole planet anyway
       if (day && this.state.view() === 'globe') this.turn(day);
@@ -103,17 +128,25 @@ export class TwilightService {
   }
 
   /** A link opened with Cloud shapes on: turn to the day's twilight clouds, if it has any, once they are here. */
-  openedFromLink(): void {
+  openedFromLink(dayOnly: boolean): void {
     this.turnWhenShown = true;
+    this.linkedDayOnly = dayOnly;
   }
 
   /** Move the timeline to a day of the list and turn to its largest cloud. */
   go(day: TwilightDay): void {
-    const frame = this.data.frames().findIndex(f => f.date.slice(0, 10) === day.date);
+    const frame = this.frameOf(day);
     if (frame < 0) return;
     this.state.playing.set(false);
     this.state.setFrame(frame);
     this.turn(day);
+  }
+
+  /** The frame of a listed day: single scans open on the one that saw the clouds. */
+  private frameOf(day: TwilightDay): number {
+    const frames = this.data.frames();
+    const first = frames.findIndex(f => dayOf(f.date) === day.date);
+    return first < 0 || !this.state.shots() ? first : shotIndex(frames, day.date, Date.parse(day.clouds[0].utc));
   }
 
   private turn(day: TwilightDay): void {

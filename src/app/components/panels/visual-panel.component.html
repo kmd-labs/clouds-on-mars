@@ -32,7 +32,7 @@
         <app-info-tip [label]="t.shapes.toggle" [text]="t.shapes.toggleHint + ' ' + t.shapes.about"></app-info-tip>
       </div>
       @if (shapes.blocked(); as why) {
-        <p class="pn__hint pn__hint--off">{{ why === 'dataset' && state.datasetId() !== 'mcs-2025' ? t.shapes.blocked.other : t.shapes.blocked[why] }}</p>
+        <p class="pn__hint pn__hint--off">{{ why === 'shots' ? t.shots.shapesBlocked : why === 'dataset' && state.datasetId() !== 'mcs-2025' ? t.shapes.blocked.other : t.shapes.blocked[why] }}</p>
       } @else if (shapes.outlinesFailed()) {
         <p class="pn__hint vs__error" role="alert">{{ t.shapes.error }}</p>
       } @else if (state.shapesOn() && shapes.loading()) {
@@ -101,10 +101,12 @@
         <h3 class="pn__label" [id]="uid + '-occ'">{{ t.shapes.title }}</h3>
         <app-info-tip [label]="t.shapes.title" [text]="t.shapes.mapHint + ' ' + t.shapes.about"></app-info-tip>
       </div>
-      <app-switcher size="sm" [fullWidth]="true" [options]="shapeMapOptions()" [value]="state.shapeMap()" [ariaLabel]="t.shapes.title" (valueChange)="$event && setShapeMap($event)">
+      <app-switcher size="sm" [fullWidth]="true" [options]="shapeMapOptions()" [value]="state.occurrence()" [ariaLabel]="t.shapes.title" (valueChange)="$event && setShapeMap($event)">
       </app-switcher>
       @if (state.isPoints()) {
         <p class="pn__hint pn__hint--off">{{ t.shapes.blocked.other }}</p>
+      } @else if (state.shots()) {
+        <p class="pn__hint pn__hint--off">{{ t.shots.occurrenceOff }}</p>
       } @else if (state.species() !== 'h2o') {
         <p class="pn__hint pn__hint--off">{{ t.shapes.blocked.species }}</p>
       } @else if (state.shapeMap() !== 'off') {
@@ -127,7 +129,7 @@
     <div class="pn__head">
       <h3 class="pn__label" [id]="uid + '-speed'">{{ t.speed }}</h3>
       @if (!heights()) {
-        <app-info-tip [label]="t.speed" [text]="t.playbackHint"></app-info-tip>
+        <app-info-tip [label]="t.speed" [text]="state.shots() ? t.shots.playbackHint : t.playbackHint"></app-info-tip>
       }
     </div>
     <app-switcher size="sm" [fullWidth]="true" [options]="speedOptions()" [value]="state.speed()" [ariaLabel]="t.speed" (valueChange)="$event !== undefined && state.speed.set($event)">

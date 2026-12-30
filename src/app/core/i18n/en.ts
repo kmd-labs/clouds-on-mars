@@ -309,7 +309,7 @@ export const EN: Dict = {
     analysis: 'Analysis',
     gaps: 'Gap filling',
     layer: 'Atmospheric layer',
-    short: { day: 'Day by day', base: 'Seasonal baseline' },
+    short: { day: 'Day by day', base: 'Seasonal baseline', shot: 'Shot by shot' },
     baselineWindow: 'Averaging window',
     baselineWindows: { w10: '10 days', w30: '30 days' },
     layerShort: { h2o: 'H₂O ice', co2: 'CO₂ ice', dust: 'Dust' }
@@ -482,7 +482,7 @@ export const EN: Dict = {
     'exi-2025': 'UV full-disk camera of the UAE Hope orbiter. Zero is the day’s typical brightness, not a clear sky',
     'mcs-2025': 'Infrared limb sounder: water ice, CO₂ conditions, dust',
     'iuvs-2025': 'Last two months of the MAVEN mission (preview). Zero is the day’s typical brightness, not a clear sky',
-    'iuvs-color-2025': 'Daily false-colour pictures from three UV bands (display imagery)',
+    'iuvs-color-2025': 'False-colour pictures from three UV bands, day by day or scan by scan (display imagery)',
     'marci-my36': 'Daily calibrated cloud maps, archive (2021–2022)',
     'tes-my25': 'Water ice and dust from Mars Global Surveyor, January 2001 (MY25, Ls 97–111). Daytime (about 14:00) nadir retrievals; absorption optical depth without scattering, ice at 12.1 µm and dust at 9.3 µm. About 11% of the map cells a day, in tracks drawn about 3° wide (the instrument saw only a few km); nothing is filled in the data. The polar caps drawn are the MARCI MY34–36 seasonal average, not a TES observation',
     'moc-my25': 'Daily global colour maps from the wide-angle camera of Mars Global Surveyor, January 2001. Pictures, no values',
@@ -492,7 +492,7 @@ export const EN: Dict = {
   loadingDay: 'Loading day…',
   legendKeys: 'How to read the map',
   shortcuts: 'Keyboard',
-  shortcutsBody: 'Space play / pause · ← → previous / next day · Shift + ← → one week · Home / End first / last day · G globe · M 2D map · H cloud heights',
+  shortcutsBody: 'Space play / pause · ← → previous / next day (shot by shot: photo) · Shift + ← → one week (shot by shot: one day) · Home / End first / last day · G globe · M 2D map · H cloud heights',
   heights: {
     quantityLabel: 'Show',
     ice: 'Water ice',
@@ -593,10 +593,38 @@ export const EN: Dict = {
     co2: 'Where the air is cold enough for CO₂ (dry ice) to freeze, from MCS temperature profiles. No public CO₂-ice retrievals exist for this period, so this marks cloud-forming conditions, not observed clouds',
     dust: 'Airborne dust column (MCS infrared)'
   },
-  displayModeNames: { day: 'Day-by-day analysis', base: 'Seasonal baseline' },
+  displayModeNames: { day: 'Day-by-day analysis', base: 'Seasonal baseline', shot: 'Shot by shot' },
   displayModeHints: {
     day: 'The observations of the selected day',
-    base: 'The average of this dataset’s own observations in the same 5° Ls window'
+    base: 'The average of this dataset’s own observations in the same 5° Ls window',
+    shot: 'One photo at a time: the clouds, the day-night line and the time all belong to the same moment. A single photo covers less of the planet than a whole day, and nothing is filled in.'
+  },
+  shots: {
+    about: {
+      scan: 'A MAVEN shot is one scan from one orbit. It takes about an hour to sweep across the planet, so the picture is not a single instant; the time shown runs from its start to its end.',
+      image: 'A Hope EXI shot is one image. Single images are here for 10 days only; the other days are in Day by day.'
+    },
+    of: { scan: (n, of) => `scan ${n} of ${of}`, image: (n, of) => `image ${n} of ${of}` },
+    previous: { scan: 'Previous scan', image: 'Previous image' },
+    next: { scan: 'Next scan', image: 'Next image' },
+    timeline: { scan: 'Scan', image: 'Image' },
+    previousDay: 'Previous day',
+    nextDay: 'Next day',
+    perSecond: 'photos/s',
+    playbackHint: 'Playback shows one photo after another; with Animation on each fades into the next. The globe turns when the next photo was taken on another side of the planet.',
+    animationHint: 'On: each photo fades into the next and the globe turns smoothly. Off: they change at once.',
+    gapOff: 'Gap filling is off: shot by shot shows only what this photo saw.',
+    coverageTitle: 'Coverage of this photo',
+    coverageNote: 'What this one photo saw; nothing is filled or estimated',
+    empty: 'No {layer} observations in this photo',
+    dayNotice: 'No single photos on {asked}; showing {shown}',
+    pinPrevious: 'Pinned: previous photo',
+    pinNext: 'Pinned: next photo',
+    wholeDay: 'whole day',
+    shapesBlocked: 'Hope’s shapes were detected on maps of whole days: choose Day by day to see them',
+    occurrenceOff: 'The occurrence map gathers many days: choose Day by day to see it',
+    twilightOther: 'Twilight clouds: in the {time} UTC scan',
+    terminator: { scan: 'Day and night at the middle of this scan', image: 'Day and night at the time of this image', notVmc: 'not of the VMC photo' }
   },
   baselineHint: 'Seasonal baseline: the average of this dataset’s own observations, shown as it is. Two windows: 10 days is the same 5° window of solar longitude (Ls), about 10 sols; 30 days (the default) averages every observation within ±15 days of that window’s centre date and smooths it lightly in space (a Gaussian of about 1 cell, 0.5°; holes of up to 2 cells are filled, nothing beyond the observed area). Fewer days at the start and end of a dataset (the line above gives the count). Not a multi-year climatology; MARCI MY36 is its own year only. Moving the timeline moves through the windows.',
   baselineUnavailable: 'Not available for this dataset',

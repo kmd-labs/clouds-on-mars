@@ -70,7 +70,7 @@ export class TerminatorService {
   readonly blocked = computed<TerminatorBlock | null>(() => {
     if (this.state.view() === 'heights') return 'heights';
     if (this.state.baselineOn()) return 'baseline';
-    if (this.state.shapeMap() !== 'off' && this.state.species() === 'h2o') return 'occurrence';
+    if (this.state.occurrence() !== 'off' && this.state.species() === 'h2o') return 'occurrence';
     const id = this.data.meta()?.id;
     if (!id || this.uv().length) return null;
     // VMC photos over a daily map bring their own times
@@ -118,7 +118,18 @@ export class TerminatorService {
     }
   });
 
+  /** Shot by shot the photo on screen is the moment, whatever else is shown with it. */
+  private readonly shot = computed<Moment | null>(() => {
+    if (!this.state.shots() || !this.uv().length) return null;
+    const shown = this.state.shownIndex();
+    const f = this.data.frames()[shown >= 0 ? shown : this.state.frameIndex()];
+    if (!f) return null;
+    const scan: [number, number] | undefined = f.scan && [Date.parse(f.scan[0]), Date.parse(f.scan[1])];
+    return { t: Date.parse(f.date), source: this.uv()[0], scan };
+  });
+
   readonly moment = computed<Moment | null>(() => {
+    if (this.shot()) return this.shot();
     const photo = this.photo();
     if (photo) return { t: Date.parse(photo.utc), source: 'vmc' };
     if (this.acs.isDataset()) {
@@ -136,8 +147,15 @@ export class TerminatorService {
   });
 
   constructor() {
+    // Switching from days to single photos starts at the photo nearest to the moment looked at
+    this.state.momentHint = day => {
+      const clouds = this.twilight.halves().find(h => h.side !== 'right')?.day;
+      if (clouds?.date === day) return Date.parse(clouds.clouds[0].utc);
+      const m = this.on() && this.vmc.date() === day ? this.moment() : null;
+      return m ? m.t : null;
+    };
     effect(() => {
-      if (this.on() && this.uv().length && this.status() === 'idle') queueMicrotask(() => void this.load());
+      if (this.on() && !this.state.shots() && this.uv().length && this.status() === 'idle') queueMicrotask(() => void this.load());
     });
   }
 

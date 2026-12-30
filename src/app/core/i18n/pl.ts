@@ -309,7 +309,7 @@ export const PL: Dict = {
     analysis: 'Analiza',
     gaps: 'Uzupełnianie luk',
     layer: 'Warstwa atmosfery',
-    short: { day: 'Dzień po dniu', base: 'Poziom sezonowy' },
+    short: { day: 'Dzień po dniu', base: 'Poziom sezonowy', shot: 'Zdjęcie po zdjęciu' },
     baselineWindow: 'Okno uśredniania',
     baselineWindows: { w10: '10 dni', w30: '30 dni' },
     layerShort: { h2o: 'lód H₂O', co2: 'lód CO₂', dust: 'pył' },
@@ -482,7 +482,7 @@ export const PL: Dict = {
     'exi-2025': 'Kamera UV całej tarczy na orbiterze Hope (ZEA). Zero to typowa jasność z dnia, nie czyste niebo',
     'mcs-2025': 'Radiometr podczerwieni obserwujący horyzont: lód wodny, warunki dla CO₂, pył',
     'iuvs-2025': 'Ostatnie dwa miesiące misji MAVEN (poglądowo). Zero to typowa jasność z dnia, nie czyste niebo',
-    'iuvs-color-2025': 'Dzienne obrazy w fałszywych barwach z trzech pasm UV (poglądowo)',
+    'iuvs-color-2025': 'Obrazy w fałszywych barwach z trzech pasm UV, dzień po dniu lub skan po skanie (poglądowo)',
     'marci-my36': 'Dzienne skalibrowane mapy chmur, archiwum (2021–2022)',
     'tes-my25': 'Lód wodny i pył z Mars Global Surveyor, styczeń 2001 (MY25, Ls 97–111). Dzienne (około 14:00) obserwacje w nadirze; absorpcyjna grubość optyczna bez rozpraszania, lód przy 12,1 µm, pył przy 9,3 µm. Około 11% komórek mapy dziennie, w śladach rysowanych na szerokość ok. 3° (instrument widział tylko kilka km); w danych nic nie jest uzupełniane. Rysowane czapy polarne to sezonowa średnia MARCI z MY34–36, nie obserwacja TES',
     'moc-my25': 'Dzienne barwne mapy globalne z szerokokątnej kamery Mars Global Surveyor, styczeń 2001. Obrazy, bez wartości',
@@ -492,7 +492,7 @@ export const PL: Dict = {
   loadingDay: 'Wczytywanie dnia…',
   legendKeys: 'Jak czytać mapę',
   shortcuts: 'Klawiatura',
-  shortcutsBody: 'Spacja odtwórz / pauza · ← → poprzedni / następny dzień · Shift + ← → tydzień · Home / End pierwszy / ostatni dzień · G glob · M mapa 2D · H wysokość chmur',
+  shortcutsBody: 'Spacja odtwórz / pauza · ← → poprzedni / następny dzień (zdjęcie po zdjęciu: zdjęcie) · Shift + ← → tydzień (zdjęcie po zdjęciu: dzień) · Home / End pierwszy / ostatni dzień · G glob · M mapa 2D · H wysokość chmur',
   heights: {
     quantityLabel: 'Pokaż',
     ice: 'Lód wodny',
@@ -593,10 +593,38 @@ export const PL: Dict = {
     co2: 'Gdzie powietrze jest dość zimne, by zamarzał CO₂ (suchy lód), według profili temperatury MCS. Dla tego okresu nie ma publicznych pomiarów lodu CO₂, więc to warunki do powstania chmur, nie zaobserwowane chmury',
     dust: 'Kolumna pyłu w atmosferze (MCS, podczerwień)'
   },
-  displayModeNames: { day: 'Analiza dzień po dniu', base: 'Poziom sezonowy' },
+  displayModeNames: { day: 'Analiza dzień po dniu', base: 'Poziom sezonowy', shot: 'Zdjęcie po zdjęciu' },
   displayModeHints: {
     day: 'Obserwacje wybranego dnia',
-    base: 'Średnia z własnych obserwacji tego zbioru w tym samym 5° oknie Ls'
+    base: 'Średnia z własnych obserwacji tego zbioru w tym samym 5° oknie Ls',
+    shot: 'Po jednym zdjęciu: chmury, granica dnia i nocy oraz godzina dotyczą tej samej chwili. Pojedyncze zdjęcie obejmuje mniejszą część planety niż cały dzień i nic nie jest na nim uzupełniane.'
+  },
+  shots: {
+    about: {
+      scan: 'Zdjęcie z MAVEN to jeden skan z jednego okrążenia. Przejście po planecie trwa około godziny, więc obraz nie jest jedną chwilą; podana godzina to czas od początku do końca skanu.',
+      image: 'Zdjęcie Hope EXI to jeden obraz. Pojedyncze obrazy są tu tylko dla 10 dni; pozostałe dni są w trybie „dzień po dniu”.'
+    },
+    of: { scan: (n, of) => `skan ${n} z ${of}`, image: (n, of) => `obraz ${n} z ${of}` },
+    previous: { scan: 'Poprzedni skan', image: 'Poprzedni obraz' },
+    next: { scan: 'Następny skan', image: 'Następny obraz' },
+    timeline: { scan: 'Skan', image: 'Obraz' },
+    previousDay: 'Poprzedni dzień',
+    nextDay: 'Następny dzień',
+    perSecond: 'zdjęć/s',
+    playbackHint: 'Odtwarzanie pokazuje zdjęcie po zdjęciu; przy włączonej animacji jedno przenika w drugie. Glob obraca się, gdy następne zdjęcie zrobiono po innej stronie planety.',
+    animationHint: 'Włączona: zdjęcia przenikają się, a glob obraca się płynnie. Wyłączona: zmiana następuje od razu.',
+    gapOff: 'Uzupełnianie luk jest wyłączone: tryb „zdjęcie po zdjęciu” pokazuje tylko to, co widać na tym zdjęciu.',
+    coverageTitle: 'Pokrycie na tym zdjęciu',
+    coverageNote: 'To, co objęło to jedno zdjęcie; nic nie jest uzupełniane ani szacowane',
+    empty: 'Brak obserwacji ({layer}) na tym zdjęciu',
+    dayNotice: 'Brak pojedynczych zdjęć z {asked}; pokazano {shown}',
+    pinPrevious: 'Przypięte: poprzednie zdjęcie',
+    pinNext: 'Przypięte: następne zdjęcie',
+    wholeDay: 'cały dzień',
+    shapesBlocked: 'Kształty z Hope wykryto na mapach całych dni: wybierz „dzień po dniu”, aby je zobaczyć',
+    occurrenceOff: 'Mapa częstości zbiera wiele dni: wybierz „dzień po dniu”, aby ją zobaczyć',
+    twilightOther: 'Chmury o zmierzchu: na skanie z {time} UTC',
+    terminator: { scan: 'Dzień i noc w połowie tego skanu', image: 'Dzień i noc w chwili tego obrazu', notVmc: 'nie zdjęcia VMC' }
   },
   baselineHint: 'Poziom sezonowy: średnia z własnych obserwacji tego zbioru, pokazana taka, jaka jest. Dwa okna: 10 dni to to samo 5° okno długości areocentrycznej Słońca (Ls), ok. 10 soli; 30 dni (domyślnie) uśrednia wszystkie obserwacje z ±15 dni wokół daty środka tego okna i lekko wygładza je w przestrzeni (rozmycie gaussowskie o ok. 1 komórce, 0,5°; dziury do 2 komórek są wypełniane, nic poza obserwowanym obszarem). Mniej dni na początku i końcu zbioru (liczbę podaje wiersz powyżej). To nie jest wieloletnia klimatologia; MARCI MY36 to tylko jego własny rok. Przesuwanie osi czasu przesuwa się po kolejnych oknach.',
   baselineUnavailable: 'Niedostępne dla tego zbioru',

@@ -18,6 +18,8 @@ export interface DatasetSummary {
   sameDaysOnly?: boolean;
   /** Picture datasets: may stand on one side of the split screen. */
   compare?: boolean;
+  /** A second set of frames, one per scan or image ("shot by shot"): its folder and period. */
+  shots?: { dir: string; frames: number; days: number; from: string; to: string };
   /** Landing-page figures precomputed at build time (absent for the picture dataset). */
   stats?: DatasetStats;
 }
@@ -40,6 +42,10 @@ export interface DatasetMeta {
   id: string;
   title: string;
   group: 'recent' | 'archive';
+  /** One frame per scan or image instead of per day. The id is that of the daily set. */
+  shots?: boolean;
+  /** Folder of its files under assets/data, set on loading: what caches are keyed by (the id is not unique). */
+  folder?: string;
   /** Source ids (see `core/constants/sources.ts`). */
   sources: string[];
   generated: string;
@@ -72,7 +78,7 @@ export interface DatasetMeta {
   imagery?: { dir: string; files: string[]; width: number; height: number; channels?: Record<'r' | 'g' | 'b', [number, number]>; stretch: string };
 }
 
-/** Seasonal-baseline averaging window in days: one 5° Ls bin (~10 sols) or +-15 days around its centre date, smoothed. */
+/** Seasonal-baseline averaging window in days: one 5ï¿½ Ls bin (~10 sols) or +-15 days around its centre date, smoothed. */
 export type BaselineWindow = 10 | 30;
 
 /** `baseline` / `baseline30` in meta.json: one file per Ls bin, planes [value, count, dust?, co2?], each width*height bytes. */
@@ -90,7 +96,7 @@ export interface BaselineMeta {
 
 /** `src/assets/data/imagery/index.json`: the picture datasets, one small entry each (read at start). */
 export interface ImageryList {
-  datasets: (Pick<DatasetSummary, 'id' | 'title' | 'from' | 'to' | 'frames' | 'group' | 'compare' | 'sameDaysOnly'> & {
+  datasets: (Pick<DatasetSummary, 'id' | 'title' | 'from' | 'to' | 'frames' | 'group' | 'compare' | 'sameDaysOnly' | 'shots'> & {
     /** Folder under `imagery/` with the dataset's index.json and pictures. */
     dir: string;
     /** Listed right after this dataset (otherwise at the end). */
@@ -113,10 +119,24 @@ export interface ImageryIndex {
   /** Wavelength bands behind the three colours (IUVS only). */
   channels?: Record<'r' | 'g' | 'b', [number, number]>;
   stretch: string;
-  frames: { date: string; ls: number; my: number; file: string; orbits?: number; images?: number; coverage: number }[];
+  shots?: boolean;
+  frames: (ShotInfo & { id?: string; date: string; ls: number; my: number; file: string; orbits?: number; images?: number; coverage: number })[];
 }
 
-export interface FrameInfo {
+/** What a frame of a "shot by shot" set carries besides. */
+export interface ShotInfo {
+  /** First and last integration of an IUVS scan (UTC). */
+  scan?: [string, string];
+  /** 1-based position among the day's shots, and how many there are. */
+  n?: number;
+  of?: number;
+  /** [lat, lon] of the middle of the observed area. */
+  centre?: [number, number];
+  /** IUVS: indices into that day's detections of the ones this scan saw. */
+  shapes?: number[];
+}
+
+export interface FrameInfo extends ShotInfo {
   id: string;
   /** UTC (ISO date or date-time). */
   date: string;
