@@ -8,7 +8,14 @@
    "to": "2025-12-05",
    "frames": 64,
    "group": "recent",
-   "after": "iuvs-2025"
+   "after": "iuvs-2025",
+   "shots": {
+    "dir": "iuvs-color-shots",
+    "frames": 125,
+    "days": 64,
+    "from": "2025-10-01",
+    "to": "2025-12-05"
+   }
   },
   {
    "id": "moc-my25",
