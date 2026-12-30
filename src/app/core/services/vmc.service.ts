@@ -150,7 +150,8 @@ export class VmcService {
     this.state.playing.set(false);
     this.state.vmcPick.set(this.available().filter(i => vmcDate(i) === date).indexOf(image));
     this.state.setFrame(frame);
-    this.turn(image, false);
+    // With "Follow photo" off, asking for a photo still turns to it; with it on, the following does
+    this.turn(image, !this.state.follow());
   }
 
   /** From a dataset without photo dates: open the showcase day. */

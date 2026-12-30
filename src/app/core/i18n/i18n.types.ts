@@ -466,6 +466,8 @@ export interface Dict {
   pause: string;
   animation: string;
   animationHint: string;
+  follow: string;
+  followHint: string;
   prevDay: string;
   nextDay: string;
   speed: string;

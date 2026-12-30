@@ -9,7 +9,7 @@
  * Wind streaks: NASA Ames Mars Climate Modeling Center FV3 Mars GCM, Beta Output Release 1 (doi:10.25966/rjgg-r639), modelled not measured.
  */
 import { DayPlayer } from './day-player';
-import { ShotTurn } from './shot-turn';
+import { FollowCamera, FollowSubject } from './follow-camera';
 import {
   AfterViewInit,
   Component,
@@ -41,7 +41,7 @@ import { ShapesLayer } from './shapes.layer';
 import { TwilightLayer } from './twilight.layer';
 import { TwilightService } from '../../core/services/twilight.service';
 import { PHOTO_GLSL, PHOTO_MIX, VmcLayer, photoUniforms } from './vmc.layer';
-import { VmcService } from '../../core/services/vmc.service';
+import { VmcImage, VmcService } from '../../core/services/vmc.service';
 import { AcsService, acsDate } from '../../core/services/acs.service';
 import { AcsProfile } from '../../core/models/profiles.model';
 import { SideWindowsService } from '../../core/services/side-windows.service';
@@ -232,8 +232,10 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   private handledFocus = 0;
   private markers: Marker[] = [];
   private flight: { from: THREE.Vector3; to: THREE.Vector3; t: number } | null = null;
-  /** Shot by shot: the globe turning to where the photo on screen was taken (utils/shot-turn.ts). */
-  private readonly shotTurn = new ShotTurn();
+  /** "Follow photo": the camera going to where the picture on screen was taken (follow-camera.ts). */
+  private readonly follow = new FollowCamera();
+  /** Fingers or mouse buttons down on the stage, and where the first one went down. */
+  private readonly touching = new Map<number, { x: number; y: number }>();
 
   private readonly sunDir = new THREE.Vector3(0.68, 0.34, 0.65).normalize();
   private readonly tmpV = new THREE.Vector3();
@@ -380,6 +382,16 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     });
 
     effect(() => this.applyPhoto());
+
+    // A new picture to follow, or the switch: the next frame picks it up
+    effect(() => {
+      this.state.follow();
+      this.state.followNonce();
+      this.state.shownIndex();
+      this.vmc.current();
+      this.acs.current();
+      this.requestRender();
+    });
 
     effect(() => this.applyTerminator());
 
@@ -606,6 +618,14 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     if (!turn || turn.nonce === this.handledTurn) return;
     this.handledTurn = turn.nonce;
     const { centre, extent } = turn.image.map;
+    // With "Follow photo" on, one mechanism moves the camera: a button asking for the photo only wakes it
+    if (this.state.follow()) {
+      if (turn.force) {
+        this.follow.resume();
+        this.requestRender();
+      }
+      return;
+    }
     if (this.mapOn) {
       if (!turn.force) return;
       const whole = centre.lon - 75 < -180 || centre.lon + 75 > 180;
@@ -647,6 +667,14 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     if (!turn || turn.nonce === this.handledProfileTurn) return;
     this.handledProfileTurn = turn.nonce;
     const { lat, lon } = turn.profile;
+    // Where the profile is what is followed, asking for it only wakes the following
+    if (!this.mapOn && this.state.follow() && !this.vmc.on() && (this.acs.isDataset() || !this.state.shots())) {
+      if (turn.force) {
+        this.follow.resume();
+        this.requestRender();
+      }
+      return;
+    }
     if (this.mapOn) {
       if (turn.force) this.panMap(lat, lon, 0.2);
       return;
@@ -663,7 +691,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   flyTo(lat: number, lon: number, altitude = 3.2): void {
     const to = this.latLonToVec(lat, lon, this.R + altitude);
     this.flight = { from: this.camera.position.clone(), to, t: 0 };
-    this.shotTurn.stop();
+    this.follow.stop();
     this.requestRender();
   }
 
@@ -677,6 +705,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
 
   /** Back to the default view: the starting side of the globe, or the whole 2D map. */
   reframe(): void {
+    this.follow.releaseZoom();
+    this.follow.stop();
     if (this.mapOn) {
       this.frameBox(WORLD, true);
       return;
@@ -684,6 +714,34 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     const c = this.canvasRef.nativeElement;
     const home = DEFAULT_START.camera;
     this.flyTo(home.lat, home.lon, this.fitDistance((c.clientWidth || window.innerWidth) / (c.clientHeight || window.innerHeight || 1)) - this.R);
+  }
+
+  /**
+   * The visitor's hand against "Follow photo": dragging the planet stops it until the next step or play press;
+   * zooming (wheel or pinch) lets it go on turning, at their distance.
+   */
+  private initHand(canvas: HTMLCanvasElement): void {
+    canvas.addEventListener('wheel', () => this.follow.keepZoom(), { passive: true });
+    canvas.addEventListener('pointerdown', e => {
+      this.touching.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.touching.size > 1) this.follow.keepZoom();
+    });
+    canvas.addEventListener('pointermove', e => {
+      const down = this.touching.get(e.pointerId);
+      if (down && this.touching.size === 1 && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) this.follow.suspend();
+    });
+    const up = (e: PointerEvent) => {
+      this.touching.delete(e.pointerId);
+      this.requestRender();
+    };
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    this.disposables.push({
+      dispose: () => {
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', up);
+      }
+    });
   }
 
   /** Double-click or double-tap on the stage reframes (not every touch browser sends `dblclick` to a canvas). */
@@ -736,11 +794,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.controls.maxDistance = 110;
     this.controls.enablePan = false;
     this.controls.zoomSpeed = 1.1;
-    this.controls.addEventListener('start', () => {
-      this.flight = null;
-      // The visitor's own drag or zoom: the globe stops following until the next step or play press
-      this.shotTurn.suspend();
-    });
+    this.controls.addEventListener('start', () => (this.flight = null));
     // Dragging, zooming and the damping glide after release all fire 'change': that keeps the loop running
     this.controls.addEventListener('change', () => this.requestRender());
     this.updateOrbitRotateSpeed();
@@ -758,6 +812,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.initMap(canvas);
     this.initBackdrop();
     this.initReframe(canvas);
+    this.initHand(canvas);
     this.initWind(w, h);
   }
 
@@ -1829,7 +1884,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.lastTime = now;
 
     const termBusy = this.termLayer?.step(this.clockDt, this.placeSun) ?? false;
-    const turning = !this.mapOn && this.followShot(dt);
+    const turning = this.followPicture(dt);
     if (this.mapOn) this.drawMap(dt);
     else this.drawGlobe(dt);
     this.drawShapes();
@@ -1908,15 +1963,106 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.dayBusy = this.player?.step(this.clockDt) ?? false;
   }
 
-  /** Turn towards the photo on screen when it is out of sight. Returns whether the globe is still moving. */
-  private followShot(dt: number): boolean {
+  /** Move towards the picture on screen ("Follow photo"). Returns whether the camera is still on its way. */
+  private followPicture(dt: number): boolean {
+    if (!this.controls) return false;
+    const map = this.mapOn;
+    const frame = map ? this.currentMapFrame() : null;
+    if (map && !frame) return false;
+    const p = this.camera.position;
+    const now: [number, number, number] = frame
+      ? [frame.x, frame.y, Math.log(frame.upp)]
+      : [90 - Math.acos(THREE.MathUtils.clamp(p.y / p.length(), -1, 1)) / DEG, THREE.MathUtils.euclideanModulo(Math.atan2(p.z, -p.x) / DEG, 360) - 180, Math.log(p.length())];
+    // In playback the glide is over before the next picture; faster than one a second the spring just chases
+    const speed = this.state.playing() ? this.state.speed() : 0;
+    const smooth = speed > 0 && speed <= 1 ? Math.min(0.4, 0.25 / speed) : 0.4;
+    const { next, moving } = this.follow.step({
+      mode: map ? 'map' : 'globe',
+      subject: this.followSubject(),
+      now,
+      on: this.state.follow(),
+      nonce: this.state.followNonce(),
+      instant: !this.state.animation() || (this.motionMq?.matches ?? false),
+      // A flight asked for by name (a cloud, a site) has the camera
+      held: this.touching.size > 0 || !!this.flight,
+      smooth,
+      dt: Math.min(this.clockDt, 0.1)
+    });
+    if (!next) return moving;
+    if (map) {
+      this.mapTween = null;
+      this.mapMoved = true;
+      this.applyMapFrame({ x: next[0], y: next[1], upp: Math.exp(next[2]) });
+      this.dirty = true;
+    } else this.latLonToVec(next[0], next[1], Math.exp(next[2]), this.camera.position);
+    return moving;
+  }
+
+  /**
+   * The picture to follow: a VMC photo before the profile of the ACS dataset before a single scan or image (and a
+   * profile laid over day maps last). Day maps have nothing to follow. undefined: still loading.
+   */
+  private followSubject(): FollowSubject | null | undefined {
     const meta = this.data.meta();
-    if (!meta || this.data.status() !== 'ready' || !this.controls) return false;
-    const reduced = !this.state.animation() || (this.motionMq?.matches ?? false);
-    const centre = this.state.shots() ? this.data.frames()[this.state.frameIndex()]?.centre : undefined;
-    const key = `${meta.folder}#${this.state.frameIndex()}`;
-    // A flight asked for by name (a photo, a profile, a cloud, a site) has the camera
-    return this.shotTurn.step(this.camera.position, centre, key, this.state.followNonce(), reduced, !!this.flight, dt);
+    if (!meta || this.data.status() !== 'ready' || this.state.shownIndex() < 0) return undefined;
+    if (this.state.view() === 'heights' || this.state.baselineOn()) return null;
+    if (this.vmc.on()) {
+      if (this.vmc.status() !== 'ready') return this.vmc.status() === 'error' ? null : undefined;
+      const image = this.vmc.current();
+      // A day without a photo: the camera stays where it is
+      if (!image) return null;
+      return { key: `vmc:${image.id}`, aim: this.mapOn ? this.photoMapAim(image) : [this.latitude(image.map.centre.lat, 62), image.map.centre.lon, Math.log(this.photoDistance(image))] };
+    }
+    // Single scans and profiles leave the 2D map alone: it shows the whole planet anyway
+    if (this.mapOn) return null;
+    const shot = this.state.shots() ? this.data.frames()[this.state.frameIndex()] : undefined;
+    if (this.acs.on() && (this.acs.isDataset() || !shot?.centre)) {
+      if (this.acs.status() !== 'ready') return this.acs.status() === 'error' ? null : undefined;
+      const profile = this.acs.current();
+      return profile && { key: `acs:${profile.utc}`, aim: [this.latitude(profile.lat, 62), profile.lon, null] };
+    }
+    return shot?.centre ? { key: `${meta.folder}#${this.state.frameIndex()}`, aim: [this.latitude(shot.centre[0], 45), shot.centre[1], null] } : null;
+  }
+
+  /** The camera stays off the poles, so the planet keeps its usual bearing. */
+  private latitude(lat: number, max: number): number {
+    return THREE.MathUtils.clamp(lat, -max, max);
+  }
+
+  /**
+   * How far to stand for a VMC photo to fill about 60% of the free height or width: never nearer than its
+   * resolution (about 0.2 degrees a pixel) bears, never farther than the default framing.
+   */
+  private photoDistance(image: VmcImage): number {
+    const c = this.canvasRef.nativeElement;
+    const w = c.clientWidth || 1;
+    const h = c.clientHeight || 1;
+    const { west, east, north, south } = image.map.extent;
+    const width = THREE.MathUtils.euclideanModulo(east - west, 360) || 360;
+    // Half the photo's size as angles from its centre; a box over the 180° line says nothing about its width
+    const up = (north - south) / 2;
+    const across = width < 360 ? Math.min(45, (width / 2) * Math.cos(image.map.centre.lat * DEG)) : 42;
+    const focal = (h / 2 / Math.tan((this.camera.fov / 2) * DEG)) * this.camera.zoom;
+    const free = Math.max(120, h - 64 - this.state.stageInsetBottom());
+    const need = (deg: number, px: number) => this.R * (Math.cos(deg * DEG) + (Math.sin(deg * DEG) * focal) / px);
+    return THREE.MathUtils.clamp(Math.max(need(up, 0.31 * free), need(across, 0.31 * w)), this.R * 1.8, this.fitDistance(w / h));
+  }
+
+  /** The 2D map's frame for a VMC photo: its extent with room around it; the whole map when it crosses 180°. */
+  private photoMapAim(image: VmcImage): [number, number, number] {
+    const { west, east, north, south } = image.map.extent;
+    let box = WORLD;
+    if (east > west && east - west < 360) {
+      const x = (west + east) / 2;
+      const y = (north + south) / 2;
+      const w = (east - west) / 1.25;
+      const h = (north - south) / 1.25;
+      box = [x - w, x + w, y - h, y + h];
+    }
+    const c = this.canvasRef.nativeElement;
+    const rect = this.usableRect(c.clientWidth, c.clientHeight);
+    const f = this.mapFrameAt((box[0] + box[1]) / 2, (box[2] + box[3]) / 2, this.fitUpp(box, rect));
+    return [f.x, f.y, Math.log(f.upp)];
   }
 
   private drawGlobe(dt: number): void {
@@ -2076,10 +2222,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     const canvas = this.canvasRef.nativeElement;
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
-    const rect = this.usableRect(w, h);
-    const x = lon - ((rect.l + rect.r) / 2 - w / 2) * upp;
-    const y = lat + ((rect.t + rect.b) / 2 - h / 2) * upp;
-    const to = this.limitMap({ x, y, upp }, w, h);
+    const to = this.mapFrameAt(lon, lat, upp);
     const cur = this.currentMapFrame();
     if (animate && cur) this.mapTween = { from: cur, to, t: 0 };
     else {
@@ -2087,6 +2230,17 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       this.applyMapFrame(to);
     }
     this.requestRender();
+  }
+
+  /** The camera frame that puts (lon, lat) in the middle of the usable area at `upp` degrees per px. */
+  private mapFrameAt(lon: number, lat: number, upp: number): { x: number; y: number; upp: number } {
+    const canvas = this.canvasRef.nativeElement;
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    const rect = this.usableRect(w, h);
+    const x = lon - ((rect.l + rect.r) / 2 - w / 2) * upp;
+    const y = lat + ((rect.t + rect.b) / 2 - h / 2) * upp;
+    return this.limitMap({ x, y, upp }, w, h);
   }
 
   /**

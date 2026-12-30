@@ -43,9 +43,11 @@ export interface Layers {
 }
 
 const ANIMATION_KEY = 'mars-clouds.animation';
-function loadAnimation(): boolean {
+const FOLLOW_KEY = 'mars-clouds.follow';
+/** A switch remembered in this browser; on unless it was switched off. */
+function loadSwitch(key: string): boolean {
   try {
-    return localStorage.getItem(ANIMATION_KEY) !== 'off';
+    return localStorage.getItem(key) !== 'off';
   } catch {
     return true;
   }
@@ -118,7 +120,9 @@ export class MarsStateService {
   readonly playing = signal(false);
   readonly speed = signal<number>(DEFAULT_START.speed);
   /** Days ease into each other (default); off: they change one by one. Remembered in this browser. */
-  readonly animation = signal(loadAnimation());
+  readonly animation = signal(loadSwitch(ANIMATION_KEY));
+  /** The camera goes to where the picture on screen was taken (follow-camera.ts). Remembered in this browser. */
+  readonly follow = signal(loadSwitch(FOLLOW_KEY));
   readonly style = signal<CloudStyle>(DEFAULT_START.style);
   readonly gapMode = signal<GapMode>(DEFAULT_START.gapMode);
   /** Top of the colour scale of the UV cloud index (hash `cs`; 0.5 is omitted). Other layers keep their own. */
@@ -539,8 +543,19 @@ export class MarsStateService {
 
   setAnimation(on: boolean): void {
     this.animation.set(on);
+    this.saveSwitch(ANIMATION_KEY, on);
+  }
+
+  setFollow(on: boolean): void {
+    this.follow.set(on);
+    this.saveSwitch(FOLLOW_KEY, on);
+    // Switching on goes to the present picture at once
+    if (on) this.followNonce.update(v => v + 1);
+  }
+
+  private saveSwitch(key: string, on: boolean): void {
     try {
-      localStorage.setItem(ANIMATION_KEY, on ? 'on' : 'off');
+      localStorage.setItem(key, on ? 'on' : 'off');
     } catch {
       // localStorage unavailable: for this visit only
     }

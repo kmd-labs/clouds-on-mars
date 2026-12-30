@@ -127,7 +127,7 @@ export class AcsService {
     this.state.playing.set(false);
     this.state.acsPick.set(this.available().filter(p => acsDate(p) === date).indexOf(profile));
     this.state.setFrame(frame);
-    this.turn(profile, force);
+    this.turn(profile, force || !this.state.follow());
   }
 
   /** From a dataset without profile days: open the profiles' own dataset on its first one. */

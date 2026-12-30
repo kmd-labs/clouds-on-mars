@@ -145,7 +145,12 @@
           @if (!bp.tablet()) {
             <app-terminator-note [inline]="true" />
           }
-          <app-toggle class="dock__anim" size="sm" [label]="t.animation" [tooltipText]="t.animationHint" [checked]="state.animation()" (checkedChange)="state.setAnimation($event)"></app-toggle>
+          <span class="dock__toggles">
+            @if (followOffered()) {
+              <app-toggle size="sm" [label]="t.follow" [tooltipText]="t.followHint" [checked]="state.follow()" (checkedChange)="state.setFollow($event)"></app-toggle>
+            }
+            <app-toggle class="dock__anim" size="sm" [label]="t.animation" [tooltipText]="t.animationHint" [checked]="state.animation()" (checkedChange)="state.setAnimation($event)"></app-toggle>
+          </span>
         </div>
       }
 

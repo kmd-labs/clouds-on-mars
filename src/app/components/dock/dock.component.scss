@@ -282,6 +282,15 @@ $label-col: 72px; // two 28 px step buttons + the slider's margin + its 8 px ins
   height: 24px;
 }
 
+// "Follow photo" (where there is one to follow) and "Animation", side by side at the right
+.dock__toggles {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--s-2);
+  margin-left: auto;
+}
+
 .dock__anim {
   flex: none;
   // the switch itself ends on the panel's right edge, not the toggle's padding box
@@ -825,9 +834,15 @@ $label-col: 72px; // two 28 px step buttons + the slider's margin + its 8 px ins
     display: none;
   }
 
+  // The switches get a line of their own under the date, whether there are one or two of them
+  .dock__earth {
+    flex-wrap: wrap;
+    row-gap: var(--s-2);
+    height: auto;
+  }
+
   // The date and the photo's time take two lines
   .dock__earth--shot {
-    height: auto;
 
     .dock__date--earth {
       flex-wrap: wrap;
