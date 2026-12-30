@@ -220,7 +220,7 @@ export class DockComponent {
   /** "Follow photo" is there only where there is a picture to go to: never on day maps of the whole planet. */
   readonly followOffered = computed(() => {
     if (this.heights() || this.state.baselineOn()) return false;
-    return this.vmc.on() || (this.state.view() === 'globe' && (this.acs.on() || this.state.shots()));
+    return this.vmc.isDataset() || (this.state.view() === 'globe' && (this.acs.on() || this.state.shots()));
   });
 
   /** The step and skip buttons, named after what they move by. */

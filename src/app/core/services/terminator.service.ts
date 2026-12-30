@@ -64,7 +64,8 @@ export class TerminatorService {
     return UV[id] ?? [];
   });
 
-  private readonly photo = computed(() => (this.vmc.on() ? this.vmc.current() : null));
+  /** The photo's own time counts where it is the map, and where the map has no exact times of its own. */
+  private readonly photo = computed(() => (this.vmc.isDataset() || (this.vmc.on() && !this.uv().length) ? this.vmc.current() : null));
 
   /** Why the switch cannot act on what is on screen. */
   readonly blocked = computed<TerminatorBlock | null>(() => {

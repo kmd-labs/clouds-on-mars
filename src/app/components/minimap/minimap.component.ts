@@ -59,9 +59,9 @@ export class MinimapComponent {
     return width >= MIN_W && top >= HEADER_BOTTOM ? { width, top } : null;
   });
 
-  /** The day's photo where it lies; a box over the ±180° line is drawn on both sides. */
+  /** The VMC dataset's photo where it lies; a box over the ±180° line is drawn on both sides. */
   readonly photo = computed(() => {
-    const image = this.vmc.on() ? this.vmc.current() : null;
+    const image = this.vmc.isDataset() ? this.vmc.current() : null;
     if (!image) return null;
     const { west, east, north, south } = image.map.extent;
     const width = east > west ? east - west : east - west + 360;

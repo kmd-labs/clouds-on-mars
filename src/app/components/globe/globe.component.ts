@@ -40,7 +40,7 @@ import { WindLayer } from './wind.layer';
 import { ShapesLayer } from './shapes.layer';
 import { TwilightLayer } from './twilight.layer';
 import { TwilightService } from '../../core/services/twilight.service';
-import { PHOTO_GLSL, PHOTO_MIX, VmcLayer, photoUniforms } from './vmc.layer';
+import { VmcLayer, photoUniforms } from './vmc.layer';
 import { VmcImage, VmcService } from '../../core/services/vmc.service';
 import { AcsService, acsDate } from '../../core/services/acs.service';
 import { AcsProfile } from '../../core/models/profiles.model';
@@ -578,17 +578,13 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.requestRender();
   }
 
-  /** Put the shown day's VMC photo on the planet, or take it off. */
+  /** Outline where the shown day's VMC photo was taken. The photo itself is on the planet only as its own dataset. */
   private applyPhoto(): void {
-    // The VMC picture dataset already has the photo on the planet: it is not laid on a second time
     const want = this.vmc.on() && !this.vmc.isDataset() ? this.vmc.current() : null;
     const near = [this.vmc.previous(), this.vmc.next()].filter(i => i !== null);
     const playing = this.state.playing();
-    // The clouds are never recoloured: the photo under them is dimmed a little instead, more under white clouds
-    const gain = !this.state.layers().clouds ? 1 : this.state.style() === 'natural' ? 0.55 : 0.78;
     if (!this.renderer || (!want && !this.vmcLayer)) return;
     this.vmcLayer ??= new VmcLayer(this.photo, this.R, this.renderer.getPixelRatio(), this.globeGroup, this.mapGroup, () => this.requestRender());
-    this.photo['uPhotoGain'].value = gain;
     this.vmcLayer.set(want, near, playing);
   }
 
@@ -618,8 +614,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     if (!turn || turn.nonce === this.handledTurn) return;
     this.handledTurn = turn.nonce;
     const { centre, extent } = turn.image.map;
-    // With "Follow photo" on, one mechanism moves the camera: a button asking for the photo only wakes it
-    if (this.state.follow()) {
+    // Where the photo is what is followed, asking for it only wakes the following
+    if (this.state.follow() && this.vmc.isDataset()) {
       if (turn.force) {
         this.follow.resume();
         this.requestRender();
@@ -668,7 +664,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.handledProfileTurn = turn.nonce;
     const { lat, lon } = turn.profile;
     // Where the profile is what is followed, asking for it only wakes the following
-    if (!this.mapOn && this.state.follow() && !this.vmc.on() && (this.acs.isDataset() || !this.state.shots())) {
+    if (!this.mapOn && this.state.follow() && !this.vmc.isDataset() && (this.acs.isDataset() || !this.state.shots())) {
       if (turn.force) {
         this.follow.resume();
         this.requestRender();
@@ -940,7 +936,6 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         uW: { value: this.dayWeights },
         uShowCaps: { value: 1 },
         uSunDir: { value: this.sunDir },
-        ...this.photo,
         ...this.term
       },
       vertexShader: `
@@ -1035,7 +1030,6 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         varying vec3 vNormal;
         varying vec3 vViewNormal;
         varying vec3 vViewDir;
-        ${PHOTO_GLSL}
         ${TERMINATOR_GLSL}
         void main() {
           float relief = texture2D(uRelief, vUv).r;
@@ -1117,7 +1111,6 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
           col = mix(col, vec3(0.93, 0.70, 0.52), pow(1.0 - ndv, 3.0) * 0.35 * (1.0 - plain) * (1.0 - brief));
           // The briefing planets' rim light, blue or warm: kept to the very edge, further in it reads as thin cloud
           col += mix(vec3(0.14, 0.38, 0.87) * pow(1.0 - ndv, 6.0), vec3(0.15, 0.06, 0.05) * pow(1.0 - ndv, 5.0), oxide) * brief;
-          ${PHOTO_MIX}
           // Night side of the picture's moment (terminator.layer.ts): dimmed, a little cooler
           col *= mix(vec3(1.0), vec3(0.19, 0.22, 0.31), nightAt(vUv));
           gl_FragColor = vec4(col, 1.0);
@@ -2006,7 +1999,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     const meta = this.data.meta();
     if (!meta || this.data.status() !== 'ready' || this.state.shownIndex() < 0) return undefined;
     if (this.state.view() === 'heights' || this.state.baselineOn()) return null;
-    if (this.vmc.on()) {
+    if (this.vmc.isDataset()) {
       if (this.vmc.status() !== 'ready') return this.vmc.status() === 'error' ? null : undefined;
       const image = this.vmc.current();
       // A day without a photo: the camera stays where it is

@@ -225,7 +225,7 @@ export const EN: Dict = {
     window: 'IMAGE',
     toggle: 'VMC photos',
     about:
-      'Visible-light photos from the Visual Monitoring Camera on ESA’s Mars Express, laid on the planet under the clouds. KMD Labs solved where each one lies from the planet’s edge and surface markings: median error 10–30 km for 20 of 21 pictures, 67 km for 26 Nov 2025, more near the edge. That holds for the surface; high clouds may appear shifted by tens of km. The photos show visible light, the cloud maps mostly ultraviolet: the two do not always show the same clouds.',
+      'Visible-light photos from the Visual Monitoring Camera on ESA’s Mars Express, in the IMAGE window; a thin line on the planet marks where each was taken. To see the photo on the globe itself, choose Mars Express VMC in Dataset. KMD Labs solved where each one lies from the planet’s edge and surface markings: median error 10–30 km for 20 of 21 pictures, 67 km for 26 Nov 2025, more near the edge. That holds for the surface; high clouds may appear shifted by tens of km. The photos show visible light, the cloud maps mostly ultraviolet: the two do not always show the same clouds.',
     blocked: {
       heights: 'VMC photos are shown on the globe and the 2D map only.',
       baseline: 'VMC photos belong to single days: not shown with the seasonal baseline.',
@@ -239,8 +239,8 @@ export const EN: Dict = {
     wide: 'Its southern strip is seen very obliquely: placement is less exact there.',
     light: 'Visible light: clouds can differ from the map.',
     source: 'Source file (PDS)',
-    showGlobe: 'Show on globe',
-    showMap: 'Show on map',
+    showGlobe: 'Show the place',
+    showMap: 'Show the place',
     previous: 'Previous photo',
     next: 'Next photo',
     enlarge: 'Enlarge the photo',

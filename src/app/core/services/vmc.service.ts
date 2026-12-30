@@ -128,8 +128,8 @@ export class VmcService {
       if (!this.fromLink || this.status() !== 'ready' || this.state.shownIndex() < 0) return;
       // Only the linked day counts: without a photo there, a later one must not turn the globe by itself
       this.fromLink = false;
-      // The globe turns to it; the 2D map shows the whole planet anyway
-      if (image) untracked(() => this.turn(image, this.state.view() === 'globe'));
+      // The globe turns to it (beside a single scan, to the scan); the 2D map shows the whole planet anyway
+      if (image && (this.isDataset() || !this.state.shots())) untracked(() => this.turn(image, this.state.view() === 'globe'));
     });
   }
 
@@ -150,8 +150,9 @@ export class VmcService {
     this.state.playing.set(false);
     this.state.vmcPick.set(this.available().filter(i => vmcDate(i) === date).indexOf(image));
     this.state.setFrame(frame);
-    // With "Follow photo" off, asking for a photo still turns to it; with it on, the following does
-    this.turn(image, !this.state.follow());
+    // Nothing follows the photo (the switch is off, or another source is on the globe): turn to it, but beside single
+    // scans or images leave the globe to the one on screen
+    this.turn(image, !this.state.follow() || (!this.isDataset() && !this.state.shots()));
   }
 
   /** From a dataset without photo dates: open the showcase day. */

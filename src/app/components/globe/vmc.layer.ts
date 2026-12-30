@@ -1,6 +1,6 @@
 /**
- * The VMC photo on the globe and the 2D map. The picture itself is mixed into the planet's own shader (so it lies on
- * the surface, under tracks and clouds); the thin outline of its footprint is a separate shell above the clouds.
+ * Where the shown day's VMC photo was taken: a thin outline of its footprint above the clouds, on the globe and the 2D
+ * map. With another source chosen the photo itself is only in the IMAGE window; the VMC dataset draws it as its map.
  */
 import * as THREE from 'three';
 import { VMC_DIR, VmcImage } from '../../core/services/vmc.service';
@@ -20,32 +20,18 @@ const PHOTO_AT = `
   }
 `;
 
-/** Declarations and the mixing step for the planet's fragment shader (`col` is the shaded surface, linear). */
-export const PHOTO_GLSL = `${PHOTO_AT}
-  uniform float uPhotoOn;
-  uniform float uPhotoGain;
-`;
-export const PHOTO_MIX = `
-  if (uPhotoOn > 0.5) {
-    vec4 photo = photoAt(vUv);
-    if (photo.a > 0.004) col = mix(col, pow(photo.rgb / photo.a, vec3(2.2)) * uPhotoGain, photo.a);
-  }
-`;
-
 export interface PhotoUniforms {
   [name: string]: THREE.IUniform;
 }
 
-/** Uniforms shared by the planet's material and the outline. */
+/** The outline's uniforms. */
 export function photoUniforms(): PhotoUniforms {
   const empty = new THREE.DataTexture(new Uint8Array(4), 1, 1, THREE.RGBAFormat);
   empty.needsUpdate = true;
   return {
     uPhoto: { value: empty },
     uPhotoBox: { value: new THREE.Vector4(-180, 180, -90, 90) },
-    uPhotoClipX: { value: 1e9 },
-    uPhotoOn: { value: 0 },
-    uPhotoGain: { value: 1 }
+    uPhotoClipX: { value: 1e9 }
   };
 }
 
@@ -161,7 +147,6 @@ export class VmcLayer {
   }
 
   private show(on: boolean): void {
-    this.uniforms['uPhotoOn'].value = on ? 1 : 0;
     for (const m of this.meshes) m.visible = on;
   }
 

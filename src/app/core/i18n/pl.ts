@@ -225,7 +225,7 @@ export const PL: Dict = {
     window: 'IMAGE',
     toggle: 'Zdjęcia VMC',
     about:
-      'Zdjęcia w świetle widzialnym z kamery Visual Monitoring Camera sondy Mars Express (ESA), położone na planecie pod chmurami. Położenie każdego wyznaczyło KMD Labs z brzegu tarczy i szczegółów powierzchni: mediana błędu 10–30 km dla 20 z 21 zdjęć, 67 km dla 26 lis 2025, przy brzegu więcej. Dotyczy to powierzchni; wysokie chmury mogą być przesunięte o dziesiątki km. Zdjęcia pokazują światło widzialne, a mapy chmur głównie ultrafiolet: nie zawsze widać na nich te same chmury.',
+      'Zdjęcia w świetle widzialnym z kamery Visual Monitoring Camera sondy Mars Express (ESA), w oknie IMAGE; cienka linia na planecie zaznacza, gdzie zrobiono każde z nich. Samo zdjęcie na globie zobaczysz po wybraniu Mars Express VMC w „Dane”. Położenie każdego wyznaczyło KMD Labs z brzegu tarczy i szczegółów powierzchni: mediana błędu 10–30 km dla 20 z 21 zdjęć, 67 km dla 26 lis 2025, przy brzegu więcej. Dotyczy to powierzchni; wysokie chmury mogą być przesunięte o dziesiątki km. Zdjęcia pokazują światło widzialne, a mapy chmur głównie ultrafiolet: nie zawsze widać na nich te same chmury.',
     blocked: {
       heights: 'Zdjęcia VMC są tylko na globie i mapie 2D.',
       baseline: 'Zdjęcia VMC dotyczą pojedynczych dni: nie ma ich przy średniej sezonowej.',
@@ -239,8 +239,8 @@ export const PL: Dict = {
     wide: 'Południowy pas widziany jest bardzo skośnie: położenie jest tam mniej dokładne.',
     light: 'Światło widzialne: chmury mogą się różnić od mapy.',
     source: 'Plik źródłowy (PDS)',
-    showGlobe: 'Pokaż na globie',
-    showMap: 'Pokaż na mapie',
+    showGlobe: 'Pokaż miejsce',
+    showMap: 'Pokaż miejsce',
     previous: 'Poprzednie zdjęcie',
     next: 'Następne zdjęcie',
     enlarge: 'Powiększ zdjęcie',
