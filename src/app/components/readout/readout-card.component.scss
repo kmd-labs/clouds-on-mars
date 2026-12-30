@@ -43,6 +43,11 @@
   p {
     margin: 0;
   }
+
+  // Phones: wide and short, so that it fits above or below the pin
+  @include respond-to("mobile") {
+    width: calc(100vw - 16px);
+  }
 }
 
 .ro__head {
@@ -101,6 +106,14 @@
 }
 
 .ro__origin {
+  display: flex;
+  flex-direction: column;
   border-top: 1px solid color("line");
   padding-top: 5px;
+
+  @include respond-to("mobile") {
+    flex-direction: row;
+    flex-wrap: wrap;
+    column-gap: 10px;
+  }
 }

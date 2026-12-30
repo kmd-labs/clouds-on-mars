@@ -161,11 +161,14 @@ export class ReadoutCardComponent {
     let at = y - 28;
     if (left + w > innerWidth - 8) left = x - gap - w;
     if (left < 8) {
-      // Narrow screens: above or below the pin
+      // Narrow screens: below or above the pin, never over it; over the dock where the room above it is too small
       left = Math.max(8, Math.min(innerWidth - w - 8, x - w / 2));
-      at = y + gap + h <= bottom ? y + gap : y - gap - h;
+      if (y + gap + h <= bottom) at = y + gap;
+      else if (y - gap - h >= top) at = y - gap - h;
+      else at = y + gap + h <= innerHeight - 8 ? y + gap : Math.max(8, y - gap - h);
+    } else {
+      at = Math.max(top, Math.min(bottom - h, at));
     }
-    at = Math.max(top, Math.min(bottom - h, at));
     card.style.transform = `translate(${Math.round(left)}px, ${Math.round(at)}px)`;
   }
 }

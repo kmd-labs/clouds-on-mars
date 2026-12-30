@@ -25,7 +25,7 @@
       }
     </div>
     @if (origin(); as o) {
-      <p class="ro__origin">{{ o.dataset }}<br />{{ t.source }}: {{ o.sources }}@if (o.date) {<br />{{ o.date }}}</p>
+      <p class="ro__origin"><span>{{ o.dataset }}</span> <span>{{ t.source }}: {{ o.sources }}</span> @if (o.date) {<span>{{ o.date }}</span>}</p>
     }
   </aside>
 }
