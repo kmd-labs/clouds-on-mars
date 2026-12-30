@@ -22,6 +22,7 @@ import { InfoTipComponent } from '../info/info-tip.component';
 import { citeToken } from '../../core/utils/cite';
 import { TerminatorNoteComponent } from '../terminator-note/terminator-note.component';
 import { playHint } from './play-hint';
+import { DayNoteButtonComponent, DayNoteComponent } from '../day-notes/day-note.component';
 
 /** Data set and key publication behind each instrument, linked in the pictures' legend. */
 const DATA_REFS: Record<string, string[]> = {
@@ -38,7 +39,7 @@ const DATA_REFS: Record<string, string[]> = {
 @Component({
   selector: 'app-dock',
   standalone: true,
-  imports: [LucideAngularModule, ButtonComponent, ToggleComponent, TooltipDirective, DualTimelineComponent, AnalysisPanelComponent, DatasetPanelComponent, VisualPanelComponent, CitedComponent, InfoTipComponent, TerminatorNoteComponent, NgTemplateOutlet],
+  imports: [LucideAngularModule, ButtonComponent, ToggleComponent, TooltipDirective, DualTimelineComponent, AnalysisPanelComponent, DatasetPanelComponent, VisualPanelComponent, CitedComponent, InfoTipComponent, TerminatorNoteComponent, NgTemplateOutlet, DayNoteComponent, DayNoteButtonComponent],
   templateUrl: './dock.component.html',
   styleUrl: './dock.component.scss'
 })

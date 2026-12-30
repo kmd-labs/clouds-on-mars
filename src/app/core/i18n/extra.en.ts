@@ -1,6 +1,21 @@
 import { ExtraDict } from './extra.types';
 
 export const EXTRA_EN: ExtraDict = {
+  notes: {
+    title: 'What to see',
+    previous: 'Previous note',
+    next: 'Next note',
+    close: 'Close the note',
+    items: {
+      'tes-belt': 'Along its tracks of this day TES measured about four times more water ice between 10° S and 30° N than at 30–60° N. This is the season of the low-latitude cloud belt [@clancy1996].',
+      'moc-volcanoes': 'Bluish-white cloud covers the western slopes of Olympus Mons and Elysium Mons in this MOC colour map. The bright oval in the far south is the Hellas basin, where white can also be frost.',
+      'marci-belt': 'Late northern spring (Ls 68°): MARCI’s mean water-ice optical depth is 0.14 between 10° S and 30° N, and 0.02 at 30–60° N. The low-latitude cloud belt forms in this season [@clancy1996].',
+      elysium: 'A compact cloud sits on Elysium Mons in the Hope and MAVEN maps of this day. The Mars Express photo taken at 20:34 UTC shows a pale patch there too, close to the edge of what the camera saw.',
+      'acs-south': 'At 32.6° S, 286.5° E, ACS looked at the Sun through the atmosphere and found water ice as high as 52 km. It is one profile at one place, not a map of the cloud.',
+      twilight: 'On 1–3 December MAVEN saw six clouds beyond the day side still lit by the Sun, at least 28–50 km high. AI picked them out by eye; no scientist has checked them.',
+      'acs-highest': 'The highest of the nine ACS profiles in the app: water ice up to 54.5 km, at 48.5° S, 318.9° E.'
+    }
+  },
   share: { label: 'Share this view', copied: 'Link copied', failed: 'Could not copy the link' },
   readout: {
     title: 'Value at this place',

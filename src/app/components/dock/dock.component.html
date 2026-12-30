@@ -29,6 +29,7 @@
     @if (bp.tablet()) {
       <app-terminator-note />
     }
+    <app-day-note />
     @if (!heights() && !shapes.map() && emptyNotice(); as note) {
       <p class="dock__notice"><lucide-icon [img]="icons.Info" [size]="13" aria-hidden="true"></lucide-icon>{{ note }}</p>
     }
@@ -66,6 +67,8 @@
           <lucide-icon [img]="showOptions() ? icons.ChevronDown : icons.ChevronUp" [size]="16" aria-hidden="true"></lucide-icon>
           <span class="dock__handle-text">{{ showOptions() ? t.panel.sheetCollapse : t.panel.sheetExpand }}</span>
         </button>
+        <!-- The date row has no room on a phone: the day notes' button stands beside the handle -->
+        <app-day-note-button class="dock__look" />
       }
 
       <!-- The selected day on both calendars: Mars above the timeline (with the season badge), Earth below it -->
@@ -73,6 +76,7 @@
         @if (r) {
           <p class="dock__date dock__date--mars" aria-live="polite"><i>{{ t.mars }}</i><span class="dock__date-text">{{ r.mars }}</span></p>
           <div class="dock__meta">
+            <app-day-note-button />
             <!-- Wide screens: the day's count of detected shapes sits in this row, which keeps its height -->
             @if (!bp.tablet() && shapeCount(); as note) {
               <span class="dock__found" [attr.aria-live]="state.playing() ? 'off' : 'polite'"><lucide-icon [img]="icons.Shapes" [size]="13" aria-hidden="true"></lucide-icon>{{ note }}<ng-container [ngTemplateOutlet]="twilightExtra"></ng-container></span>

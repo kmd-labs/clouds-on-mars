@@ -1,6 +1,21 @@
 import { ExtraDict } from './extra.types';
 
 export const EXTRA_PL: ExtraDict = {
+  notes: {
+    title: 'Co zobaczyć',
+    previous: 'Poprzednia notatka',
+    next: 'Następna notatka',
+    close: 'Zamknij notatkę',
+    items: {
+      'tes-belt': 'Na swoich śladach z tego dnia TES zmierzył około cztery razy więcej lodu wodnego między 10° S a 30° N niż na 30–60° N. To pora pasa chmur na niskich szerokościach [@clancy1996].',
+      'moc-volcanoes': 'Na tej barwnej mapie MOC niebieskobiała chmura okrywa zachodnie stoki Olympus Mons i Elysium Mons. Jasny owal daleko na południu to basen Hellas, gdzie biel może też być szronem.',
+      'marci-belt': 'Późna północna wiosna (Ls 68°): średnia grubość optyczna lodu wodnego z MARCI wynosi 0,14 między 10° S a 30° N i 0,02 na 30–60° N. W tej porze powstaje pas chmur na niskich szerokościach [@clancy1996].',
+      elysium: 'Na mapach Hope i MAVEN z tego dnia na Elysium Mons leży zwarta chmura. Zdjęcie Mars Express z 20:34 UTC też pokazuje tam jasną plamę, blisko krawędzi obszaru widzianego przez kamerę.',
+      'acs-south': 'W punkcie 32,6° S, 286,5° E instrument ACS patrzył na Słońce przez atmosferę i wykrył lód wodny aż do 52 km. To jeden profil z jednego miejsca, nie mapa chmury.',
+      twilight: 'Od 1 do 3 grudnia MAVEN widział za dzienną stroną sześć chmur wciąż oświetlonych przez Słońce, na wysokości co najmniej 28–50 km. Wybrała je na oko AI; żaden naukowiec ich nie sprawdził.',
+      'acs-highest': 'Najwyższy z dziewięciu profili ACS w aplikacji: lód wodny do 54,5 km, w punkcie 48,5° S, 318,9° E.'
+    }
+  },
   share: { label: 'Udostępnij ten widok', copied: 'Skopiowano link', failed: 'Nie udało się skopiować linku' },
   readout: {
     title: 'Wartość w tym miejscu',

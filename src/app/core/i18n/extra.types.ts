@@ -1,5 +1,9 @@
+import { DayNoteId } from '../constants/day-notes';
+
 /** Texts of the smaller tools (value readout, share link, day notes), kept apart from the large dictionaries. */
 export interface ExtraDict {
+  /** "What to see" (core/constants/day-notes.ts); texts may carry citation tokens. */
+  notes: { title: string; previous: string; next: string; close: string; items: Record<DayNoteId, string> };
   share: { label: string; copied: string; failed: string };
   readout: {
     title: string;
