@@ -1,0 +1,37 @@
+/** Texts of the smaller tools (value readout, share link, day notes), kept apart from the large dictionaries. */
+export interface ExtraDict {
+  readout: {
+    title: string;
+    close: string;
+    measured: string;
+    estimated: string;
+    average: string;
+    noData: string;
+    picture: string;
+    detected: string;
+    loading: string;
+    error: string;
+    playing: string;
+    near: string;
+    levels: { veryLow: string; low: string; moderate: string; high: string; top: string };
+    /** {level}, {max} */
+    onScale: string;
+    relative: string;
+    co2: string;
+    pictureNote: string;
+    pointsNote: string;
+    noDataNote: string;
+    /** {days} of the average */
+    averageDays: string;
+    /** {days} */
+    fromEarlier: string;
+    interpolated: string;
+    typical: string;
+    modelled: string;
+    occurrence: string;
+    source: string;
+    wholeDay: string;
+    /** {from}, {to} */
+    lsRange: string;
+  };
+}

@@ -1,6 +1,8 @@
 import { Dict } from './i18n.types';
+import { EXTRA_EN } from './extra.en';
 
 export const EN: Dict = {
+  ...EXTRA_EN,
   htmlLang: 'en',
   docTitle: 'KMD · Clouds on Mars',
   langName: 'English',

@@ -1,3 +1,4 @@
+import { ExtraDict } from './extra.types';
 export type Lang = 'en' | 'pl';
 
 /**
@@ -24,7 +25,7 @@ export interface PictureText {
   gapLabel?: string;
 }
 
-export interface Dict {
+export interface Dict extends ExtraDict {
   htmlLang: string;
   docTitle: string;
   langName: string;

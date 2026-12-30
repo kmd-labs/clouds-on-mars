@@ -11,6 +11,8 @@
  */
 import { DayPlayer } from './day-player';
 import { FollowCamera, FollowSubject } from './follow-camera';
+import { TapPick } from './tap-pick';
+import { ReadoutService } from '../../core/services/readout.service';
 import {
   AfterViewInit,
   Component,
@@ -161,6 +163,9 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   private readonly column = inject(SideWindowsService);
   private handledProfileTurn = 0;
   private readonly globeView = inject(GlobeViewService);
+  /** A tap reads the value at that place (tap-pick.ts). */
+  private readonly readout = inject(ReadoutService);
+  private tapPick?: TapPick;
 
   /** The VMC photo on the surface; off (and nothing downloaded) until the photos are switched on. */
   private readonly photo = photoUniforms();
@@ -339,6 +344,12 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   };
 
   constructor() {
+    // A new or closed pin is drawn with the next frame
+    effect(() => {
+      this.readout.point();
+      this.requestRender();
+    });
+
     effect(() => {
       const dark = this.theme.isDark();
       if (this.scene) this.scene.background = new THREE.Color(this.theme.getTokenColor('globe-bg', '#f5f7fb'));
@@ -517,6 +528,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.controls?.dispose();
     this.disposables.forEach(d => d.dispose());
     this.player?.dispose();
+    this.tapPick?.dispose();
+    this.readout.close();
     this.vmcLayer?.dispose();
     this.termLayer?.dispose();
     this.twilightLayer?.dispose();
@@ -818,6 +831,18 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.initBackdrop();
     this.initReframe(canvas);
     this.initHand(canvas);
+    this.tapPick = new TapPick({
+      canvas,
+      readout: this.readout,
+      camera: () => this.camera,
+      mapCamera: () => this.orthoCam,
+      mapOn: () => this.mapOn,
+      R: this.R,
+      latLonToVec: (lat, lon, r, target) => this.latLonToVec(lat, lon, r, target),
+      busy: () => this.state.openMenu() !== null,
+      split: () => (this.compareOn() ? this.state.split() : 1),
+      requestRender: () => this.requestRender()
+    });
     this.initWind(w, h);
   }
 
@@ -1911,6 +1936,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     if (this.mapOn) this.drawMap(dt);
     else this.drawGlobe(dt);
     this.drawShapes();
+    this.tapPick?.frame();
 
     // Carry on only while something is animating (a glide, a fade, a flight, playback) or changed during the frame
     const busy = !!this.flight || turning || !!this.mapTween || this.dayBusy || termBusy || this.dirty || (!!this.wind?.animating && !document.hidden);

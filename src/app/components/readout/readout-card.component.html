@@ -1,0 +1,31 @@
+@let t = i18n.t().readout;
+@if (place(); as p) {
+  <span #pin class="pin" aria-hidden="true"></span>
+  <aside #card class="ro glass-panel" [attr.aria-label]="t.title">
+    <header class="ro__head">
+      <div>
+        <p class="ro__coords">{{ p.coords }}</p>
+        <p class="ro__near">{{ p.near }}</p>
+      </div>
+      <app-button variant="ghost" size="sm" [iconOnly]="true" [ariaLabel]="t.close" (btnClick)="close()">
+        <lucide-icon [img]="closeIcon" [size]="14" aria-hidden="true"></lucide-icon>
+      </app-button>
+    </header>
+    <div class="ro__body" role="status">
+      @if (content(); as c) {
+        @if (c.badge) {
+          <span [class]="'ro__badge ro__badge--' + c.kind">{{ c.badge }}</span>
+        }
+        @if (c.value) {
+          <b class="ro__value">{{ c.value }}</b>
+        }
+        @for (line of c.lines; track $index) {
+          <p>{{ line }}</p>
+        }
+      }
+    </div>
+    @if (origin(); as o) {
+      <p class="ro__origin">{{ o.dataset }}<br />{{ t.source }}: {{ o.sources }}@if (o.date) {<br />{{ o.date }}}</p>
+    }
+  </aside>
+}
