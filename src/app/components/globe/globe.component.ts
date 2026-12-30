@@ -12,6 +12,7 @@
 import { DayPlayer } from './day-player';
 import { FollowCamera, FollowSubject } from './follow-camera';
 import { TapPick } from './tap-pick';
+import { CameraLinkService, LinkCamera } from '../../core/services/camera-link.service';
 import { ReadoutService } from '../../core/services/readout.service';
 import {
   AfterViewInit,
@@ -166,6 +167,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   /** A tap reads the value at that place (tap-pick.ts). */
   private readonly readout = inject(ReadoutService);
   private tapPick?: TapPick;
+  /** The camera a shared link names; while it holds, no turns of the globe's own. */
+  private readonly camLink = inject(CameraLinkService);
 
   /** The VMC photo on the surface; off (and nothing downloaded) until the photos are switched on. */
   private readonly photo = photoUniforms();
@@ -513,6 +516,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       this.applyFocus();
       this.applyTurn();
       this.applyProfileTurn();
+      this.applyLinkCamera();
+      this.camLink.read = () => this.linkCamera();
       this.animate(0);
     });
     this.buildMarkers(this.roversSvc.rovers());
@@ -529,6 +534,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.disposables.forEach(d => d.dispose());
     this.player?.dispose();
     this.tapPick?.dispose();
+    this.camLink.read = () => null;
     this.readout.close();
     this.vmcLayer?.dispose();
     this.termLayer?.dispose();
@@ -635,6 +641,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     const turn = this.vmc.turnRequest();
     if (!turn || turn.nonce === this.handledTurn) return;
     this.handledTurn = turn.nonce;
+    if (this.camLink.holds) return;
     const { centre, extent } = turn.image.map;
     // Where the photo is what is followed, asking for it only wakes the following
     if (this.state.follow() && this.vmc.isDataset()) {
@@ -671,6 +678,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     const turn = this.twilight.turnRequest();
     if (!turn || turn.nonce === this.handledTwilightTurn) return;
     this.handledTwilightTurn = turn.nonce;
+    if (this.camLink.holds) return;
     if (this.mapOn) {
       this.panMap(turn.lat, turn.lon, 0.2);
       return;
@@ -684,6 +692,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     const turn = this.acs.turnRequest();
     if (!turn || turn.nonce === this.handledProfileTurn) return;
     this.handledProfileTurn = turn.nonce;
+    if (this.camLink.holds) return;
     const { lat, lon } = turn.profile;
     // Where the profile is what is followed, asking for it only wakes the following
     if (!this.mapOn && this.state.follow() && !this.vmc.isDataset() && (this.acs.isDataset() || !this.state.shots())) {
@@ -707,10 +716,44 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
 
   /** Smoothly orbit the camera to look straight down at a site. */
   flyTo(lat: number, lon: number, altitude = 3.2): void {
+    this.camLink.moved = true;
     const to = this.latLonToVec(lat, lon, this.R + altitude);
     this.flight = { from: this.camera.position.clone(), to, t: 0 };
     this.follow.stop();
     this.requestRender();
+  }
+
+  /** Start where the shared link says (core/services/camera-link.service.ts). */
+  private applyLinkCamera(): void {
+    const cam = this.camLink.wanted;
+    if (!cam) return;
+    if (this.mapOn) {
+      this.mapMoved = true;
+      this.moveMap(cam.lon, cam.lat, cam.zoom, false);
+    } else {
+      this.camera.position.copy(this.latLonToVec(cam.lat, cam.lon, cam.zoom));
+      this.controls.update();
+    }
+    this.requestRender();
+  }
+
+  /** The camera as a shared link names it: the inverse of applyLinkCamera. */
+  private linkCamera(): LinkCamera | null {
+    if (this.state.view() === 'heights') return null;
+    if (this.mapOn) {
+      const f = this.currentMapFrame();
+      if (!f) return null;
+      const c = this.canvasRef.nativeElement;
+      const rect = this.usableRect(c.clientWidth, c.clientHeight);
+      return {
+        lat: f.y - ((rect.t + rect.b) / 2 - c.clientHeight / 2) * f.upp,
+        lon: f.x + ((rect.l + rect.r) / 2 - c.clientWidth / 2) * f.upp,
+        zoom: f.upp
+      };
+    }
+    const eye = this.camera.position;
+    const lon = Math.atan2(eye.z, -eye.x) / DEG - 180;
+    return { lat: Math.asin(eye.y / eye.length()) / DEG, lon: lon < -180 ? lon + 360 : lon, zoom: eye.length() };
   }
 
   /** An old link to a regional view: frame its box on the 2D map. */
@@ -718,6 +761,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     const f = this.state.focusRequest();
     if (!f || f.nonce === this.handledFocus || !this.mapOn) return;
     this.handledFocus = f.nonce;
+    if (this.camLink.holds) return;
     this.frameBox(f.box, true);
   }
 
@@ -725,6 +769,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   reframe(): void {
     this.follow.releaseZoom();
     this.follow.stop();
+    this.camLink.moved = true;
     if (this.mapOn) {
       this.frameBox(WORLD, true);
       return;
@@ -2032,8 +2077,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       on: this.state.follow(),
       nonce: this.state.followNonce(),
       instant: !this.state.animation() || (this.motionMq?.matches ?? false),
-      // A flight asked for by name (a cloud, a site) has the camera
-      held: this.touching.size > 0 || !!this.flight,
+      // A flight asked for by name (a cloud, a site) has the camera; so has the view a shared link names
+      held: this.touching.size > 0 || !!this.flight || this.camLink.holds,
       smooth,
       dt: Math.min(this.clockDt, 0.1)
     });
@@ -2175,6 +2220,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       if (this.mapMoved && cur) this.applyMapFrame(cur);
       else this.frameBox(this.mapBox, false);
     }
+    // The dock and the side windows arrive after the first frame: the link's camera is put back on the new layout
+    if (this.camLink.holds && !this.camLink.moved) this.applyLinkCamera();
     this.requestRender();
   }
 

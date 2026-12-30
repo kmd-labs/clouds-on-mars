@@ -1,6 +1,7 @@
 import { ExtraDict } from './extra.types';
 
 export const EXTRA_PL: ExtraDict = {
+  share: { label: 'Udostępnij ten widok', copied: 'Skopiowano link', failed: 'Nie udało się skopiować linku' },
   readout: {
     title: 'Wartość w tym miejscu',
     close: 'Zamknij odczyt',

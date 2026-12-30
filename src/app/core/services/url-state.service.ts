@@ -26,6 +26,8 @@ export class UrlStateService {
   private readonly acs = inject(AcsService);
   private readonly twilight = inject(TwilightService);
   private writeTimer = 0;
+  /** The link to what is on screen, up to date before the address bar is. */
+  hash = '';
   /** Off until the initial dataset and day are restored, so the hash is not overwritten too early. */
   private readonly enabled = signal(false);
 
@@ -63,7 +65,7 @@ export class UrlStateService {
       const pin = this.state.comparePin();
       const pinned = pin === null ? null : this.data.frames()[pin];
       if (pinned) p.set('p', stamp(pinned));
-      const hash = `#${p.toString()}`;
+      const hash = (this.hash = `#${p.toString()}`);
       clearTimeout(this.writeTimer);
       this.writeTimer = window.setTimeout(() => {
         if (location.hash !== hash) history.replaceState(null, '', hash);

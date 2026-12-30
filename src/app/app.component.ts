@@ -32,6 +32,7 @@ import { SideWindowsComponent } from './components/side-windows/side-windows.com
 import { AcsService } from './core/services/acs.service';
 import { VmcService } from './core/services/vmc.service';
 import { MinimapComponent } from './components/minimap/minimap.component';
+import { ShareButtonComponent } from './components/share/share-button.component';
 import { ReadoutCardComponent } from './components/readout/readout-card.component';
 import { LINK_DEFAULTS } from './core/services/mars-state.service';
 import { dayOf, hasTime, shotIndex, utcMs } from './core/utils/shots';
@@ -67,7 +68,8 @@ const SPLASH_MAX_MS = 15000;
     VisualPanelComponent,
     SideWindowsComponent,
     MinimapComponent,
-    ReadoutCardComponent
+    ReadoutCardComponent,
+    ShareButtonComponent
   ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss'

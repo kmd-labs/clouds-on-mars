@@ -1,5 +1,6 @@
 /** Texts of the smaller tools (value readout, share link, day notes), kept apart from the large dictionaries. */
 export interface ExtraDict {
+  share: { label: string; copied: string; failed: string };
   readout: {
     title: string;
     close: string;
