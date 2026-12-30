@@ -167,6 +167,15 @@
         </div>
       }
 
+      @if (bp.mobile() && !showOptions() && windLg(); as wl) {
+        <!-- Streaks on screen never go unlabelled: the collapsed sheet says what they are and their scale -->
+        <div class="dock__legend dock__legend--compact" role="group" [attr.aria-label]="t.wind.legendTitle">
+          <span class="dock__ramp" [style.background]="windRamp" aria-hidden="true"></span>
+          <span class="dock__ramp-labels"><span>0</span><span class="mono">{{ wl.top }}</span></span>
+          <span class="dock__legend-foot">{{ t.wind.notice }}</span>
+        </div>
+      }
+
       @if (bp.mobile() && showOptions()) {
         <!-- Phones: the three header panels as sections of the sheet -->
         <div class="dock__sheet">
@@ -231,11 +240,14 @@
 
               @if (windLg(); as wl) {
                 <div class="dock__legend dock__legend--wind" role="group" [attr.aria-label]="t.wind.legendTitle">
-                  <span class="dock__legend-head"><span class="dock__legend-name">{{ t.wind.legendTitle }}</span></span>
+                  <span class="dock__legend-head">
+                    <span class="dock__legend-name">{{ t.wind.legendTitle }}</span>
+                    <app-info-tip [label]="t.wind.legendTitle" [text]="wl.note"></app-info-tip>
+                  </span>
                   <span class="dock__ramp" [style.background]="windRamp" aria-hidden="true"></span>
                   <span class="dock__ramp-labels"><span>0 · {{ t.wind.legendCalm }}</span><span class="mono dock__range">{{ wl.top }}</span><span>{{ t.wind.legendStrong }}</span></span>
                   <span class="dock__legend-interp">{{ wl.levelLine }}</span>
-                  <span class="dock__legend-foot">{{ wl.note }}</span>
+                  <span class="dock__legend-foot">{{ t.wind.notice }}</span>
                 </div>
               }
 

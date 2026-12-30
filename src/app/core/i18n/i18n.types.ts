@@ -580,6 +580,10 @@ export interface Dict {
     error: string;
     legendTitle: string;
     legendNote: string;
+    /** Always shown under the legend: a model of another year, not a measurement of the day. */
+    notice: string;
+    /** Why the switch is off. */
+    blocked: { baseline: string; period: string };
     legendStatic: string;
     legendCalm: string;
     legendStrong: string;

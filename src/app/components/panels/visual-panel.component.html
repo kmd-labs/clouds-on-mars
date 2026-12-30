@@ -18,10 +18,6 @@
           <app-toggle size="sm" [fullWidth]="true" [label]="layerLabel(k)" [swatchColor]="layerSwatch(k)" [checked]="state.layers()[k]" [disabled]="noMap(k)" (checkedChange)="state.setLayer(k, $event)">
           </app-toggle>
         }
-        @if (windReady) {
-          <app-toggle size="sm" [fullWidth]="true" [label]="t.wind.label" [checked]="state.windOn()" [tooltipText]="t.wind.hint" (checkedChange)="setWind($event)">
-          </app-toggle>
-        }
       </div>
       @if (state.isPoints()) {
         <p class="pn__hint pn__hint--off">{{ t.acs.noLayer }}</p>
@@ -66,16 +62,25 @@
       @if (terminator.blocked(); as why) {
         <p class="pn__hint pn__hint--off">{{ t.terminator.blocked[why] }}</p>
       }
-      @if (windReady && state.windOn()) {
-        <div class="pn__row">
-          <app-switcher size="sm" [options]="windLevelOptions()" [value]="state.windLevel()" [ariaLabel]="t.wind.height" (valueChange)="$event && state.windLevel.set($event)">
-          </app-switcher>
-          @if (windStatus() === 'loading') {
-            <span class="pn__hint" role="status">{{ t.wind.loading }}</span>
-          } @else if (windStatus() === 'error') {
-            <span class="pn__hint vs__error" role="alert">{{ t.wind.error }}</span>
-          }
+      @if (windReady) {
+        <div class="vs__shapes">
+          <app-toggle size="sm" [fullWidth]="true" [label]="t.wind.label" [checked]="state.windOn()" [disabled]="!!windBlocked()" [tooltipText]="windHint()" (checkedChange)="setWind($event)">
+          </app-toggle>
+          <app-info-tip [label]="t.wind.label" [text]="windHint()"></app-info-tip>
         </div>
+        @if (windBlocked(); as why) {
+          <p class="pn__hint pn__hint--off">{{ t.wind.blocked[why] }}</p>
+        } @else if (state.windOn()) {
+          <div class="pn__row">
+            <app-switcher size="sm" [options]="windLevelOptions()" [value]="state.windLevel()" [ariaLabel]="t.wind.height" (valueChange)="$event && state.windLevel.set($event)">
+            </app-switcher>
+            @if (windStatus() === 'loading') {
+              <span class="pn__hint" role="status">{{ t.wind.loading }}</span>
+            } @else if (windStatus() === 'error') {
+              <span class="pn__hint vs__error" role="alert">{{ t.wind.error }}</span>
+            }
+          </div>
+        }
       }
     </section>
 

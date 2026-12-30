@@ -692,21 +692,26 @@ export const PL: Dict = {
     { term: 'Rok marsjański (RM)', def: 'Kolejna numeracja lat na Marsie; 1. rok marsjański zaczął się 11 kwietnia 1955 r. [@piqueux2015].' },
     { term: 'Mapa dzienna i luki', def: 'Każda mapa zawiera obserwacje z jednej ziemskiej doby. Luki między orbitami można wypełnić trybami A (ostatnie dni), C (interpolacja), D (typowa pora roku) lub E (model statystyczny); wypełnione komórki są oznaczone jako szacunki.' }
   ],
-  glossaryWind: { term: 'Smugi wiatru', def: 'To nie obserwacje: nikt nie mierzy wiatru na całym Marsie. Pokazują typowy wiatr danej pory roku z modelu klimatycznego NASA Ames [@ames-mcmc].' },
+  glossaryWind: { term: 'Smugi wiatru', def: 'To nie obserwacje z tego dnia: nikt nie mierzy wiatru na całym Marsie. Pokazują reanalizę (model klimatyczny zasilany pomiarami z orbity) tej samej pory roku w 33. roku marsjańskim [@openmars,@openmars-data].' },
   wind: {
     label: 'Wiatr (model)',
-    hint: 'Animowane smugi wiatru z modelu klimatycznego: typowy wiatr o tej porze roku, nie pomiar z tego dnia',
+    hint: 'Animowane smugi wiatru z modelu: ta sama pora roku w 33. roku marsjańskim (2016), nie pomiar z tego dnia',
     on: 'Wiatr',
     height: 'Wysokość',
     levels: { sfc: 'Przy gruncie', cld: 'Poziom chmur' },
     levelHints: {
-      sfc: 'Najniższa warstwa modelu, kilkadziesiąt metrów nad gruntem',
+      sfc: 'Najniższy poziom modelu, ok. 5 m nad gruntem',
       cld: 'Ok. 25 km nad gruntem, gdzie leży wiele chmur z lodu wodnego'
     },
     loading: 'Wczytywanie modelu wiatru…',
     error: 'Nie udało się wczytać modelu wiatru',
     legendTitle: 'Wiatr (model)',
-    legendNote: 'Typowy wiatr o tej porze roku, w roku bez dużych burz pyłowych, z modelu klimatycznego Marsa NASA Ames (średnia z doby marsjańskiej), nie pomiar z tego dnia. Przy gruncie wiatr o danej godzinie może być znacznie silniejszy i wiać z innego kierunku (wiatry stokowe, pływy). Animacja jest przyspieszona: prawdziwy wiatr jest znacznie wolniejszy, niż wygląda.',
+    legendNote: 'Żadna publiczna reanaliza nie sięga 2025 roku, więc każdy dzień pokazuje wiatr o tej samej porze roku (Ls) w 33. roku marsjańskim (2016) z OpenMARS: modelu klimatu Marsa zasilanego temperaturami i pyłem zmierzonymi przez Mars Climate Sounder. Pogoda różni się między latami. To średnia z doby marsjańskiej: o danej godzinie wiatr może być znacznie silniejszy i wiać w inną stronę. Animacja jest przyspieszona.',
+    notice: 'Wiatr: model, ta sama pora roku w 33. roku marsjańskim (2016), nie pomiar z tego dnia',
+    blocked: {
+      baseline: 'Wyłączone przy poziomie sezonowym: wiatr dotyczy pojedynczych dni.',
+      period: 'Tylko dla dni od 1 października do 25 grudnia 2025 r.'
+    },
     legendStatic: 'Ograniczony ruch: krótkie strzałki pokazują kierunek (jasny koniec = dokąd płynie powietrze).',
     legendCalm: 'słaby',
     legendStrong: 'silny',

@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /**
- * Modelled winds for the wind layer: NASA Ames Mars Climate Modeling Center (MCMC) FV3-based Mars GCM,
+ * NOT USED BY THE APP: the wind layer takes its data from fetch-openmars-wind.mjs.
+ *
+ * Modelled winds, first version: NASA Ames Mars Climate Modeling Center (MCMC) FV3-based Mars GCM,
  * reference simulation "Beta Output Release 1" (2023), one full Mars year (the 6th simulated year).
  *
  *   Citation: NASA Ames Mars Climate Modeling Center (2023). NASA Ames Mars Climate Modeling Center Beta Output

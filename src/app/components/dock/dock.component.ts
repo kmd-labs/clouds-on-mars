@@ -106,10 +106,10 @@ export class DockComponent {
   // ---- modelled wind layer
 
   readonly windRamp = windRampCss();
-  /** Legend of the wind streaks: colour scale in m/s and km/h, what height, and the "modelled" note. */
+  /** Legend of the wind streaks: colour scale in m/s and km/h, what height, and that it is a model of another year. */
   readonly windLg = computed(() => {
     const idx = this.windSvc.index();
-    if (!this.state.windOn() || !idx || this.heights()) return null;
+    if (!this.state.windOn() || !idx || this.heights() || this.windSvc.blocked()) return null;
     const w = this.i18n.t().wind;
     const level = this.state.windLevel();
     const vmax = idx.levels[level].vmax;

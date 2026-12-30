@@ -43,10 +43,11 @@ const ALL_REFERENCES: readonly Reference[] = [
   { id: 'heavens2010', authors: 'Heavens, N. G., Benson, J. L., Kass, D. M. et al.', short: 'Heavens et al.', year: 2010, title: 'Water ice clouds over the Martian tropics during northern summer', source: 'Geophys. Res. Lett. 37, L18202', url: 'https://doi.org/10.1029/2010GL044610' },
   { id: 'hernandez2021', authors: 'Hernández-Bernal, J., Sánchez-Lavega, A., del Río-Gaztelurrutia, T. et al.', short: 'Hernández-Bernal et al.', year: 2021, title: 'An Extremely Elongated Cloud Over Arsia Mons Volcano on Mars: I. Life Cycle', source: 'J. Geophys. Res. Planets 126, e2020JE006517', url: 'https://doi.org/10.1029/2020JE006517' },
   { id: 'hess1980', authors: 'Hess, S. L., Ryan, J. A., Tillman, J. E. et al.', short: 'Hess et al.', year: 1980, title: 'The annual cycle of pressure on Mars measured by Viking Landers 1 and 2', source: 'Geophys. Res. Lett. 7, 197–200', url: 'https://doi.org/10.1029/GL007i003p00197' },
+  { id: 'openmars', authors: 'Holmes, J. A., Lewis, S. R., Patel, M. R.', short: 'Holmes et al.', year: 2020, title: 'OpenMARS: A global record of martian weather from 1999 to 2015', source: 'Planet. Space Sci. 188, 104962', url: 'https://doi.org/10.1016/j.pss.2020.104962' },
+  { id: 'openmars-data', authors: 'Holmes, J., Streeter, P., Lewis, S., Patel, M., Rajendran, K.', short: 'Holmes et al.', year: 2023, title: 'OpenMARS continuous MY28-35 standard database', source: 'The Open University (data set), CC BY 4.0', url: 'https://doi.org/10.21954/ou.rd.24573205.v3' },
   { id: 'jakosky2015', authors: 'Jakosky, B. M., Lin, R. P., Grebowsky, J. M. et al.', short: 'Jakosky et al.', year: 2015, title: 'The Mars Atmosphere and Volatile Evolution (MAVEN) Mission', source: 'Space Sci. Rev. 195, 3–48', url: 'https://doi.org/10.1007/s11214-015-0139-x' },
   { id: 'james1992', authors: 'James, P. B., Kieffer, H. H., Paige, D. A.', short: 'James et al.', year: 1992, title: 'The seasonal cycle of carbon dioxide on Mars', source: 'In Mars, Univ. of Arizona Press, 934–968', url: 'https://ui.adsabs.harvard.edu/abs/1992mars.book..934J' },
   { id: 'jones2021', authors: 'Jones, A. R., Wolff, M., Alshamsi, M. et al.', short: 'Jones et al.', year: 2021, title: 'The Emirates Exploration Imager (EXI) Instrument on the Emirates Mars Mission (EMM) Hope Mission', source: 'Space Sci. Rev. 217, 81', url: 'https://doi.org/10.1007/s11214-021-00852-5' },
-  { id: 'ames-mcmc', authors: 'Kahre, M., Urata, R., Wilson, R. J.', short: 'NASA Ames MCMC', year: 2023, title: 'NASA Ames Mars Climate Modeling Center Beta Output Release 1', source: 'NASA (data set)', url: 'https://doi.org/10.25966/rjgg-r639' },
   { id: 'kiliani2015', authors: 'Kiliani, J., Baumgarten, G., Lübken, F.-J. et al.', short: 'Kiliani et al.', year: 2015, title: 'Impact of particle shape on the morphology of noctilucent clouds', source: 'Atmos. Chem. Phys. 15, 12897–12907', url: 'https://doi.org/10.5194/acp-15-12897-2015' },
   { id: 'king2013', authors: 'King, M. D., Platnick, S., Menzel, W. P. et al.', short: 'King et al.', year: 2013, title: 'Spatial and Temporal Distribution of Clouds Observed by MODIS Onboard the Terra and Aqua Satellites', source: 'IEEE Trans. Geosci. Remote Sens. 51, 3826–3852', url: 'https://doi.org/10.1109/TGRS.2012.2227333' },
   { id: 'kleinbohl2009', authors: 'Kleinböhl, A., Schofield, J. T., Kass, D. M. et al.', short: 'Kleinböhl et al.', year: 2009, title: 'Mars Climate Sounder limb profile retrieval of atmospheric temperature, pressure, and dust and water ice opacity', source: 'J. Geophys. Res. Planets 114, E10006', url: 'https://doi.org/10.1029/2009JE003358' },
@@ -88,7 +89,7 @@ const ALL_REFERENCES: readonly Reference[] = [
 ];
 
 /** Works cited only for the wind layer stay out of the list and its numbering while the layer is off. */
-const WIND_ONLY = ['ames-mcmc'];
+const WIND_ONLY = ['openmars', 'openmars-data'];
 export const REFERENCES: readonly Reference[] = ALL_REFERENCES.filter(r => WIND_LAYER_READY || !WIND_ONLY.includes(r.id));
 
 const BY_ID = new Map(REFERENCES.map((r, i) => [r.id, { ref: r, no: i + 1 }]));

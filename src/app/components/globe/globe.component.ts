@@ -6,7 +6,8 @@
  * Basemap: HRSC/MOLA blended hillshade, USGS Astrogeology (public domain).
  * Briefing planets' contours: MOLA MEGDR gridded topography, 4 px/degree, NASA PDS (Smith et al. 2001, doi:10.1029/2000JE001364).
  * Clouds: MRO MARCI water-ice optical depth, MSSS/SSI (Wolff et al. 2019, Icarus 332, 24-49).
- * Wind streaks: NASA Ames Mars Climate Modeling Center FV3 Mars GCM, Beta Output Release 1 (doi:10.25966/rjgg-r639), modelled not measured.
+ * Wind streaks: OpenMARS reanalysis (Holmes et al. 2020; doi:10.21954/ou.rd.24573205.v3, CC BY 4.0), the same season in Mars Year 33:
+ * a model, not measured on the shown day.
  */
 import { DayPlayer } from './day-player';
 import { FollowCamera, FollowSubject } from './follow-camera';
@@ -20,7 +21,8 @@ import {
   ViewChild,
   effect,
   inject,
-  untracked
+  untracked,
+  DestroyRef
 } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import * as THREE from 'three';
@@ -315,7 +317,9 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   private windV = new Float32Array(0);
   private windKey = '';
   /** What the layer should show, written by the effect and read by syncWind (also from setView). */
-  private windWant = { on: false, level: 'sfc' as WindLevel, ls: 90 };
+  private windWant = { on: false, level: 'sfc' as WindLevel };
+  /** The playback clock's place between frames (null while paused): the wind glides with it. */
+  private windAt: number | null = null;
   private motionMq?: MediaQueryList;
   private readonly onMotion = () => {
     this.wind?.setReduced(!!this.motionMq?.matches);
@@ -433,10 +437,15 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       if (this.renderer) this.applyOverlays();
     });
 
+    inject(DestroyRef).onDestroy(this.state.onPlayPosition(p => (this.windAt = p)));
+
     effect(() => {
       const view = this.state.view();
       const status = this.windSvc.status();
-      this.windWant = { on: this.state.windOn() && view !== 'heights', level: this.state.windLevel(), ls: this.state.frame()?.ls ?? 90 };
+      this.windWant = { on: this.state.windOn() && view !== 'heights' && !this.windSvc.blocked(), level: this.state.windLevel() };
+      // Another day, or its file has arrived
+      this.state.frame();
+      this.windSvc.arrived();
       this.theme.isDark();
       // Load the model the first time it is wanted (outside the effect, which must not write signals)
       if (this.state.windOn() && status === 'idle') queueMicrotask(() => void this.windSvc.ensure());
@@ -824,29 +833,50 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.motionMq.addEventListener('change', this.onMotion);
   }
 
-  /** Push the wanted wind state (on/off, height, season) into the layer. */
+  /** Push the wanted wind state (on/off, height, day) into the layer. */
   private syncWind(): void {
     const w = this.wind;
     if (!w) return;
-    const idx = this.windSvc.index();
-    const want = this.windWant;
-    const ready = want.on && this.windSvc.status() === 'ready' && !!idx;
-    if (ready && idx) {
-      const n = idx.grid.nLon * idx.grid.nLat;
-      if (this.windU.length !== n) {
-        this.windU = new Float32Array(n);
-        this.windV = new Float32Array(n);
-        this.windKey = '';
-      }
-      const key = `${want.level}|${Math.round(want.ls * 4)}`;
-      if (key !== this.windKey && this.windSvc.fill(want.level, want.ls, this.windU, this.windV)) {
-        const levelChanged = this.windKey.split('|')[0] !== want.level;
-        this.windKey = key;
-        w.setField(idx.grid.nLon, idx.grid.nLat, idx.grid.step, this.windU, this.windV, idx.levels[want.level].vmax, levelChanged);
-      }
-    }
-    w.show(ready, this.mapOn ? WORLD : null);
+    this.stepWind();
+    // Nothing is shown before the first field has arrived, nor after a failed download
+    const on = this.windWant.on && !!this.windKey && this.windSvc.status() === 'ready';
+    w.show(on, this.mapOn ? WORLD : null);
     this.requestRender();
+  }
+
+  /**
+   * The field of the moment: the shown frame's day, and while playing a blend with the next frame's day, so the
+   * streaks turn gradually and carry on. A shot by shot frame has the wind of its day. Returns whether the layer
+   * received its first field.
+   */
+  private stepWind(): boolean {
+    const w = this.wind;
+    const idx = this.windSvc.index();
+    const { on, level } = this.windWant;
+    if (!w || !idx || !on) return false;
+    const frames = this.data.frames();
+    const n = frames.length;
+    if (!n) return false;
+    const playing = this.state.playing() && this.windAt !== null;
+    const at = Math.max(0, Math.min(n - 1, playing ? this.windAt! : this.state.frameIndex()));
+    const i = Math.floor(at);
+    const from = frames[i].date.slice(0, 10);
+    const to = frames[Math.min(n - 1, i + 1)].date.slice(0, 10);
+    const mix = from === to ? 0 : Math.round((at - i) * 40) / 40;
+    if (playing) this.windSvc.prefetch(frames[Math.min(n - 1, i + 3)].date.slice(0, 10));
+    const key = `${level}|${from}|${mix ? to : ''}|${mix}`;
+    if (key === this.windKey) return false;
+    const nodes = idx.grid.nLon * idx.grid.nLat;
+    if (this.windU.length !== nodes) {
+      this.windU = new Float32Array(nodes);
+      this.windV = new Float32Array(nodes);
+    }
+    if (!this.windSvc.fill(level, from, mix ? to : from, mix, this.windU, this.windV)) return false;
+    const first = !this.windKey;
+    const levelChanged = !first && this.windKey.split('|')[0] !== level;
+    this.windKey = key;
+    w.setField(idx.grid.nLon, idx.grid.nLat, idx.grid.step, this.windU, this.windV, idx.levels[level].vmax, levelChanged);
+    return first;
   }
 
   /**
@@ -2097,6 +2127,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.stepDays();
 
     this.stars?.position.copy(this.camera.position);
+    if (this.stepWind()) this.syncWind();
     this.wind?.update(dt);
     this.updateSplit();
     this.renderer.render(this.scene, this.camera);
@@ -2293,6 +2324,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.setContourDetail(1 / (this.currentMapFrame()?.upp ?? 1));
     if (this.cloudMat) this.cloudMat.uniforms['uNearFade'].value = 1;
     this.stepDays();
+    if (this.stepWind()) this.syncWind();
     this.wind?.update(dt);
     this.updateSplit();
     this.orthoCam.updateMatrixWorld();

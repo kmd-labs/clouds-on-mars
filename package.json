@@ -20,7 +20,7 @@
     "build:moments": "node scripts/build-moments.mjs",
     "fetch:iuvs": "node scripts/fetch-iuvs.mjs",
     "fetch:iuvs-color": "node scripts/fetch-iuvs-color.mjs",
-    "fetch:wind": "node scripts/fetch-wind.mjs",
+    "fetch:wind": "node scripts/fetch-openmars-wind.mjs",
     "check:refs": "node scripts/check-refs.mjs",
     "build:figures": "node scripts/build-figures.mjs",
     "build:hero": "node scripts/capture-hero.mjs",

@@ -12,8 +12,8 @@ const LIFE_SPAN = 3.5;
 const MIN_FRAC = 0.04;
 /** Streaks stay clear of the poles on the globe (the lon/lat wind is ill-defined there). */
 const MAX_LAT = 84;
-/** Streaks on the 2D map. */
-const MAP_COUNT = 1100;
+/** Streaks on the 2D map, as a share of the globe's (so a phone, with fewer of those, draws fewer here too). */
+const MAP_SHARE = 0.35;
 /** Static (reduced-motion) streamlines. */
 const STATIC_COUNT = 900;
 /** How far past the region box (fraction of its size) streaks are spawned and kept. */
@@ -331,7 +331,7 @@ export class WindLayer {
   /** (Re)start every streak at a random age, so the picture is full at once instead of filling in. */
   private reseed(): void {
     if (!this.hasField) return;
-    this.active = this.reduced ? Math.min(this.N, STATIC_COUNT) : this.map ? Math.min(this.N, MAP_COUNT) : this.N;
+    this.active = this.reduced ? Math.min(this.N, STATIC_COUNT) : this.map ? Math.round(this.N * MAP_SHARE) : this.N;
     this.geo.instanceCount = this.active * TRAIL;
     for (let i = 0; i < this.active; i++) {
       this.spawn(i);

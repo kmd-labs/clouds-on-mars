@@ -692,21 +692,26 @@ export const EN: Dict = {
     { term: 'Mars Year (MY)', def: 'A running count of Martian years; MY 1 began on 11 April 1955 [@piqueux2015].' },
     { term: 'Daily map and gaps', def: 'Each map holds the observations of one Earth day. Orbit gaps can be filled with A (recent days), C (interpolation), D (typical season) or E (statistical model); filled cells are marked as estimates.' }
   ],
-  glossaryWind: { term: 'Wind streaks', def: 'Not observations: nobody measures wind over the whole of Mars. They show the typical wind of the season from a NASA Ames climate model [@ames-mcmc].' },
+  glossaryWind: { term: 'Wind streaks', def: 'Not observations of that day: nobody measures wind over the whole of Mars. They show a reanalysis (a climate model fed with satellite measurements) of the same season in Mars Year 33 [@openmars,@openmars-data].' },
   wind: {
     label: 'Wind (model)',
-    hint: 'Animated wind streaks from a climate model: the typical wind for this season, not measured that day',
+    hint: 'Animated wind streaks from a model: the same season in Mars Year 33 (2016), not measured on this day',
     on: 'Wind',
     height: 'Height',
     levels: { sfc: 'Near surface', cld: 'Cloud level' },
     levelHints: {
-      sfc: 'Lowest layer of the model, a few tens of metres above the ground',
+      sfc: 'Lowest level of the model, about 5 m above the ground',
       cld: 'About 25 km above the ground, where many water-ice clouds sit'
     },
     loading: 'Loading the wind model…',
     error: 'Could not load the wind model',
     legendTitle: 'Wind (model)',
-    legendNote: 'Typical wind for this season, in a year without large dust storms, from the NASA Ames Mars climate model (average over a Martian day), not measured that day. Near the ground the wind at any hour can be much stronger, and from another direction (slope winds, tides). The animation is sped up: real winds are far slower than they look.',
+    legendNote: 'No public reanalysis reaches 2025, so each day shows the wind at the same season (Ls) of Mars Year 33 (2016) from OpenMARS: a Mars climate model fed with temperatures and dust measured by Mars Climate Sounder. Weather differs from year to year. It is an average over a Martian day: at a given hour the wind can be much stronger and blow another way. The animation is sped up.',
+    notice: 'Wind: model, same season in Mars Year 33 (2016), not measured on this day',
+    blocked: {
+      baseline: 'Off on the seasonal baseline: the wind belongs to single days.',
+      period: 'Only for days from 1 October to 25 December 2025.'
+    },
     legendStatic: 'Reduced motion: short arrows show the direction (bright end = where the air is heading).',
     legendCalm: 'calm',
     legendStrong: 'strong',

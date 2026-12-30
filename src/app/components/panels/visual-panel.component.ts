@@ -54,6 +54,13 @@ export class VisualPanelComponent {
   readonly layerKeys: (keyof Layers)[] = ['clouds', 'caps', 'rovers', 'landers'];
   readonly windReady = WIND_LAYER_READY;
   readonly windStatus = this.windSvc.status;
+  readonly windBlocked = this.windSvc.blocked;
+  /** Why the switch is off here, or what it shows. */
+  readonly windHint = computed(() => {
+    const t = this.i18n.t().wind;
+    const why = this.windSvc.blocked();
+    return why ? t.blocked[why] : t.hint;
+  });
 
   readonly heights = computed(() => this.state.view() === 'heights');
 
