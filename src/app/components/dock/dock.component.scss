@@ -530,9 +530,9 @@ $label-col: 72px; // two 28 px step buttons + the slider's margin + its 8 px ins
 
 // Briefing Mars: red ground, a paler blue low end of the ice scale and sand-coloured dust (after the block above)
 .dock__ramp--mars {
-  &.dock__ramp--natural-h2o { background: linear-gradient(90deg, #6e2417 0%, #a88f94 30%, #eef2fb 70%, #ffffff 100%); }
-  &.dock__ramp--natural-co2 { background: linear-gradient(90deg, #6e2417 0%, #9ea8f8 55%, #dbe5ff 100%); }
-  &.dock__ramp--natural-dust { background: linear-gradient(90deg, #6e2417 0%, #e6b054 50%, #fff0a8 100%); }
+  &.dock__ramp--natural-h2o { background: linear-gradient(90deg, #431b14 0%, #999297 30%, #eef2fb 70%, #ffffff 100%); }
+  &.dock__ramp--natural-co2 { background: linear-gradient(90deg, #431b14 0%, #9ea8f8 55%, #dbe5ff 100%); }
+  &.dock__ramp--natural-dust { background: linear-gradient(90deg, #431b14 0%, #e6b054 50%, #fff0a8 100%); }
   &.dock__ramp--ice { background: linear-gradient(90deg, #5c99cc 0%, #87c2f5 40%, #f8fcff 100%); }
   &.dock__ramp--dust { background: linear-gradient(90deg, #b88033 0%, #e6b054 50%, #fff0a8 100%); }
 }

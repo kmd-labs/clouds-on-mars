@@ -879,11 +879,11 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
             float limb = smoothstep(0.12, 0.45, ndv);
             vec3 ground;
             if (oxide > 0.5) {
-              // Oxide red: maroon lowlands, rust highlands, a gentle hillshade. Only the 5 km lines, the 1 km
+              // Oxide red, subdued so that it stays a background: maroon lowlands, dull rust highlands, a gentle hillshade. Only the 5 km lines, the 1 km
               // ones coming in faintly close up; no halo and no parallels
-              ground = mix(vec3(0.270, 0.082, 0.052), vec3(0.610, 0.235, 0.125), smoothstep(-6.0, 9.0, e.x)) * (0.46 + 0.90 * e.z);
+              ground = mix(vec3(0.155, 0.061, 0.051), vec3(0.390, 0.168, 0.118), smoothstep(-6.0, 9.0, e.x)) * (0.46 + 0.90 * e.z);
               if (uHasElev > 0.5) {
-                float line = max(contour(h / 5.0, 1.0).x * 0.30, contour(h, 0.8).x * uFine * 0.14);
+                float line = max(contour(h / 5.0, 1.0).x * 0.22, contour(h, 0.8).x * uFine * 0.14);
                 ground = mix(ground, vec3(0.96, 0.72, 0.56), line * limb);
               }
             } else {
@@ -937,7 +937,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
           col *= mix(0.55 + diffuse * 0.6, 0.85 + diffuse * 0.15, max(plain, brief));
           col = mix(col, vec3(0.93, 0.70, 0.52), pow(1.0 - ndv, 3.0) * 0.35 * (1.0 - plain) * (1.0 - brief));
           // The briefing planets' rim light, blue or warm: kept to the very edge, further in it reads as thin cloud
-          col += mix(vec3(0.14, 0.38, 0.87) * pow(1.0 - ndv, 6.0), vec3(0.34, 0.09, 0.04) * pow(1.0 - ndv, 5.0), oxide) * brief;
+          col += mix(vec3(0.14, 0.38, 0.87) * pow(1.0 - ndv, 6.0), vec3(0.15, 0.06, 0.05) * pow(1.0 - ndv, 5.0), oxide) * brief;
           ${PHOTO_MIX}
           gl_FragColor = vec4(col, 1.0);
           #include <colorspace_fragment>
@@ -1344,7 +1344,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
           // Briefing Mars: no hatching, a plain shadow over the red ground, which nobody takes for cloud
           if (uOxide > 0.5) {
             veil = vec3(0.006, 0.002, 0.002);
-            veilAlpha = 0.34;
+            veilAlpha = 0.28;
           }
           col = mix(col, veil, none * (1.0 - alpha));
           alpha = max(alpha, none * veilAlpha);
@@ -1391,7 +1391,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
           // Dusty warm next to the planet, thinning into the cool blue of the interface at the outer edge
           vec3 tint = mix(vec3(0.40, 0.62, 0.98), mix(vec3(0.93, 0.68, 0.48), vec3(0.34, 0.60, 0.98), uCool), smoothstep(0.1, 0.3, ndv));
           float a = (glow * 0.34 + 0.10 * smoothstep(0.0, 0.14, ndv) * (1.0 - smoothstep(0.14, 0.3, ndv))) * (1.0 + 0.5 * uCool);
-          tint = mix(tint, vec3(0.80, 0.34, 0.20), uOxide);
+          tint = mix(tint, vec3(0.58, 0.36, 0.31), uOxide);
           gl_FragColor = vec4(tint, a * (1.0 - 0.25 * uOxide));
           #include <colorspace_fragment>
         }
