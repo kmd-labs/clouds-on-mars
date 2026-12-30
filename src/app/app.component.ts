@@ -1,10 +1,8 @@
-import { Component, EffectRef, HostListener, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { Component, EffectRef, ElementRef, HostListener, computed, effect, inject, untracked, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { LucideAngularModule, BookOpenText, Database, Globe, Languages, Layers, Map as MapIcon, SlidersHorizontal } from 'lucide-angular';
 import {
-  BrandComponent,
   ButtonComponent,
-  DropdownComponent,
   DropdownOption,
   PopupComponent,
   PopupService,
@@ -19,21 +17,28 @@ import {
 } from '@kmd/design-system';
 import { I18nService } from './core/i18n/i18n.service';
 import { Lang } from './core/i18n/i18n.types';
-import { GlobeComponent } from './components/globe/globe.component';
-import { HeightsComponent } from './components/heights/heights.component';
-import { DockComponent } from './components/dock/dock.component';
-import { ObjectCardComponent } from './components/object-card/object-card.component';
+// Used inside the @defer block only, so it is a separate download (see map-parts.ts)
+import {
+  AnalysisPanelComponent,
+  BrandComponent,
+  DatasetPanelComponent,
+  DockComponent,
+  DropdownComponent,
+  GlobeComponent,
+  HeaderMenuComponent,
+  HeightsComponent,
+  MinimapComponent,
+  ObjectCardComponent,
+  ReadoutCardComponent,
+  ShareButtonComponent,
+  SideWindowsComponent,
+  VisualPanelComponent
+} from './components/map-parts';
 import { EntryComponent } from './components/entry/entry.component';
-import { HeaderMenuComponent } from './components/panels/header-menu.component';
-import { DatasetPanelComponent } from './components/panels/dataset-panel.component';
-import { AnalysisPanelComponent } from './components/panels/analysis-panel.component';
-import { VisualPanelComponent } from './components/panels/visual-panel.component';
-import { SideWindowsComponent } from './components/side-windows/side-windows.component';
+import { MapCodeService } from './core/services/map-code.service';
+import { CameraLinkService } from './core/services/camera-link.service';
 import { AcsService } from './core/services/acs.service';
 import { VmcService } from './core/services/vmc.service';
-import { MinimapComponent } from './components/minimap/minimap.component';
-import { ShareButtonComponent } from './components/share/share-button.component';
-import { ReadoutCardComponent } from './components/readout/readout-card.component';
 import { LINK_DEFAULTS } from './core/services/mars-state.service';
 import { dayOf, hasTime, shotIndex, utcMs } from './core/utils/shots';
 import { UrlStateService } from './core/services/url-state.service';
@@ -43,6 +48,12 @@ import { MarsStateService } from './core/services/mars-state.service';
 
 /** Longest the loading screen waits for the first cloud map (slow connections still get in). */
 const SPLASH_MAX_MS = 15000;
+
+/** Run once the browser has a free moment (Safari has no requestIdleCallback). */
+const whenIdle = (job: () => void): void => {
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(job, { timeout: 1000 });
+  else setTimeout(job, 200);
+};
 
 @Component({
   selector: 'app-root',
@@ -90,6 +101,9 @@ export class AppComponent {
   readonly acs = inject(AcsService);
   private readonly clouds = inject(CloudsDataService);
   private readonly rovers = inject(RoversService);
+  readonly mapCode = inject(MapCodeService);
+  /** Created here so that a shared link's camera is read before the address is rewritten: the globe arrives later. */
+  private readonly camLink = inject(CameraLinkService);
 
   constructor() {
     this.seo.update({
@@ -104,7 +118,8 @@ export class AppComponent {
     this.splashWatch = effect(() => {
       const t = this.i18n.t();
       const intro = this.state.freshStart;
-      const done = intro ? this.state.introReady() : this.state.shownIndex() >= 0 || this.clouds.status() === 'error';
+      const failed = this.clouds.status() === 'error' || this.mapCode.failed();
+      const done = intro ? this.state.introReady() : this.state.shownIndex() >= 0 || failed;
       queueMicrotask(() => {
         if (this.mapReady) return;
         if (done) {
@@ -119,12 +134,14 @@ export class AppComponent {
         }
       });
     });
-    // The globe and the starting map load behind the landing page, once the page itself is there
+    // A shared link needs the map's code at once
+    if (location.hash) void this.mapCode.load();
+    // The map's code and the starting map load behind the landing page, once the page itself is there
     const introWatch = effect(() => {
       if (!this.state.introReady() || !this.state.freshStart) return;
       introWatch.destroy();
       untracked(() => {
-        this.globeWanted.set(true);
+        whenIdle(() => void this.mapCode.load());
         setTimeout(() => void this.state.prepareMap());
       });
     });
@@ -134,21 +151,21 @@ export class AppComponent {
       this.tryFinishSplash();
     }, SPLASH_MAX_MS);
     void this.rovers.load();
-    // The globe frames itself above the dock: report the dock height whenever it changes
-    afterNextRender(() => {
-      const dock = document.querySelector<HTMLElement>('.dock-wrap');
+    // The globe frames itself above the dock: report the dock height whenever it changes (the dock arrives with the map's code)
+    effect(onCleanup => {
+      const dock = this.dockWrap()?.nativeElement;
       if (!dock || typeof ResizeObserver === 'undefined') return;
-      new ResizeObserver(() => { const inset = Math.max(0, Math.round(innerHeight - dock.getBoundingClientRect().top)); this.state.stageInsetBottom.set(inset); document.documentElement.style.setProperty('--dock-inset', `${inset}px`); }).observe(dock);
+      const watch = new ResizeObserver(() => { const inset = Math.max(0, Math.round(innerHeight - dock.getBoundingClientRect().top)); this.state.stageInsetBottom.set(inset); document.documentElement.style.setProperty('--dock-inset', `${inset}px`); });
+      watch.observe(dock);
+      onCleanup(() => watch.disconnect());
     });
     // This app has one look: dark ("Midnight"). A light choice saved by an older version is ignored.
     this.theme.setMode('dark');
   }
 
   private readonly url = inject(UrlStateService);
-  private readonly globe = viewChild(GlobeComponent);
-
-  /** Create the globe: at once for a shared link, after the introduction is up on a landing visit. */
-  readonly globeWanted = signal(!!location.hash);
+  private readonly globe = viewChild<GlobeComponent>('globeView');
+  private readonly dockWrap = viewChild<ElementRef<HTMLElement>>('dockWrap');
   private splashWatch?: EffectRef;
   private logoRevealed = false;
   private mapReady = false;
@@ -200,6 +217,10 @@ export class AppComponent {
       if (pinned >= 0 && !this.state.compareId()) this.state.pinDate(pinned);
     }
     this.url.track();
+  }
+
+  reload(): void {
+    location.reload();
   }
 
   /** Reopen the landing page (introduction and the science). */

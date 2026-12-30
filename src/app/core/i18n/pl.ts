@@ -649,6 +649,7 @@ export const PL: Dict = {
   marsYear: 'Rok marsjański',
   marsYearShort: 'RM',
   solShort: 'Sol',
+  mapDownload: { message: 'Nie udało się wczytać mapy. Sprawdź połączenie i odśwież stronę.', reload: 'Odśwież' },
   splashStatus: { intro: 'Wczytywanie wstępu…', data: 'Wczytywanie obserwacji sond…', map: 'Rysowanie chmur Marsa…' },
   driven: 'przejechane',
   seasons: { spring: 'wiosna', summer: 'lato', autumn: 'jesień', winter: 'zima' },

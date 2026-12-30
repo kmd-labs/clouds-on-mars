@@ -1,5 +1,17 @@
 @use "variables" as *;
 
+// The map's code could not be downloaded
+.load-error {
+  position: absolute;
+  z-index: 310;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(360px, 88vw);
+  padding: 20px;
+  text-align: center;
+}
+
 .viewport {
   position: relative;
   width: 100vw;

@@ -8,6 +8,7 @@ import { marsClock } from '../../core/utils/mars-clock';
 import { northernSeason } from '../../core/utils/mars-season';
 import { MarsStateService } from '../../core/services/mars-state.service';
 import { CloudsDataService } from '../../core/services/clouds-data.service';
+import { MapCodeService } from '../../core/services/map-code.service';
 import { ANALOGUES, CIRCULATION, GLANCE, HEIGHTS } from '../../core/constants/earth-mars';
 import { CREDITS, DATASET_ROWS, GAP_MODES, INSTRUMENT_NOTES, InstrumentNote, LAYERS, LIMITATIONS, PIPELINE, PRODUCT_NOTES, QUALITY, SHAPES, TOPICS } from '../../core/constants/science';
 import { REFERENCES } from '../../core/constants/references';
@@ -116,6 +117,7 @@ export class EntryComponent {
   readonly state = inject(MarsStateService);
   private readonly data = inject(CloudsDataService);
   private readonly splash = inject(SplashService);
+  private readonly mapCode = inject(MapCodeService);
   readonly icons = { ArrowRight, X, ExternalLink };
 
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
@@ -363,6 +365,7 @@ export class EntryComponent {
   async explore(): Promise<void> {
     if (this.leaving()) return;
     this.leaving.set(true);
+    void this.mapCode.load();
     if (this.state.freshStart) void this.state.prepareMap();
     if (this.mapShown()) {
       await wait(matchMedia('(prefers-reduced-motion: reduce)').matches ? 150 : EXPLORE_MS);
@@ -386,7 +389,7 @@ export class EntryComponent {
 
   /** The selected day is on the globe (or cannot be: then the map shows its own error and retry). */
   private mapShown(): boolean {
-    if (this.data.status() === 'error') return true;
+    if (this.data.status() === 'error' || this.mapCode.failed()) return true;
     const i = this.state.frameIndex();
     return (this.state.shownIndex() >= 0 && this.state.shownIndex() === i) || this.state.dayError() === i;
   }

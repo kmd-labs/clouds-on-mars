@@ -534,6 +534,7 @@ export interface Dict extends ExtraDict {
   marsYearShort: string;
   solShort: string;
   /** Loading-screen status lines while the first cloud map is fetched and drawn. */
+  mapDownload: { message: string; reload: string };
   splashStatus: { intro: string; data: string; map: string };
   driven: string;
   seasons: { spring: string; summer: string; autumn: string; winter: string };

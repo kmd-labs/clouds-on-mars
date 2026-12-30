@@ -1,95 +1,103 @@
 @let t = i18n.t();
 
 <main class="viewport" [class.viewport--entry]="state.entry() !== null" [class.viewport--heights]="state.view() === 'heights'">
-  <!-- Top HUD: Left Logotype + Language, Right Dataset / Analysis / Visual -->
-  <header class="header" [class.header--popup-open]="isPopupOpen()">
-    <div class="header__left">
-      <app-brand
-        [appName]="t.landing.appName"
-        [lang]="i18n.lang()"
-        (btnClick)="about.open({ lang: i18n.lang() })">
-      </app-brand>
+  <!-- The map: its code (with three.js) is downloaded apart from the introduction (MapCodeService) -->
+  @defer (when mapCode.ready()) {
+    <!-- Top HUD: Left Logotype + Language, Right Dataset / Analysis / Visual -->
+    <header class="header" [class.header--popup-open]="isPopupOpen()">
+      <div class="header__left">
+        <app-brand
+          [appName]="t.landing.appName"
+          [lang]="i18n.lang()"
+          (btnClick)="about.open({ lang: i18n.lang() })">
+        </app-brand>
 
-      <!-- Language pill: the compact EN / PL dropdown -->
-      <div class="header__settings header__settings--lang glass-panel">
-        <app-dropdown
-          variant="ghost"
-          [size]="bp.mobileLandscape() ? 'sm' : 'md'"
-          [options]="langOptions"
-          [value]="i18n.lang()"
-          [icon]="bp.tablet() ? null : langIcon"
-          menuMinWidth="150px"
-          [ariaLabel]="t.changeLanguage"
-          (valueChange)="i18n.setLang($event)">
-        </app-dropdown>
-      </div>
-      <div class="header__settings glass-panel">
-        <app-button
-          variant="ghost"
-          [size]="bp.mobileLandscape() ? 'sm' : 'md'"
-          [iconOnly]="true"
-          [ariaLabel]="t.introOpen"
-          [appTooltip]="t.introOpen"
-          (btnClick)="openIntro()">
-          <lucide-icon [img]="introIcon" [size]="16" aria-hidden="true"></lucide-icon>
-        </app-button>
-        <app-share-button></app-share-button>
-      </div>
-    </div>
-
-    <!-- Three pills, one question each: which observations, how they are computed, how they are shown.
-         On phones they are sections of the dock's settings sheet instead. -->
-    @if (!bp.mobile()) {
-      <div class="header__right">
-        <div class="header__view header__view--dataset glass-panel">
-          <app-header-menu #datasetMenu menu="dataset" [size]="bp.mobileLandscape() ? 'sm' : 'md'" [caption]="t.menus.dataset" [value]="datasetName()" [icon]="menuIcons.dataset">
-            <ng-template><app-dataset-panel (leave)="datasetMenu.close(true)"></app-dataset-panel></ng-template>
-          </app-header-menu>
+        <!-- Language pill: the compact EN / PL dropdown -->
+        <div class="header__settings header__settings--lang glass-panel">
+          <app-dropdown
+            variant="ghost"
+            [size]="bp.mobileLandscape() ? 'sm' : 'md'"
+            [options]="langOptions"
+            [value]="i18n.lang()"
+            [icon]="bp.tablet() ? null : langIcon"
+            menuMinWidth="150px"
+            [ariaLabel]="t.changeLanguage"
+            (valueChange)="i18n.setLang($event)">
+          </app-dropdown>
         </div>
-        <!-- The cloud-heights chart has its own quantity and day/night switches -->
-        @if (state.view() !== 'heights') {
-          <div class="header__view header__view--analysis glass-panel">
-            <app-header-menu menu="analysis" [size]="bp.mobileLandscape() ? 'sm' : 'md'" [caption]="t.menus.analysis" [value]="analysisSummary()" [detail]="analysisDetail()" [icon]="menuIcons.analysis">
-              <ng-template><app-analysis-panel></app-analysis-panel></ng-template>
+        <div class="header__settings glass-panel">
+          <app-button
+            variant="ghost"
+            [size]="bp.mobileLandscape() ? 'sm' : 'md'"
+            [iconOnly]="true"
+            [ariaLabel]="t.introOpen"
+            [appTooltip]="t.introOpen"
+            (btnClick)="openIntro()">
+            <lucide-icon [img]="introIcon" [size]="16" aria-hidden="true"></lucide-icon>
+          </app-button>
+          <app-share-button></app-share-button>
+        </div>
+      </div>
+
+      <!-- Three pills, one question each: which observations, how they are computed, how they are shown.
+           On phones they are sections of the dock's settings sheet instead. -->
+      @if (!bp.mobile()) {
+        <div class="header__right">
+          <div class="header__view header__view--dataset glass-panel">
+            <app-header-menu #datasetMenu menu="dataset" [size]="bp.mobileLandscape() ? 'sm' : 'md'" [caption]="t.menus.dataset" [value]="datasetName()" [icon]="menuIcons.dataset">
+              <ng-template><app-dataset-panel (leave)="datasetMenu.close(true)"></app-dataset-panel></ng-template>
             </app-header-menu>
           </div>
-        }
-        <div class="header__view header__view--visual glass-panel">
-          <app-header-menu #visualMenu menu="visual" [size]="bp.mobileLandscape() ? 'sm' : 'md'" [caption]="t.menus.visual" [value]="t.visual.views[state.view()]" [icon]="menuIcons.views[state.view()]">
-            <ng-template><app-visual-panel (leave)="visualMenu.close(true)"></app-visual-panel></ng-template>
-          </app-header-menu>
+          <!-- The cloud-heights chart has its own quantity and day/night switches -->
+          @if (state.view() !== 'heights') {
+            <div class="header__view header__view--analysis glass-panel">
+              <app-header-menu menu="analysis" [size]="bp.mobileLandscape() ? 'sm' : 'md'" [caption]="t.menus.analysis" [value]="analysisSummary()" [detail]="analysisDetail()" [icon]="menuIcons.analysis">
+                <ng-template><app-analysis-panel></app-analysis-panel></ng-template>
+              </app-header-menu>
+            </div>
+          }
+          <div class="header__view header__view--visual glass-panel">
+            <app-header-menu #visualMenu menu="visual" [size]="bp.mobileLandscape() ? 'sm' : 'md'" [caption]="t.menus.visual" [value]="t.visual.views[state.view()]" [icon]="menuIcons.views[state.view()]">
+              <ng-template><app-visual-panel (leave)="visualMenu.close(true)"></app-visual-panel></ng-template>
+            </app-header-menu>
+          </div>
         </div>
-      </div>
-    }
-  </header>
+      }
+    </header>
 
-  <!-- Fullscreen Visualization Stage -->
-  <section class="stage" [attr.aria-label]="t.stageAriaLabel">
-    @if (globeWanted()) {
-      <app-globe></app-globe>
-    }
-  </section>
+    <!-- Fullscreen Visualization Stage -->
+    <section class="stage" [attr.aria-label]="t.stageAriaLabel">
+      <app-globe #globeView></app-globe>
+    </section>
 
-  @if (state.view() === 'heights') {
-    <app-heights></app-heights>
+    @if (state.view() === 'heights') {
+      <app-heights></app-heights>
+    }
+
+    <!-- The windows beside the globe: the shown day's VMC photo and ACS profile (only while they are on) -->
+    @if (vmc.on() || acs.on()) {
+      <app-side-windows [class.compact]="bp.mobile() || bp.mobileLandscape()"></app-side-windows>
+    }
+
+    <!-- "Where you look": the globe's centre on a flat map (it decides itself where there is room) -->
+    <app-minimap></app-minimap>
+
+    <app-object-card></app-object-card>
+
+    <app-readout-card></app-readout-card>
+
+    <!-- Bottom Dock: timeline, playback, legend, coverage -->
+    <footer #dockWrap class="dock-wrap">
+      <app-dock></app-dock>
+    </footer>
   }
 
-  <!-- The windows beside the globe: the shown day's VMC photo and ACS profile (only while they are on) -->
-  @if (vmc.on() || acs.on()) {
-    <app-side-windows [class.compact]="bp.mobile() || bp.mobileLandscape()"></app-side-windows>
+  @if (mapCode.failed() && state.entry() === null) {
+    <div class="load-error glass-panel" role="alert">
+      <p>{{ t.mapDownload.message }}</p>
+      <app-button variant="cta" (btnClick)="reload()">{{ t.mapDownload.reload }}</app-button>
+    </div>
   }
-
-  <!-- "Where you look": the globe's centre on a flat map (it decides itself where there is room) -->
-  <app-minimap></app-minimap>
-
-  <app-object-card></app-object-card>
-
-  <app-readout-card></app-readout-card>
-
-  <!-- Bottom Dock: timeline, playback, legend, coverage -->
-  <footer class="dock-wrap">
-    <app-dock></app-dock>
-  </footer>
 
   @if (state.entry() !== null) {
     <app-entry></app-entry>
