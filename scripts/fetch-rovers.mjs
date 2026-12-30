@@ -8,13 +8,18 @@
  * feeds (Perseverance: mars.nasa.gov/rss/api raw_images; Curiosity: mars.nasa.gov/api/v1/raw_image_items).
  * The page hot-links the images from mars.nasa.gov; only their URLs are stored here.
  *
+ * For Curiosity also the latest sol of its weather station (lib/rems.mjs). Perseverance's public weather feed
+ * ends in April 2024, so it has none.
+ *
  * Output: { generated, rovers: [{ id, name, lat, lon, sol, distKm, updated, track: [[lon, lat], ...],
- *   photos: [{ url, thumb, camera, sol, date, link }] }] }
+ *   photos: [{ url, thumb, camera, sol, date, link }],
+ *   weather?: { date, sol, minC, maxC, pressurePa, sunrise, sunset } }] }
  * Tracks are thinned to points at least MIN_STEP_DEG apart (~6 m) and rounded to 6 decimals.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { curiosityWeather } from './lib/rems.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'src/assets/data/rovers.json');
@@ -124,6 +129,7 @@ for (const rv of ROVERS) {
       console.warn(`  ${rv.name} photos: ${e.message}`);
       photos = previous.rovers.find(r => r.id === rv.id)?.photos ?? [];
     }
+    const weather = rv.id === 'curiosity' ? await curiosityWeather(previous.rovers.find(r => r.id === rv.id)?.weather) : undefined;
     rovers.push({
       id: rv.id,
       name: rv.name,
@@ -133,7 +139,8 @@ for (const rv of ROVERS) {
       distKm: cur.dist_km ?? +(cur.dist_total_m / 1000).toFixed(2),
       updated: new Date().toISOString(),
       track,
-      photos
+      photos,
+      weather
     });
     console.log(`${rv.name}: sol ${cur.sol}, ${track.length} track points, ${photos.length} photos (${photos.map(p => p.camera).join(', ')})`);
   } catch (e) {

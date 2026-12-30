@@ -2,6 +2,8 @@ import { DayNoteId } from '../constants/day-notes';
 
 /** Texts of the smaller tools (value readout, share link, day notes), kept apart from the large dictionaries. */
 export interface ExtraDict {
+  /** Curiosity's weather station, in the rover card; {n} = days. */
+  weather: { title: string; min: string; max: string; pressure: string; sunrise: string; sunset: string; daysAgo: { one: string; few: string; other: string }; credit: string };
   /** "What to see" (core/constants/day-notes.ts); texts may carry citation tokens. */
   notes: { title: string; previous: string; next: string; close: string; items: Record<DayNoteId, string> };
   share: { label: string; copied: string; failed: string };

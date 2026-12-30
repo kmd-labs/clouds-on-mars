@@ -204,6 +204,19 @@ export interface Rover {
   track: [number, number][];
   /** Latest raw images (3 cameras), hot-linked from mars.nasa.gov. */
   photos?: RoverPhoto[];
+  /** Latest sol of the rover's weather station (Curiosity only). */
+  weather?: RoverWeather;
+}
+
+/** One sol of REMS; null = not reported. Times are local Mars time. */
+export interface RoverWeather {
+  date: string;
+  sol: number;
+  minC: number | null;
+  maxC: number | null;
+  pressurePa: number | null;
+  sunrise: string | null;
+  sunset: string | null;
 }
 
 export interface RoverPhoto {

@@ -289,6 +289,29 @@ const ALL_SOURCES: DataSource[] = [
     datasets: []
   },
   {
+    id: 'rems',
+    name: 'REMS (weather station)',
+    spacecraft: 'Curiosity rover',
+    agency: 'NASA/JPL-Caltech · CAB (CSIC-INTA)',
+    band: { en: 'Air temperature, pressure, sunrise and sunset', pl: 'Temperatura powietrza, ciśnienie, wschód i zachód Słońca' },
+    status: 'in-app',
+    operating: true,
+    coverage: {
+      en: 'One place, Gale crater: one set of values per sol. The app keeps the latest sol of the public feed, which can be months old; the card shows its date. Perseverance’s public weather feed ends in April 2024, so none is shown there.',
+      pl: 'Jedno miejsce, krater Gale: jeden zestaw wartości na sol. Aplikacja przechowuje ostatni sol z publicznego źródła, który może być sprzed miesięcy; karta pokazuje jego datę. Publiczne dane pogodowe Perseverance kończą się w kwietniu 2024, więc tam pogody nie ma.'
+    },
+    latency: { en: 'Weeks to months; checked daily', pl: 'Tygodnie do miesięcy; sprawdzane codziennie' },
+    method: {
+      en: 'Measured by the rover’s own sensors; missing values are left out. The feed’s disclaimer (CAB) says it is intended for outreach purposes only and any other use is discouraged; the science data are in the NASA PDS.',
+      pl: 'Pomiary czujników łazika; brakujące wartości są pomijane. Zastrzeżenie źródła (CAB) mówi, że jest ono przeznaczone wyłącznie do popularyzacji, a inne użycie jest odradzane; dane naukowe są w NASA PDS.'
+    },
+    access: { en: 'Open, no login (mars.nasa.gov)', pl: 'Otwarte, bez logowania (mars.nasa.gov)' },
+    url: 'https://mars.nasa.gov/rss/api/?feed=weather&category=msl&feedtype=json',
+    refs: [],
+    datasets: [],
+    inApp: { en: 'In the app: click Curiosity on the globe', pl: 'W aplikacji: kliknij Curiosity na globie' }
+  },
+  {
     id: 'tianwen',
     name: 'MoRIC / HiRIC',
     spacecraft: 'Tianwen-1 orbiter',

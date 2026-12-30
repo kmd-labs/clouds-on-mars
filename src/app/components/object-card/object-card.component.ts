@@ -6,6 +6,7 @@ import { MarsStateService } from '../../core/services/mars-state.service';
 import { RoversService } from '../../core/services/rovers.service';
 import { OBJECTS } from '../../core/constants/objects';
 import { CitedComponent } from '../cited/cited.component';
+import { RoverWeatherComponent } from './rover-weather.component';
 import { LANDERS } from '../../core/constants/landers';
 import { FLAGS, OBJECT_FLAGS } from '../../core/constants/flags';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
@@ -14,7 +15,7 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 @Component({
   selector: 'app-object-card',
   standalone: true,
-  imports: [LucideAngularModule, ButtonComponent, TooltipDirective, CitedComponent],
+  imports: [LucideAngularModule, ButtonComponent, TooltipDirective, CitedComponent, RoverWeatherComponent],
   templateUrl: './object-card.component.html',
   styleUrl: './object-card.component.scss'
 })

@@ -35,6 +35,10 @@
 
     <p class="oc__about"><app-cited [text]="it.info.about[lang()]" mode="author" /></p>
 
+    @if (it.rover?.weather; as w) {
+      <app-rover-weather [weather]="w" />
+    }
+
     @if (it.rover?.photos?.length) {
       <div class="oc__photos-head">
         <lucide-icon [img]="icons.Camera" [size]="13" aria-hidden="true"></lucide-icon>

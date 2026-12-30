@@ -1,6 +1,16 @@
 import { ExtraDict } from './extra.types';
 
 export const EXTRA_EN: ExtraDict = {
+  weather: {
+    title: 'Weather at Curiosity',
+    min: 'Air temperature, lowest',
+    max: 'Air temperature, highest',
+    pressure: 'Air pressure',
+    sunrise: 'Sunrise (local time)',
+    sunset: 'Sunset (local time)',
+    daysAgo: { one: '{n} day ago', few: '{n} days ago', other: '{n} days ago' },
+    credit: 'REMS: NASA/JPL-Caltech/CAB (CSIC-INTA). For outreach only.'
+  },
   notes: {
     title: 'What to see',
     previous: 'Previous note',

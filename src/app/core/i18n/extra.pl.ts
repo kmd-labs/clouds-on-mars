@@ -1,6 +1,16 @@
 import { ExtraDict } from './extra.types';
 
 export const EXTRA_PL: ExtraDict = {
+  weather: {
+    title: 'Pogoda przy Curiosity',
+    min: 'Temperatura powietrza, najniższa',
+    max: 'Temperatura powietrza, najwyższa',
+    pressure: 'Ciśnienie powietrza',
+    sunrise: 'Wschód Słońca (czas lokalny)',
+    sunset: 'Zachód Słońca (czas lokalny)',
+    daysAgo: { one: '{n} dzień temu', few: '{n} dni temu', other: '{n} dni temu' },
+    credit: 'REMS: NASA/JPL-Caltech/CAB (CSIC-INTA). Tylko do popularyzacji.'
+  },
   notes: {
     title: 'Co zobaczyć',
     previous: 'Poprzednia notatka',
