@@ -364,7 +364,7 @@ export const DATASET_ROWS: { id: string; quantity: T }[] = [
   { id: 'mix-2025', quantity: { en: 'Relative cloud index; MCS dust and CO₂ index', pl: 'Względny wskaźnik zachmurzenia; pył i wskaźnik CO₂ z MCS' } }
 ];
 
-export const LAYERS: { id: 'h2o' | 'co2' | 'dust'; name: T; shown: T; sources: T; reading: T }[] = [
+export const LAYERS: { id: 'h2o' | 'co2' | 'dust' | 'daynight'; name: T; shown: T; sources: T; reading: T }[] = [
   {
     id: 'h2o',
     name: { en: 'Water ice', pl: 'Lód wodny' },
@@ -385,6 +385,13 @@ export const LAYERS: { id: 'h2o' | 'co2' | 'dust'; name: T; shown: T; sources: T
     shown: { en: 'Infrared dust column opacity from daytime MCS profiles, or absorption optical depth at 9.3 µm from TES.', pl: 'Kolumnowa grubość optyczna pyłu w podczerwieni z dziennych profili MCS albo absorpcyjna grubość optyczna przy 9,3 µm z TES.' },
     sources: { en: 'MCS, also in Merged; TES', pl: 'MCS, także w zbiorze łączonym; TES' },
     reading: { en: 'An infrared quantity, not the visible optical depth often quoted for Mars dust [@kleinbohl2009]. MCS and TES measure at different wavelengths: do not compare their values.', pl: 'Wielkość w podczerwieni, inna niż często podawana dla marsjańskiego pyłu grubość optyczna w świetle widzialnym [@kleinbohl2009]. MCS i TES mierzą na różnych długościach fali: ich wartości nie należy porównywać.' }
+  },
+  {
+    id: 'daynight',
+    name: { en: 'Day and night', pl: 'Dzień i noc' },
+    shown: { en: 'A line where the solar zenith angle is 90° and a dimmed night side, for the time of a VMC photo, the middle of an IUVS orbit’s scan, the time of an EXI image or of a profile in the ACS dataset.', pl: 'Linia tam, gdzie kąt zenitalny Słońca wynosi 90°, i przyciemniona strona nocna, dla czasu zdjęcia VMC, środka skanu orbity IUVS, czasu obrazu EXI albo profilu w zbiorze ACS.' },
+    sources: { en: 'Computed from the time', pl: 'Obliczone z czasu' },
+    reading: { en: 'The subsolar point follows the Mars24 algorithm [@mars24,@allison2000], on the maps’ planetocentric latitudes. Geometry only: it ignores the Sun’s disc, refraction, relief and the flattening of the planet. Daily maps from MARCI, MCS, TES and MOC have no single moment.', pl: 'Punkt podsłoneczny liczymy algorytmem Mars24 [@mars24,@allison2000], w szerokościach planetocentrycznych, jak na mapach. To sama geometria: bez tarczy Słońca, refrakcji, rzeźby i spłaszczenia planety. Mapy dzienne MARCI, MCS, TES i MOC nie mają jednej chwili.' }
   }
 ];
 

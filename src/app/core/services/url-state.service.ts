@@ -12,7 +12,7 @@ const GAPS: GapMode[] = ['raw', 'A', 'C', 'D', 'E'];
 const SPECIES: Species[] = ['h2o', 'co2', 'dust'];
 
 /**
- * Keeps the view in the URL hash (#d=dataset&t=date&v=view&s=species&m=base&g=gaps&w=window&c=colours&cs=colour-scale-top&b=planet&wnd=sfc|cld&sh=shape-outlines&oc=occurrence-class&op=year&ph=photo&ac=profile),
+ * Keeps the view in the URL hash (#d=dataset&t=date&v=view&s=species&m=base&g=gaps&w=window&c=colours&cs=colour-scale-top&b=planet&wnd=sfc|cld&sh=shape-outlines&oc=occurrence-class&op=year&ph=photo&ac=profile&tn=day-and-night),
  * so a reload restores it and a copied link opens the same day and settings.
  */
 @Injectable({ providedIn: 'root' })
@@ -49,6 +49,7 @@ export class UrlStateService {
       if (occ !== 'off' && this.state.shapePeriod() === 'year') p.set('op', 'year');
       if (this.state.vmcOn()) p.set('ph', String(this.state.vmcPick() + 1));
       if (this.state.acsOn()) p.set('ac', String(this.state.acsPick() + 1));
+      if (this.state.terminatorOn()) p.set('tn', '1');
       const cmp = this.state.compareId();
       if (cmp) p.set('x', cmp);
       const pin = this.state.comparePin();
@@ -102,6 +103,7 @@ export class UrlStateService {
     this.state.acsOn.set(profile >= 1);
     this.state.acsPick.set(profile >= 1 ? profile - 1 : 0);
     if (this.state.acsOn()) this.acs.openedFromLink();
+    this.state.terminatorOn.set(p.get('tn') === '1');
     if (p.get('m') === 'base') this.state.displayMode.set('base');
     if (p.get('bw') === '10') this.state.baselineWindow.set(10);
     const wnd = pick<WindLevel>('wnd', WIND_LEVELS);

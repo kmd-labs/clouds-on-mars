@@ -188,6 +188,29 @@ export const EN: Dict = {
   },
   windows: { hide: 'Hide', hideName: 'Hide {name}', show: 'Show {name}' },
   minimap: { title: 'Where you look', alt: 'Flat map of Mars with a crosshair at the centre of the globe view' },
+  terminator: {
+    toggle: 'Day and night',
+    prefix: 'Day and night at',
+    sources: { vmc: 'VMC photo', iuvs: 'IUVS scan', exi: 'EXI image', acs: 'ACS profile' },
+    scanAbout: (from, to) =>
+      `IUVS scanned this orbit from ${from} to ${to} UTC; the line is drawn for the middle of the scan and moves about 15° of longitude an hour.`,
+    about:
+      'The line is where the centre of the Sun stood on the horizon at that moment; the darker side had night. It is geometry computed from the time, not brightness taken from the picture. The Sun’s disc (0.35° across as seen from Mars), the bending of light in the atmosphere, the relief and the slight flattening of the planet are left out. High clouds stay sunlit some way past the line. A day map gathers observations from other hours too.',
+    previous: 'Earlier time',
+    next: 'Later time',
+    step: (i, n) => `${i} of ${n}`,
+    none: 'Day and night: no picture time for this day, so no line is drawn.',
+    error: 'Could not load the picture times. Switch Day and night off and on to try again.',
+    blocked: {
+      heights: 'Day and night is shown on the globe and the 2D map only.',
+      baseline: 'A seasonal average has no single moment, so it has no day-night boundary.',
+      occurrence: 'The occurrence map gathers many days, so it has no day-night boundary.',
+      marci: 'This map was put together through a whole day, at nearly the same local time everywhere (about 15:00), so it has no single day-night boundary.',
+      tes: 'This map was put together through a whole day, at nearly the same local time everywhere (about 14:00), so it has no single day-night boundary.',
+      moc: 'This map was put together through a whole day, at nearly the same local time everywhere (about 14:00), so it has no single day-night boundary.',
+      mcs: 'This map was put together through a whole day, at nearly the same local times everywhere (about 15:00; CO₂ also uses 03:00), so it has no single day-night boundary.'
+    }
+  },
   vmc: {
     window: 'IMAGE',
     toggle: 'VMC photos',

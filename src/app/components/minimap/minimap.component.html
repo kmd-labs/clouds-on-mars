@@ -10,6 +10,15 @@
         <svg viewBox="0 0 360 180" preserveAspectRatio="none" aria-hidden="true">
           <image href="assets/textures/mars/minimap.webp" width="360" height="180" preserveAspectRatio="none" />
           <path class="mm__grid" [attr.d]="'M' + meridians.join(' 0V180M') + ' 0V180M0 ' + parallels.join('H360M0 ') + 'H360'" />
+          @if (night(); as n) {
+            <path class="mm__day" [attr.d]="n.day" />
+            <path class="mm__night" [attr.d]="n.night" />
+            <path class="mm__terminator" [attr.d]="n.line" />
+            <g class="mm__sun" [attr.transform]="'translate(' + n.sun.x + ' ' + n.sun.y + ')'">
+              <circle r="3.6" />
+              <path d="M0-9V-6M0 6V9M-9 0H-6M6 0H9M-6.4-6.4L-4.3-4.3M4.3 4.3L6.4 6.4M-6.4 6.4L-4.3 4.3M4.3-4.3L6.4-6.4" />
+            </g>
+          }
           @if (photo(); as p) {
             @for (x of p.xs; track $index) {
               <image class="mm__photo" [attr.href]="p.href" [attr.x]="x" [attr.y]="p.y" [attr.width]="p.width" [attr.height]="p.height" preserveAspectRatio="none" />

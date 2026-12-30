@@ -18,6 +18,7 @@ import { VisualPanelComponent } from '../panels/visual-panel.component';
 import { CitedComponent } from '../cited/cited.component';
 import { InfoTipComponent } from '../info/info-tip.component';
 import { citeToken } from '../../core/utils/cite';
+import { TerminatorNoteComponent } from '../terminator-note/terminator-note.component';
 import { playHint } from './play-hint';
 
 /** Data set and key publication behind each instrument, linked in the pictures' legend. */
@@ -35,7 +36,7 @@ const DATA_REFS: Record<string, string[]> = {
 @Component({
   selector: 'app-dock',
   standalone: true,
-  imports: [LucideAngularModule, ButtonComponent, ToggleComponent, TooltipDirective, DualTimelineComponent, AnalysisPanelComponent, DatasetPanelComponent, VisualPanelComponent, CitedComponent, InfoTipComponent],
+  imports: [LucideAngularModule, ButtonComponent, ToggleComponent, TooltipDirective, DualTimelineComponent, AnalysisPanelComponent, DatasetPanelComponent, VisualPanelComponent, CitedComponent, InfoTipComponent, TerminatorNoteComponent],
   templateUrl: './dock.component.html',
   styleUrl: './dock.component.scss'
 })

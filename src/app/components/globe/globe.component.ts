@@ -42,6 +42,9 @@ import { VmcService } from '../../core/services/vmc.service';
 import { AcsService, acsDate } from '../../core/services/acs.service';
 import { AcsProfile } from '../../core/models/profiles.model';
 import { SideWindowsService } from '../../core/services/side-windows.service';
+import { TerminatorService } from '../../core/services/terminator.service';
+import { TERMINATOR_GLSL, TerminatorLayer, terminatorUniforms } from './terminator.layer';
+import { FADE_REDUCED_S, FADE_SETTLE_S } from './day-blend';
 import { GlobeViewService } from '../../core/services/globe-view.service';
 import { OCC_H, OCC_MAX, OCC_NO_DATA, OCC_W, ShapesService } from '../../core/services/shapes.service';
 import { displayFont } from '../../core/utils/fonts';
@@ -159,6 +162,10 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   private readonly photo = photoUniforms();
   private vmcLayer?: VmcLayer;
   private handledTurn = 0;
+  private readonly terminator = inject(TerminatorService);
+  /** The day-night boundary; the layer is built the first time it is wanted. */
+  private readonly term = terminatorUniforms();
+  private termLayer?: TerminatorLayer;
 
   private readonly R = 10;
   private renderer!: THREE.WebGLRenderer;
@@ -358,6 +365,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
 
     effect(() => this.applyPhoto());
 
+    effect(() => this.applyTerminator());
+
     // The windows take a side of the 2D map: frame the map beside them
     effect(() => {
       this.vmc.on();
@@ -444,6 +453,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       this.applyOverlays();
       this.applyShapeMap();
       this.applyPhoto();
+      this.applyTerminator();
       if (this.state.view() !== 'globe') this.setView(this.state.view());
       this.applyFocus();
       this.applyTurn();
@@ -464,6 +474,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.disposables.forEach(d => d.dispose());
     this.player?.dispose();
     this.vmcLayer?.dispose();
+    this.termLayer?.dispose();
     this.renderer?.dispose();
   }
 
@@ -546,6 +557,25 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   }
 
   /** Turn the globe, or frame the 2D map, on a photo. Unasked turns happen only when it is out of sight. */
+  /** Hand the wanted subsolar point to the boundary layer, which glides to it in the frames that follow. */
+  private applyTerminator(): void {
+    const sun = this.terminator.sun();
+    const animation = this.state.animation();
+    if (!this.renderer || (!sun && !this.termLayer)) return;
+    this.termLayer ??= new TerminatorLayer(
+      this.term,
+      this.R,
+      this.renderer.getPixelRatio(),
+      this.theme.getTokenColor('terminator', '#cfe5ff'),
+      this.theme.getTokenColor('night', '#030814'),
+      this.globeGroup,
+      this.mapGroup
+    );
+    const reduced = !animation || (this.motionMq?.matches ?? false);
+    this.termLayer.set(sun, reduced ? FADE_REDUCED_S : FADE_SETTLE_S);
+    this.requestRender();
+  }
+
   private applyTurn(): void {
     const turn = this.vmc.turnRequest();
     if (!turn || turn.nonce === this.handledTurn) return;
@@ -802,7 +832,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         uW: { value: this.dayWeights },
         uShowCaps: { value: 1 },
         uSunDir: { value: this.sunDir },
-        ...this.photo
+        ...this.photo,
+        ...this.term
       },
       vertexShader: `
         varying vec2 vUv;
@@ -897,6 +928,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         varying vec3 vViewNormal;
         varying vec3 vViewDir;
         ${PHOTO_GLSL}
+        ${TERMINATOR_GLSL}
         void main() {
           float relief = texture2D(uRelief, vUv).r;
           // Hillshade is ~0.8 on flat ground: stretch around it for contrast
@@ -978,6 +1010,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
           // The briefing planets' rim light, blue or warm: kept to the very edge, further in it reads as thin cloud
           col += mix(vec3(0.14, 0.38, 0.87) * pow(1.0 - ndv, 6.0), vec3(0.15, 0.06, 0.05) * pow(1.0 - ndv, 5.0), oxide) * brief;
           ${PHOTO_MIX}
+          // Night side of the picture's moment (terminator.layer.ts): dimmed, a little cooler
+          col *= mix(vec3(1.0), vec3(0.19, 0.22, 0.31), nightAt(vUv));
           gl_FragColor = vec4(col, 1.0);
           #include <colorspace_fragment>
         }
@@ -1163,7 +1197,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         uOcc: { value: null },
         uOccOn: { value: 0 },
         uNearFade: { value: 1 },
-        uSunDir: { value: this.sunDir }
+        uSunDir: { value: this.sunDir },
+        ...this.term
       },
       vertexShader: `
         varying vec2 vUv;
@@ -1203,6 +1238,9 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         uniform vec3 uSunDir;
         varying vec2 vUv;
         varying vec3 vNormal;
+        ${TERMINATOR_GLSL}
+        // Clouds are dimmed less than the ground: what was observed there stays readable
+        const vec3 NIGHT_CLOUD = vec3(0.4, 0.45, 0.6);
 
         // ---- value scales (x = value / dataset display maximum, 0..1)
         // 1 Ice: one hue, pale -> deep blue (sequential, light to dark)
@@ -1326,7 +1364,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
             vec3 rgb = pow(clamp(ti.rgb / ti.a, 0.0, 1.0), vec3(2.2));
             float a = smoothstep(0.03, 0.9, ti.a) * 0.97 * uNearFade;
             if (a < 0.01) discard;
-            gl_FragColor = vec4(rgb, a);
+            gl_FragColor = vec4(rgb * mix(vec3(1.0), NIGHT_CLOUD, nightAt(vUv)), a);
             #include <colorspace_fragment>
             return;
           }
@@ -1389,6 +1427,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
           alpha = max(alpha, none * veilAlpha);
           alpha *= uNearFade;
           if (alpha < 0.01) discard;
+          col *= mix(vec3(1.0), NIGHT_CLOUD, nightAt(vUv));
           gl_FragColor = vec4(col, alpha);
           #include <colorspace_fragment>
         }
@@ -1454,6 +1493,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     const x = this.state.split() * this.renderer.domElement.width;
     this.cloudMat.uniforms['uSplitPx'].value = x;
     // A pinned day on the right is another day: the photo stays on the left half
+    // The boundary belongs to the left side's moment
+    this.term['uTermClip'].value = this.compareOn() ? x : 1e9;
     this.photo['uPhotoClipX'].value = this.state.comparePin() !== null && !this.shapes.map() ? x : 1e9;
   }
 
@@ -1731,12 +1772,13 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.clockDt = raw;
     this.lastTime = now;
 
+    const termBusy = this.termLayer?.step(this.clockDt) ?? false;
     if (this.mapOn) this.drawMap(dt);
     else this.drawGlobe(dt);
     this.drawShapes();
 
     // Carry on only while something is animating (a glide, a fade, a flight, playback) or changed during the frame
-    const busy = !!this.flight || !!this.mapTween || this.dayBusy || this.dirty || (!!this.wind?.animating && !document.hidden);
+    const busy = !!this.flight || !!this.mapTween || this.dayBusy || termBusy || this.dirty || (!!this.wind?.animating && !document.hidden);
     if (busy && !this.animId) this.ngZone.runOutsideAngular(() => (this.animId = requestAnimationFrame(this.animate)));
     else this.lastTime = 0;
   };

@@ -5,6 +5,8 @@ import { GlobeViewService } from '../../core/services/globe-view.service';
 import { MarsStateService } from '../../core/services/mars-state.service';
 import { RoversService } from '../../core/services/rovers.service';
 import { ShapesService } from '../../core/services/shapes.service';
+import { TerminatorService } from '../../core/services/terminator.service';
+import { nightMap } from '../../core/utils/terminator';
 import { VMC_DIR, VmcService } from '../../core/services/vmc.service';
 import { FoldWindowComponent } from '../fold-window/fold-window.component';
 
@@ -38,6 +40,8 @@ export class MinimapComponent {
   private readonly shapes = inject(ShapesService);
   private readonly roversSvc = inject(RoversService);
 
+  private readonly terminator = inject(TerminatorService);
+
   private readonly cross = viewChild<ElementRef<HTMLElement>>('cross');
 
   readonly meridians = [30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330];
@@ -52,6 +56,12 @@ export class MinimapComponent {
     const width = Math.min(MAX_W, Math.floor(disc.cx - disc.r - LEFT - GAP));
     const top = Math.round(disc.height - this.state.stageInsetBottom() - GAP - HEAD_H - width / 2);
     return width >= MIN_W && top >= HEADER_BOTTOM ? { width, top } : null;
+  });
+
+  /** The night side at the picture's moment, while that layer is on. */
+  readonly night = computed(() => {
+    const sun = this.terminator.sun();
+    return sun ? nightMap(sun) : null;
   });
 
   /** The day's photo where it lies; a box over the ±180° line is drawn on both sides. */

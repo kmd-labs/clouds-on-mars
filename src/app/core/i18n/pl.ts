@@ -187,6 +187,29 @@ export const PL: Dict = {
     noDataHatched: 'kreskowane = za mało dni, by to ocenić'
   },
   windows: { hide: 'Schowaj', hideName: 'Schowaj: {name}', show: 'Pokaż: {name}' },
+  terminator: {
+    toggle: 'Dzień i noc',
+    prefix: 'Dzień i noc:',
+    sources: { vmc: 'zdjęcie VMC', iuvs: 'skan IUVS', exi: 'obraz EXI', acs: 'profil ACS' },
+    scanAbout: (from, to) =>
+      `IUVS skanował tę orbitę od ${from} do ${to} UTC; linia jest narysowana dla środka skanu i przesuwa się o około 15° długości na godzinę.`,
+    about:
+      'Linia to miejsca, w których środek Słońca stał w tej chwili na horyzoncie; po ciemniejszej stronie była noc. To geometria policzona z czasu, a nie jasność odczytana ze zdjęcia. Pomijamy tarczę Słońca (z Marsa ma 0,35° średnicy), załamanie światła w atmosferze, rzeźbę terenu i lekkie spłaszczenie planety. Wysokie chmury pozostają oświetlone jeszcze pewien kawałek za linią. Mapa dnia zawiera też obserwacje z innych godzin.',
+    previous: 'Wcześniejsza chwila',
+    next: 'Późniejsza chwila',
+    step: (i, n) => `${i} z ${n}`,
+    none: 'Dzień i noc: brak czasu zdjęcia dla tego dnia, więc linia nie jest rysowana.',
+    error: 'Nie udało się wczytać czasów zdjęć. Wyłącz i włącz „Dzień i noc”, aby spróbować ponownie.',
+    blocked: {
+      heights: '„Dzień i noc” działa tylko na globie i mapie 2D.',
+      baseline: 'Średnia sezonowa nie ma jednej chwili, więc nie ma granicy dnia i nocy.',
+      occurrence: 'Mapa występowania zbiera wiele dni, więc nie ma granicy dnia i nocy.',
+      marci: 'Ta mapa powstawała przez cały dzień, wszędzie o prawie tej samej godzinie lokalnej (około 15:00), więc nie ma jednej granicy dnia i nocy.',
+      tes: 'Ta mapa powstawała przez cały dzień, wszędzie o prawie tej samej godzinie lokalnej (około 14:00), więc nie ma jednej granicy dnia i nocy.',
+      moc: 'Ta mapa powstawała przez cały dzień, wszędzie o prawie tej samej godzinie lokalnej (około 14:00), więc nie ma jednej granicy dnia i nocy.',
+      mcs: 'Ta mapa powstawała przez cały dzień, wszędzie o prawie tych samych godzinach lokalnych (około 15:00; CO₂ także 03:00), więc nie ma jednej granicy dnia i nocy.'
+    }
+  },
   minimap: { title: 'Gdzie patrzysz', alt: 'Płaska mapa Marsa z celownikiem w środku widoku globu' },
   vmc: {
     window: 'IMAGE',

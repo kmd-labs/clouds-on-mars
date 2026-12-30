@@ -4,6 +4,8 @@
  *
  * Ls: Allison & McEwen (2000), "A post-Pathfinder evaluation of areocentric solar coordinates with improved
  * timing recipes for Mars seasonal/diurnal climate studies" (the algorithm behind NASA GISS Mars24).
+ * Time of day and the subsolar point: the step-by-step version of that algorithm on the NASA GISS page
+ * "Mars24 Sunclock: Algorithm and Worked Examples" (https://www.giss.nasa.gov/tools/mars24/help/algorithm.html).
  * Martian Year: MY 1 begins at Ls 0 on 1955-04-11 (Clancy et al. 2000; Piqueux et al. 2015).
  */
 
@@ -33,10 +35,13 @@ const PERTURBERS: ReadonlyArray<readonly [number, number, number]> = [
 
 const RAD = Math.PI / 180;
 
-/** Areocentric solar longitude Ls in degrees [0, 360) at a UTC instant (ms since the Unix epoch). */
-export function solarLongitude(utcMs: number): number {
-  const jdTt = utcMs / 86400000 + JD_UNIX_EPOCH + TT_MINUS_UTC_S / 86400;
-  const dt = jdTt - JD_J2000;
+/** Days of Terrestrial Time since J2000 (Mars24 A-2, A-5, A-6). */
+function daysSinceJ2000(utcMs: number): number {
+  return utcMs / 86400000 + JD_UNIX_EPOCH + TT_MINUS_UTC_S / 86400 - JD_J2000;
+}
+
+/** Ls and the equation of centre (true minus mean anomaly), both in degrees (Mars24 B-1 to B-5). */
+function orbit(dt: number): { ls: number; nuMinusM: number } {
   const m = (19.3871 + 0.52402073 * dt) * RAD; // mean anomaly
   const alphaFms = 270.3871 + 0.524038496 * dt; // fictitious mean sun angle
   let pbs = 0;
@@ -48,7 +53,46 @@ export function solarLongitude(utcMs: number): number {
     0.005 * Math.sin(4 * m) +
     0.0005 * Math.sin(5 * m) +
     pbs;
-  return (((alphaFms + nuMinusM) % 360) + 360) % 360;
+  return { ls: (((alphaFms + nuMinusM) % 360) + 360) % 360, nuMinusM };
+}
+
+/** Areocentric solar longitude Ls in degrees [0, 360) at a UTC instant (ms since the Unix epoch). */
+export function solarLongitude(utcMs: number): number {
+  return orbit(daysSinceJ2000(utcMs)).ls;
+}
+
+/** Equation of time (true minus mean solar time) in degrees (Mars24 C-1; 15 degrees = 1 Mars hour). */
+export function equationOfTime(utcMs: number): number {
+  const { ls, nuMinusM } = orbit(daysSinceJ2000(utcMs));
+  return 2.861 * Math.sin(2 * ls * RAD) - 0.071 * Math.sin(4 * ls * RAD) + 0.002 * Math.sin(6 * ls * RAD) - nuMinusM;
+}
+
+/** Mars Sol Date: mean solar days at the prime meridian (the expression inside Mars24 C-2). */
+export function marsSolDate(utcMs: number): number {
+  return (daysSinceJ2000(utcMs) + JD_J2000 - 2451549.5) / 1.0274912517 + 44796.0 - 0.0009626;
+}
+
+/** Coordinated Mars Time (mean solar time at the prime meridian), hours [0, 24) (Mars24 C-2). */
+export function coordinatedMarsTime(utcMs: number): number {
+  return (((marsSolDate(utcMs) * 24) % 24) + 24) % 24;
+}
+
+export interface SubsolarPoint {
+  /** Planetocentric latitude, degrees north (the latitudes of the app's maps). */
+  lat: number;
+  /** East longitude, degrees, [-180, 180). */
+  lon: number;
+}
+
+/**
+ * The point with the Sun overhead at a UTC instant.
+ * Longitude: Mars24 C-5 (which counts west; here east). Latitude: the planetocentric declination of the Sun,
+ * asin(0.42565 sin Ls), 0.42565 being the sine of the obliquity. Mars24 D-1 adds 0.25 sin Ls to make it
+ * planetographic; the app's latitudes are planetocentric.
+ */
+export function subsolarPoint(utcMs: number): SubsolarPoint {
+  const west = coordinatedMarsTime(utcMs) * 15 + equationOfTime(utcMs) + 180;
+  return { lat: Math.asin(0.42565 * Math.sin(solarLongitude(utcMs) * RAD)) / RAD, lon: wrap180(-west) };
 }
 
 /** Signed difference of two angles in degrees, in [-180, 180). */

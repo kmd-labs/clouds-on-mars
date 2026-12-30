@@ -3,6 +3,7 @@ import { LucideAngularModule, BookOpen, Globe, Layers as LayersIcon, Map as MapI
 import { PopupService, SwitcherComponent, SwitcherOption, ToggleComponent } from '@kmd/design-system';
 import { CloudsDataService } from '../../core/services/clouds-data.service';
 import { ShapesService } from '../../core/services/shapes.service';
+import { TerminatorService } from '../../core/services/terminator.service';
 import { VmcService } from '../../core/services/vmc.service';
 import { AcsService } from '../../core/services/acs.service';
 import { I18nService } from '../../core/i18n/i18n.service';
@@ -33,6 +34,14 @@ export class VisualPanelComponent {
   readonly shapes = inject(ShapesService);
   readonly vmc = inject(VmcService);
   readonly acs = inject(AcsService);
+
+  readonly terminator = inject(TerminatorService);
+  /** Why the switch is off here, or what it shows. */
+  readonly terminatorHint = computed(() => {
+    const t = this.i18n.t().terminator;
+    const why = this.terminator.blocked();
+    return why ? t.blocked[why] : t.about;
+  });
 
   readonly sheet = input(false);
   /** The view changed (the phone sheet closes to show it). */
@@ -124,6 +133,11 @@ export class VisualPanelComponent {
   /** Cloud and polar-cap layers: a dataset of single profiles draws no map. */
   noMap(k: keyof Layers): boolean {
     return this.state.isPoints() && (k === 'clouds' || k === 'caps');
+  }
+
+  setTerminator(on: boolean): void {
+    if (on) this.terminator.retry();
+    this.state.terminatorOn.set(on);
   }
 
   setShapeMap(v: 'off' | ShapeClass): void {

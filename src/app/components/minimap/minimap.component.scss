@@ -52,6 +52,38 @@ app-fold-window {
   vector-effect: non-scaling-stroke;
 }
 
+// The base map is dim already: the day side is lifted a little as well, so the two read apart
+.mm__day {
+  fill: var(--color-terminator);
+  fill-opacity: 0.16;
+}
+
+.mm__night {
+  fill: var(--color-night);
+  fill-opacity: 0.68;
+}
+
+.mm__terminator {
+  fill: none;
+  stroke: var(--color-terminator);
+  stroke-opacity: 0.8;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.mm__sun {
+  circle {
+    fill: var(--color-terminator);
+  }
+
+  path {
+    fill: none;
+    stroke: var(--color-terminator);
+    stroke-width: 1px;
+    vector-effect: non-scaling-stroke;
+  }
+}
+
 .mm__photo {
   opacity: 0.62;
   filter: drop-shadow(0 0 1px rgba(234, 243, 255, 0.9));

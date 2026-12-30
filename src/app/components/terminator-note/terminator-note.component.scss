@@ -1,0 +1,121 @@
+@use "variables" as *;
+
+:host {
+  display: contents;
+}
+
+.tn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 8px 3px var(--s-3);
+  min-height: 30px;
+  border-radius: var(--hud-radius);
+  border: 1px solid color("line-strong");
+  border-top-color: var(--hud-edge);
+  background: var(--hud-solid);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  font-size: 12px;
+  line-height: 1.35;
+  color: color("text-main");
+  pointer-events: auto;
+
+  > lucide-icon {
+    flex: none;
+    display: inline-flex;
+    color: var(--hud-ice);
+  }
+}
+
+// In the dock's Earth-date row: no box of its own, and no taller than the row
+.tn--inline {
+  flex: 1 1 0;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  height: 22px;
+  padding: 0 var(--s-2);
+  border: 0;
+  background: none;
+  box-shadow: none;
+
+  .tn__text {
+    flex-wrap: nowrap;
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  .tn__step button {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+.tn__text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
+  margin: 0;
+}
+
+.tn__title {
+  font-family: var(--font-display);
+  color: var(--hud-ice-dim);
+}
+
+.tn__scan {
+  margin-left: 0.5em;
+}
+
+.mono {
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tn__step {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+
+  button {
+    display: inline-grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 1px solid color("line");
+    border-radius: var(--hud-radius-sm);
+    background: var(--color-btn-bg);
+    color: var(--hud-ice);
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: var(--color-btn-hover);
+    }
+
+    &:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+  }
+}
+
+@include respond-to("mobile") {
+  .tn {
+    gap: 6px;
+    font-size: 11.5px;
+
+  }
+
+  // The icon stands for the words here, which keeps the line to two rows; screen readers still get them
+  .tn__title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

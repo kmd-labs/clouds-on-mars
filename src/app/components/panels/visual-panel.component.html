@@ -58,6 +58,14 @@
       } @else if (acs.blocked(); as why) {
         <p class="pn__hint pn__hint--off">{{ t.acs.blocked[why] }}</p>
       }
+      <div class="vs__shapes">
+        <app-toggle size="sm" [fullWidth]="true" [label]="t.terminator.toggle" [checked]="state.terminatorOn()" [disabled]="!!terminator.blocked()" [tooltipText]="terminatorHint()" (checkedChange)="setTerminator($event)">
+        </app-toggle>
+        <app-info-tip [label]="t.terminator.toggle" [text]="terminatorHint()"></app-info-tip>
+      </div>
+      @if (terminator.blocked(); as why) {
+        <p class="pn__hint pn__hint--off">{{ t.terminator.blocked[why] }}</p>
+      }
       @if (windReady && state.windOn()) {
         <div class="pn__row">
           <app-switcher size="sm" [options]="windLevelOptions()" [value]="state.windLevel()" [ariaLabel]="t.wind.height" (valueChange)="$event && state.windLevel.set($event)">

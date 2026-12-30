@@ -45,6 +45,9 @@
   --color-slider-thumb-bg: #eef6ff;
   --color-popup-backdrop: rgba(3, 6, 12, 0.72);
   --toggle-active-bg: #3f7cbd;
+  // Day-night boundary: the line at it and the night side (globe, 2D map, mini-map)
+  --color-terminator: #cfe5ff;
+  --color-night: #030814;
 }
 
 // Display face (owner-approved second font, AGENTS.md): headings, labels, controls and map text. Descriptions and

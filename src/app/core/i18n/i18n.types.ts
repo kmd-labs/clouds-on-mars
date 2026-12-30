@@ -141,6 +141,20 @@ export interface Dict {
   /** Windows beside the globe that can be put away; {name} = the window's name. */
   windows: { hide: string; hideName: string; show: string };
   minimap: { title: string; alt: string };
+  /** The day-night boundary: the switch, the readout of its moment and the explanation. */
+  terminator: {
+    toggle: string;
+    prefix: string;
+    sources: { vmc: string; iuvs: string; exi: string; acs: string };
+    scanAbout: (from: string, to: string) => string;
+    about: string;
+    previous: string;
+    next: string;
+    step: (i: number, n: number) => string;
+    none: string;
+    error: string;
+    blocked: { heights: string; baseline: string; occurrence: string; marci: string; tes: string; moc: string; mcs: string };
+  };
   /** Mars Express VMC photos: the switch, the photo card and the enlarged view. */
   vmc: {
     /** The window's short name. */
