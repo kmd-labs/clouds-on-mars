@@ -184,6 +184,53 @@ export interface Dict {
     viewerNote: string;
   };
   /** 2D map scale bar: where its east-west length holds. {lat} = "30°N". */
+  /** ExoMars TGO ACS profiles: the switch, the PROFILE window, its chart and the markers on the planet. */
+  acs: {
+    window: string;
+    title: string;
+    toggle: string;
+    toggleDataset: string;
+    /** The (i) text: what a profile is, how to read it, source and licence. */
+    about: string;
+    blocked: { heights: string; baseline: string; occurrence: string };
+    /** {time} = local solar time. */
+    local: string;
+    terminator: { morning: string; evening: string };
+    note: string;
+    /** The source, as it asks to be credited, and what was done to the data (before the licence link). */
+    credit: string;
+    adapted: string;
+    showGlobe: string;
+    showMap: string;
+    previous: string;
+    next: string;
+    expand: string;
+    collapse: string;
+    none: string;
+    nearest: string;
+    outside: string;
+    open: string;
+    loading: string;
+    error: string;
+    axisAltitude: string;
+    axisAltitudeShort: string;
+    axisExtinction: string;
+    /** {km} = highest level with an ice detection. */
+    iceTop: string;
+    keyIce: string;
+    keyNoIce: string;
+    keyError: string;
+    radius: string;
+    chartSummary: string;
+    marker: string;
+    markerTitle: string;
+    /** The dock's key to the two kinds of ring. */
+    keyDay: string;
+    keyOther: string;
+    /** Why a layer or comparison control is off for the dataset of single profiles. */
+    noLayer: string;
+    noCompare: string;
+  };
   map: { scaleEquator: string; scaleAt: string };
   /** The Analysis panel: atmospheric layer, analysis and gap filling. */
   mode: {
@@ -318,7 +365,7 @@ export interface Dict {
   comparePinNext: string;
   datasetShort: Record<string, string>;
   /** Instrument type of a dataset, the first words of its tooltip. */
-  datasetType: { mixUv: string; merged: string; camera: string; sounder: string; spectrograph: string; imagery: string; archive: string; irSpectrometer: string; wideAngle: string; photos: string };
+  datasetType: { mixUv: string; merged: string; camera: string; sounder: string; spectrograph: string; imagery: string; archive: string; irSpectrometer: string; wideAngle: string; photos: string; profiles: string };
   datasetDesc: Record<string, string>;
   loadingDay: string;
   legendKeys: string;

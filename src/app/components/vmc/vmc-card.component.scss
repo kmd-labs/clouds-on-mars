@@ -1,17 +1,12 @@
 @use "variables" as *;
 @use "styles/frame";
 
+// Also the style of the PROFILE window (acs-card), so the windows of the right-hand column look alike. Where the
+// column stands is in side-windows.component.ts
 :host {
-  position: fixed;
-  top: 76px;
-  right: var(--header-offset-x, 16px);
-  z-index: 18; // under the header's popovers, the object card and the dock
-  width: 288px;
+  display: block;
+  width: 100%;
   pointer-events: none;
-
-  @include respond-to("tablet") {
-    width: 244px;
-  }
 }
 
 // ---- wide screens: the "IMAGE" window, a title beside a thin rule and the photo in a frame, no panel
@@ -102,7 +97,7 @@
 
 .vcd__body {
   // Only a very low window has to scroll
-  max-height: calc(100dvh - var(--dock-inset, 260px) - 134px);
+  max-height: calc(100dvh - var(--dock-inset, 260px) - 134px - var(--side-extra, 0px));
   min-height: 120px;
   overflow-y: auto;
   // Room for the corner points inside the scrolling box
@@ -117,7 +112,7 @@
 
 // 4:3 as the camera took it where there is height for it, cropped towards the planet where there is less
 .vcd__stage {
-  height: clamp(112px, calc(100dvh - var(--dock-inset, 260px) - 278px), 214px);
+  height: var(--vmc-stage, clamp(112px, calc(100dvh - var(--dock-inset, 260px) - 278px - var(--side-extra, 0px)), 214px));
   overflow: hidden;
 }
 
@@ -411,10 +406,8 @@
 
 // ---- phones: a small strip at the top right; opened, it still ends above the middle of the globe
 :host(.compact) {
-  top: 64px;
-  right: 8px;
   width: auto;
-  max-width: calc(100vw - 16px);
+  max-width: 100%;
 }
 
 .vc--compact {

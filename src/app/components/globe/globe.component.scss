@@ -264,6 +264,77 @@
     pointer-events: none;
   }
 
+  // ACS profiles (single places): a thin ice ring with a short tick, never orange. The shown day's is bright and
+  // carries a label; the others are faint rings to click on
+  ::ng-deep .marker--profile {
+    --pin: var(--hud-ice);
+
+    .marker__dot {
+      left: -5px;
+      top: -5px;
+      width: 10px;
+      height: 10px;
+      border: 1.5px solid #f2f8ff;
+      border-radius: 50%;
+      background: transparent;
+      box-shadow: 0 0 0 1px rgba(3, 8, 18, 0.8), inset 0 0 0 1px rgba(3, 8, 18, 0.8), 0 0 8px var(--pin-glow);
+      transform: none;
+
+      // The tick above the ring
+      &::before {
+        content: "";
+        position: absolute;
+        left: 50%;
+        bottom: 100%;
+        width: 1.5px;
+        height: 5px;
+        margin-left: -0.75px;
+        background: #f2f8ff;
+        box-shadow: 0 0 0 1px rgba(3, 8, 18, 0.7);
+      }
+    }
+
+    .marker__name {
+      font-weight: 600;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      color: #eef6ff;
+    }
+  }
+
+  ::ng-deep .marker--faint {
+    .marker__dot {
+      left: -4px;
+      top: -4px;
+      width: 8px;
+      height: 8px;
+      border-width: 1px;
+      box-shadow: 0 0 0 1px rgba(3, 8, 18, 0.55);
+      opacity: 0.6;
+
+      &::before {
+        width: 1px;
+        height: 3px;
+        margin-left: -0.5px;
+      }
+    }
+
+    .marker__label,
+    .marker__stem {
+      display: none;
+    }
+
+    &:hover .marker__dot,
+    &:focus-visible .marker__dot {
+      opacity: 1;
+    }
+  }
+
+  ::ng-deep .marker--faint:focus-visible .marker__dot {
+    outline: 2px solid var(--hud-ice);
+    outline-offset: 2px;
+  }
+
   ::ng-deep .marker:focus-visible .marker__label {
     outline: 2px solid var(--hud-ice);
     outline-offset: 2px;

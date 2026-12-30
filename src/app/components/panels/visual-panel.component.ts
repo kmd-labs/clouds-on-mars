@@ -4,6 +4,7 @@ import { PopupService, SwitcherComponent, SwitcherOption, ToggleComponent } from
 import { CloudsDataService } from '../../core/services/clouds-data.service';
 import { ShapesService } from '../../core/services/shapes.service';
 import { VmcService } from '../../core/services/vmc.service';
+import { AcsService } from '../../core/services/acs.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { InfoTipComponent } from '../info/info-tip.component';
 import { BASEMAPS, Basemap, CloudStyle, INDEX_SCALES, isBriefing, Layers, MarsStateService, ShapeClass, ShapePeriod, SPEEDS, STYLES, View } from '../../core/services/mars-state.service';
@@ -31,6 +32,7 @@ export class VisualPanelComponent {
   private readonly data = inject(CloudsDataService);
   readonly shapes = inject(ShapesService);
   readonly vmc = inject(VmcService);
+  readonly acs = inject(AcsService);
 
   readonly sheet = input(false);
   /** The view changed (the phone sheet closes to show it). */
@@ -67,7 +69,8 @@ export class VisualPanelComponent {
   readonly styleOptions = computed<SwitcherOption<CloudStyle>[]>(() => {
     const t = this.i18n.t();
     const dark = isBriefing(this.state.basemap());
-    return STYLES.map(s => ({ value: s, label: t.styleNames[s], tooltip: dark && s === 'ice' ? t.styleHintIceDark : t.styleHints[s] }));
+    const off = this.state.isPoints();
+    return STYLES.map(s => ({ value: s, label: t.styleNames[s], tooltip: off ? t.acs.noLayer : dark && s === 'ice' ? t.styleHintIceDark : t.styleHints[s], disabled: off }));
   });
 
   readonly basemapOptions = computed<SwitcherOption<Basemap>[]>(() => {
@@ -86,7 +89,7 @@ export class VisualPanelComponent {
 
   readonly shapeMapOptions = computed<SwitcherOption<'off' | ShapeClass>[]>(() => {
     const t = this.i18n.t().shapes;
-    const disabled = this.state.species() !== 'h2o';
+    const disabled = this.state.species() !== 'h2o' || this.state.isPoints();
     return [
       { value: 'off', label: t.off },
       { value: 'disk', label: t.classes.disk, disabled },
@@ -111,6 +114,16 @@ export class VisualPanelComponent {
   setVmc(on: boolean): void {
     if (on) this.vmc.retry();
     this.state.vmcOn.set(on);
+  }
+
+  setAcs(on: boolean): void {
+    if (on) this.acs.retry();
+    this.state.acsOn.set(on);
+  }
+
+  /** Cloud and polar-cap layers: a dataset of single profiles draws no map. */
+  noMap(k: keyof Layers): boolean {
+    return this.state.isPoints() && (k === 'clouds' || k === 'caps');
   }
 
   setShapeMap(v: 'off' | ShapeClass): void {

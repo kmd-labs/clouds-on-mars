@@ -1,0 +1,83 @@
+@use "variables" as *;
+
+// What the PROFILE window adds to the shared window style
+.pf__id {
+  height: 14px;
+  margin: 1px 0 0;
+  overflow: hidden;
+  font-family: var(--font-family-mono);
+  font-size: 10px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: color("text-desc");
+
+  @include respond-to("tablet") {
+    font-size: 9px;
+  }
+}
+
+.pf__meta {
+  height: 17px;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font-family-mono);
+  font-size: 11px;
+  line-height: 17px;
+  white-space: nowrap;
+  color: color("text-desc");
+
+  @include respond-to("tablet") {
+    font-size: 10px;
+  }
+}
+
+.pf__stage {
+  display: flex;
+  flex-direction: column;
+  height: var(--acs-chart, clamp(140px, calc(100dvh - var(--dock-inset, 260px) - 300px - var(--side-extra, 0px)), 250px));
+  overflow: hidden;
+}
+
+.pf__place {
+  margin: 0;
+  padding: 3px 7px 0;
+  font-family: var(--font-family-mono);
+  font-size: 10.5px;
+  text-align: right;
+  color: color("text-main");
+}
+
+.pf__chart {
+  flex: 1;
+  min-height: 0;
+}
+
+// ---- phones
+.vc--compact {
+  min-height: 0;
+  max-height: min(480px, 100%);
+
+  // The parts keep their height; the card scrolls
+  > * {
+    flex: none;
+  }
+
+  &.vc--open {
+    width: min(300px, calc(100vw - 16px));
+  }
+
+  .pf__id {
+    height: auto;
+    font-weight: 400;
+    order: 0;
+  }
+
+  .pf__meta {
+    height: auto;
+  }
+
+  .pf__chart {
+    flex: none;
+    height: 190px;
+  }
+}

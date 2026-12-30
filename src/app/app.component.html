@@ -73,9 +73,9 @@
     <app-heights></app-heights>
   }
 
-  <!-- The shown day's Mars Express VMC photo (only while the photos are on) -->
-  @if (vmc.on()) {
-    <app-vmc-card [class.compact]="bp.mobile() || bp.mobileLandscape()"></app-vmc-card>
+  <!-- The windows beside the globe: the shown day's VMC photo and ACS profile (only while they are on) -->
+  @if (vmc.on() || acs.on()) {
+    <app-side-windows [class.compact]="bp.mobile() || bp.mobileLandscape()"></app-side-windows>
   }
 
   <!-- "Where you look": the globe's centre on a flat map (it decides itself where there is room) -->

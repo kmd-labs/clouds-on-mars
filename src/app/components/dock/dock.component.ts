@@ -6,6 +6,7 @@ import { CloudsDataService } from '../../core/services/clouds-data.service';
 import { WindService } from '../../core/services/wind.service';
 import { ShapesService } from '../../core/services/shapes.service';
 import { VmcService } from '../../core/services/vmc.service';
+import { AcsService } from '../../core/services/acs.service';
 import { windRampCss } from '../../core/constants/wind-ramp';
 import { isBriefing, DEFAULT_START, MarsStateService } from '../../core/services/mars-state.service';
 import { isAphelionCloudSeason, northernSeason } from '../../core/utils/mars-season';
@@ -21,6 +22,7 @@ import { playHint } from './play-hint';
 
 /** Data set and key publication behind each instrument, linked in the pictures' legend. */
 const DATA_REFS: Record<string, string[]> = {
+  acs: ['acs-data', 'stcherbinine2022'],
   marci: ['wolff2019', 'marci-maps'],
   mcs: ['mcs-ddr', 'kleinbohl2009'],
   exi: ['emm-sdc', 'jones2021'],
@@ -45,6 +47,7 @@ export class DockComponent {
   private readonly windSvc = inject(WindService);
   readonly shapes = inject(ShapesService);
   readonly vmc = inject(VmcService);
+  readonly acs = inject(AcsService);
 
   /** One-time highlight around the play button. */
   readonly playHint = playHint();

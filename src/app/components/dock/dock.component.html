@@ -86,6 +86,8 @@
           [index]="state.frameIndex()"
           [labels]="timelineLabels()"
           [marks]="vmc.isDataset() ? [] : vmc.markedFrames()"
+          [rings]="acs.markedFrames()"
+          [showCoverage]="!state.isPoints()"
           (indexChange)="state.setFrame($event)">
         </app-dual-timeline>
         <app-button variant="ghost" size="sm" [iconOnly]="true" [ariaLabel]="t.nextDay" [appTooltip]="t.nextDay" (btnClick)="state.step(1)">
@@ -161,7 +163,7 @@
       @if (!heights() && (!bp.mobile() || showOptions())) {
         <div class="dock__panel">
           <!-- Legend(s) on the left, the day's coverage on the right -->
-          <div class="dock__side" [class.dock__side--one]="!!occLegend()">
+          <div class="dock__side" [class.dock__side--one]="!!occLegend() || state.isPoints()">
             <div class="dock__legends">
               @if (occLegend(); as oc) {
                 <!-- The occurrence map takes the place of the day's clouds, and its legend that of theirs -->
@@ -217,13 +219,19 @@
                     <app-info-tip [label]="ig.title" [text]="ig.about"></app-info-tip>
                   </span>
                   <span class="dock__legend-interp">{{ ig.body }}</span>
+                  @if (state.isPoints()) {
+                    <span class="dock__points">
+                      <span><i class="dock__point" aria-hidden="true"></i>{{ t.acs.keyDay }}</span>
+                      <span><i class="dock__point dock__point--faint" aria-hidden="true"></i>{{ t.acs.keyOther }}</span>
+                    </span>
+                  }
                   <span class="dock__legend-foot">{{ ig.note }} <app-cited [text]="ig.refs" mode="author" /></span>
                 </div>
               }
             </div>
 
             <!-- Coverage of this day: observed / estimated / missing cells -->
-            @if (!occLegend()) {
+            @if (!occLegend() && !state.isPoints()) {
             <div class="dock__covp" role="group" [attr.aria-label]="t.panel.coverageTitle" [class.dock__covp--stale]="cv?.stale">
               <button type="button" class="dock__covp-head" [attr.aria-expanded]="covOpen()" [attr.aria-label]="covOpen() ? t.panel.covHideDetail : t.panel.covShowDetail" [appTooltip]="t.coverageHint + '. ' + (cv?.note ?? t.panel.covEstimatedHint)" (click)="covOpen.set(!covOpen())">
                 <span class="dock__legend-name">{{ t.panel.coverageTitle }}</span>

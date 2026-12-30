@@ -16,7 +16,7 @@
         }
       </div>
       <app-info-tip [label]="t.vmc.title" [text]="vmc.isDataset() ? t.vmc.aboutDataset : t.vmc.about"></app-info-tip>
-      <button type="button" class="vc__icon" [attr.aria-expanded]="open()" [attr.aria-label]="open() ? t.vmc.collapse : t.vmc.expand" (click)="open.set(!open())">
+      <button type="button" class="vc__icon" [attr.aria-expanded]="open()" [attr.aria-label]="open() ? t.vmc.collapse : t.vmc.expand" (click)="toggle()">
           <lucide-icon [img]="open() ? icons.ChevronUp : icons.ChevronDown" [size]="16" aria-hidden="true"></lucide-icon>
       </button>
     </header>
@@ -66,7 +66,7 @@
   </aside>
 } @else {
   <aside class="vcd" [attr.aria-label]="t.vmc.title">
-    <app-fold-window storageKey="mars-clouds.window-image" align="end" [name]="t.vmc.window">
+    <app-fold-window slot="image" storageKey="mars-clouds.window-image" align="end" [name]="t.vmc.window">
       <div class="vcd__title" foldHead>
         <div class="vcd__row">
           <h2>{{ t.vmc.window }}</h2>

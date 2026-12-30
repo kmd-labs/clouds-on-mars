@@ -15,7 +15,7 @@
       <h3 class="pn__label" [id]="uid + '-show'">{{ t.visual.show }}</h3>
       <div class="vs__toggles">
         @for (k of layerKeys; track k) {
-          <app-toggle size="sm" [fullWidth]="true" [label]="layerLabel(k)" [swatchColor]="layerSwatch(k)" [checked]="state.layers()[k]" (checkedChange)="state.setLayer(k, $event)">
+          <app-toggle size="sm" [fullWidth]="true" [label]="layerLabel(k)" [swatchColor]="layerSwatch(k)" [checked]="state.layers()[k]" [disabled]="noMap(k)" (checkedChange)="state.setLayer(k, $event)">
           </app-toggle>
         }
         @if (windReady) {
@@ -23,6 +23,9 @@
           </app-toggle>
         }
       </div>
+      @if (state.isPoints()) {
+        <p class="pn__hint pn__hint--off">{{ t.acs.noLayer }}</p>
+      }
       <div class="vs__shapes">
         <app-toggle size="sm" [fullWidth]="true" [label]="t.shapes.toggle" [checked]="state.shapesOn()" [disabled]="!!shapes.blocked()" (checkedChange)="setShapes($event)">
         </app-toggle>
@@ -44,6 +47,16 @@
         <p class="pn__hint pn__hint--off">{{ t.vmc.toggleDataset }}</p>
       } @else if (vmc.blocked(); as why) {
         <p class="pn__hint pn__hint--off">{{ t.vmc.blocked[why] }}</p>
+      }
+      <div class="vs__shapes">
+        <app-toggle size="sm" [fullWidth]="true" [label]="t.acs.toggle" [checked]="state.acsOn() || acs.isDataset()" [disabled]="!!acs.blocked() || acs.isDataset()" (checkedChange)="setAcs($event)">
+        </app-toggle>
+        <app-info-tip [label]="t.acs.toggle" [text]="t.acs.about"></app-info-tip>
+      </div>
+      @if (acs.isDataset()) {
+        <p class="pn__hint pn__hint--off">{{ t.acs.toggleDataset }}</p>
+      } @else if (acs.blocked(); as why) {
+        <p class="pn__hint pn__hint--off">{{ t.acs.blocked[why] }}</p>
       }
       @if (windReady && state.windOn()) {
         <div class="pn__row">
@@ -82,7 +95,9 @@
       </div>
       <app-switcher size="sm" [fullWidth]="true" [options]="shapeMapOptions()" [value]="state.shapeMap()" [ariaLabel]="t.shapes.title" (valueChange)="$event && setShapeMap($event)">
       </app-switcher>
-      @if (state.species() !== 'h2o') {
+      @if (state.isPoints()) {
+        <p class="pn__hint pn__hint--off">{{ t.shapes.blocked.other }}</p>
+      } @else if (state.species() !== 'h2o') {
         <p class="pn__hint pn__hint--off">{{ t.shapes.blocked.species }}</p>
       } @else if (state.shapeMap() !== 'off') {
         <app-switcher size="sm" [fullWidth]="true" [options]="periodOptions()" [value]="state.shapePeriod()" [ariaLabel]="t.shapes.period" (valueChange)="$event && state.shapePeriod.set($event)">

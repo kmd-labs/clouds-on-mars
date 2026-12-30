@@ -28,7 +28,8 @@ import { HeaderMenuComponent } from './components/panels/header-menu.component';
 import { DatasetPanelComponent } from './components/panels/dataset-panel.component';
 import { AnalysisPanelComponent } from './components/panels/analysis-panel.component';
 import { VisualPanelComponent } from './components/panels/visual-panel.component';
-import { VmcCardComponent } from './components/vmc/vmc-card.component';
+import { SideWindowsComponent } from './components/side-windows/side-windows.component';
+import { AcsService } from './core/services/acs.service';
 import { VmcService } from './core/services/vmc.service';
 import { MinimapComponent } from './components/minimap/minimap.component';
 import { LINK_DEFAULTS } from './core/services/mars-state.service';
@@ -62,7 +63,7 @@ const SPLASH_MAX_MS = 15000;
     DatasetPanelComponent,
     AnalysisPanelComponent,
     VisualPanelComponent,
-    VmcCardComponent,
+    SideWindowsComponent,
     MinimapComponent
   ],
   templateUrl: './app.component.html',
@@ -81,6 +82,7 @@ export class AppComponent {
   readonly langIcon = Languages;
   readonly state = inject(MarsStateService);
   readonly vmc = inject(VmcService);
+  readonly acs = inject(AcsService);
   private readonly clouds = inject(CloudsDataService);
   private readonly rovers = inject(RoversService);
 
@@ -88,7 +90,7 @@ export class AppComponent {
     this.seo.update({
       title: 'KMD · Clouds on Mars',
       description:
-        'Daily maps of water-ice clouds, dust and CO₂ frost conditions on an interactive Mars globe, from MRO MARCI and MCS, Hope EXI, MAVEN IUVS, Mars Global Surveyor and Mars Express observations.',
+        'Daily maps of water-ice clouds, dust and CO₂ frost conditions on an interactive Mars globe, from MRO MARCI and MCS, Hope EXI, MAVEN IUVS, Mars Global Surveyor, Mars Express and ExoMars Trace Gas Orbiter observations.',
       canonicalUrl: 'https://kmd-labs.github.io/clouds-on-mars/'
     });
     void this.start();

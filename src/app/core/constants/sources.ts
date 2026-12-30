@@ -159,17 +159,65 @@ const ALL_SOURCES: DataSource[] = [
     datasets: ['moc-my25']
   },
   {
-    id: 'tgo',
-    name: 'NOMAD / ACS',
+    id: 'acs',
+    name: 'ACS (MIR)',
     spacecraft: 'ExoMars Trace Gas Orbiter',
     agency: 'ESA · Roscosmos',
+    band: { en: 'Mid-infrared spectrometer (solar occultation)', pl: 'Spektrometr średniej podczerwieni (zakrycia Słońca)' },
+    status: 'in-app',
+    operating: true,
+    coverage: {
+      en: 'Water-ice cloud profiles from Ls 163° of MY34 to Ls 265° of MY38 (app: 9 profiles on 9 days, 24 Nov – 5 Dec 2025)',
+      pl: 'Profile chmur lodu wodnego od Ls 163° MY34 do Ls 265° MY38 (w aplikacji: 9 profili z 9 dni, 24 lis – 5 gru 2025)'
+    },
+    latency: { en: 'Months to years', pl: 'Miesiące do lat' },
+    method: {
+      en: 'Each profile is one place at the terminator: extinction by dust and ice together, and the levels where water ice was detected. KMD Labs converts and subsets the published retrievals and adds nothing. Few points, often near the poles; not a map.',
+      pl: 'Każdy profil to jedno miejsce na terminatorze: ekstynkcja pyłu i lodu łącznie oraz poziomy, na których wykryto lód wodny. KMD Labs konwertuje i przycina opublikowane wyniki, niczego nie dodając. Niewiele punktów, często blisko biegunów; to nie mapa.'
+    },
+    access: { en: 'Open, no login (Zenodo), CC BY-SA 4.0', pl: 'Otwarte, bez logowania (Zenodo), CC BY-SA 4.0' },
+    url: 'https://doi.org/10.5281/zenodo.24943834',
+    refs: ['acs-data', 'stcherbinine2022', 'stcherbinine2020'],
+    datasets: ['acs-2025'],
+    inApp: { en: 'In the app: Visual > Show > ACS profiles', pl: 'W aplikacji: Widok > Pokaż > Profile ACS' }
+  },
+  {
+    id: 'nomad',
+    name: 'NOMAD',
+    spacecraft: 'ExoMars Trace Gas Orbiter',
+    agency: 'ESA',
     band: { en: 'UV–infrared spectrometers', pl: 'Spektrometry UV–podczerwień' },
     status: 'available',
     operating: true,
-    coverage: { en: 'Solar-occultation profiles of ice, dust and water vapour (a few points a day)', pl: 'Profile z zakryć Słońca: lód, pył, para wodna (kilka punktów dziennie)' },
+    coverage: {
+      en: 'Open sets we found: CO₂ ice clouds, March 2019 – November 2020 (doi:10.5281/zenodo.5572859); water ice and dust, Mars Years 34–35 (doi:10.5281/zenodo.3637564)',
+      pl: 'Znalezione przez nas otwarte zbiory: chmury z lodu CO₂, marzec 2019 – listopad 2020 (doi:10.5281/zenodo.5572859); lód wodny i pył, lata marsjańskie 34–35 (doi:10.5281/zenodo.3637564)'
+    },
     latency: { en: 'Months to years', pl: 'Miesiące do lat' },
-    method: { en: 'Detailed vertical profiles, but too few points a day for daily maps.', pl: 'Szczegółowe profile pionowe, ale zbyt mało punktów dziennie na mapy dzienne.' },
-    access: { en: 'ESA PSA (free registration)', pl: 'ESA PSA (darmowa rejestracja)' },
+    method: {
+      en: 'Vertical profiles at single places. Not in the app: the open sets above end before the app’s periods.',
+      pl: 'Profile pionowe w pojedynczych miejscach. Nie ma ich w aplikacji: powyższe otwarte zbiory kończą się przed okresami aplikacji.'
+    },
+    access: { en: 'Full archive: ESA PSA, free ESA login', pl: 'Pełne archiwum: ESA PSA, darmowe konto ESA' },
+    url: 'https://archives.esac.esa.int/psa/',
+    refs: [],
+    datasets: []
+  },
+  {
+    id: 'cassis',
+    name: 'CaSSIS',
+    spacecraft: 'ExoMars Trace Gas Orbiter',
+    agency: 'ESA · University of Bern',
+    band: { en: 'Colour and stereo camera (visible, near-infrared)', pl: 'Kamera barwna i stereo (widzialne, bliska podczerwień)' },
+    status: 'available',
+    operating: true,
+    coverage: { en: 'Images only about 9 km wide', pl: 'Obrazy o szerokości zaledwie ok. 9 km' },
+    latency: { en: 'Months', pl: 'Miesiące' },
+    method: {
+      en: 'High-resolution strips of the surface. Not in the app: so narrow a strip does not show on a map of the whole planet.',
+      pl: 'Wąskie pasy powierzchni w wysokiej rozdzielczości. Nie ma ich w aplikacji: tak wąski pas nie jest widoczny na mapie całej planety.'
+    },
+    access: { en: 'ESA PSA; the files need an ESA login', pl: 'ESA PSA; pliki wymagają konta ESA' },
     url: 'https://archives.esac.esa.int/psa/',
     refs: [],
     datasets: []

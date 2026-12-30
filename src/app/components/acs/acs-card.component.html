@@ -1,0 +1,131 @@
+@let t = i18n.t();
+@let p = profile();
+@let file = acs.index();
+
+@if (compact()) {
+  <aside class="vc glass-panel vc--compact" [class.vc--open]="open()" [attr.aria-label]="t.acs.title">
+    <header class="vc__head">
+      <div class="vc__title">
+        <h2>{{ t.acs.window }}</h2>
+        <p class="vc__when">{{ when() }}</p>
+      </div>
+      <app-info-tip [label]="t.acs.title" [text]="t.acs.about"></app-info-tip>
+      <button type="button" class="vc__icon" [attr.aria-expanded]="open()" [attr.aria-label]="open() ? t.acs.collapse : t.acs.expand" (click)="toggle()">
+        <lucide-icon [img]="open() ? icons.ChevronUp : icons.ChevronDown" [size]="16" aria-hidden="true"></lucide-icon>
+      </button>
+    </header>
+
+    <div class="vc__body">
+      @if (acs.status() === 'error') {
+        <p class="vc__text vc__text--error" role="alert">{{ t.acs.error }}</p>
+      } @else if (acs.status() !== 'ready') {
+        <p class="vc__text" role="status">{{ t.acs.loading }}</p>
+      } @else {
+        @if (!p) {
+          <div class="vc__empty">
+            @if (acs.available().length) {
+              <p>{{ t.acs.none }}</p>
+              <button type="button" class="vc__btn" (click)="step(acs.nearest())">{{ nearestLabel() }}</button>
+            } @else {
+              <p>{{ coverage() }}</p>
+              <button type="button" class="vc__btn" (click)="acs.openDataset()">{{ t.acs.open }}</button>
+            }
+          </div>
+        }
+        @if (open()) {
+          @if (p) {
+            <p class="vc__text vc__text--lead pf__id">{{ p.id }}</p>
+            <p class="pf__meta">{{ local() }}<br />{{ where() }}</p>
+            <app-acs-chart class="pf__chart" [profile]="p" [ceiling]="acs.ceiling()"></app-acs-chart>
+          }
+          @if (acs.available().length) {
+            <div class="vc__actions">
+              <button type="button" class="vc__icon" [disabled]="!acs.previous()" [attr.aria-label]="t.acs.previous" [title]="t.acs.previous" (click)="step(acs.previous())">
+                <lucide-icon [img]="icons.ChevronLeft" [size]="16" aria-hidden="true"></lucide-icon>
+              </button>
+              <button type="button" class="vc__btn vc__btn--wide" [disabled]="!p" (click)="turn()">
+                <lucide-icon [img]="icons.Crosshair" [size]="13" aria-hidden="true"></lucide-icon>{{ state.view() === 'map' ? t.acs.showMap : t.acs.showGlobe }}
+              </button>
+              <button type="button" class="vc__icon" [disabled]="!acs.next()" [attr.aria-label]="t.acs.next" [title]="t.acs.next" (click)="step(acs.next())">
+                <lucide-icon [img]="icons.ChevronRight" [size]="16" aria-hidden="true"></lucide-icon>
+              </button>
+            </div>
+          }
+          <p class="vc__credit">
+            <a [href]="'https://doi.org/' + file?.doi" target="_blank" rel="noopener">{{ t.acs.credit }}<lucide-icon [img]="icons.ExternalLink" [size]="11" aria-hidden="true"></lucide-icon></a>
+            <br />{{ t.acs.adapted }} <a [href]="file?.licenseUrl" target="_blank" rel="noopener">{{ file?.license }}</a>
+          </p>
+        }
+      }
+    </div>
+  </aside>
+} @else {
+  <aside class="vcd" [attr.aria-label]="t.acs.title">
+    <app-fold-window slot="profile" storageKey="mars-clouds.window-profile" align="end" [name]="t.acs.window">
+      <div class="vcd__title" foldHead>
+        <div class="vcd__row">
+          <h2>{{ t.acs.window }}</h2>
+        </div>
+        <p class="pf__id">{{ p?.id }}</p>
+        <p class="pf__meta">{{ when() }}</p>
+        <p class="pf__meta">{{ local() }}</p>
+      </div>
+
+      <div class="vcd__body">
+        <div class="vcd__frame">
+          <!-- The same box with a profile, without one and while loading, so nothing jumps -->
+          <div class="pf__stage">
+            @if (acs.status() === 'error') {
+              <div class="vc__empty"><p class="vc__text--error" role="alert">{{ t.acs.error }}</p></div>
+            } @else if (acs.status() !== 'ready') {
+              <div class="vc__empty"><p role="status">{{ t.acs.loading }}</p></div>
+            } @else if (p) {
+              <p class="pf__place">{{ where() }}</p>
+              <app-acs-chart class="pf__chart" [profile]="p" [ceiling]="acs.ceiling()"></app-acs-chart>
+            } @else {
+              <div class="vc__empty">
+                @if (acs.available().length) {
+                  <p>{{ t.acs.none }}</p>
+                  <button type="button" class="vc__btn" (click)="step(acs.nearest())">{{ nearestLabel() }}</button>
+                } @else {
+                  <p>{{ coverage() }}</p>
+                  <button type="button" class="vc__btn" (click)="acs.openDataset()">{{ t.acs.open }}</button>
+                }
+              </div>
+            }
+          </div>
+          <span class="frame__points" aria-hidden="true"><i></i></span>
+        </div>
+
+        <div class="vcd__actions">
+          @if (acs.available().length) {
+            <button type="button" class="vcd__btn" [disabled]="!acs.previous()" [attr.aria-label]="t.acs.previous" [title]="t.acs.previous" (click)="step(acs.previous())">
+              <lucide-icon [img]="icons.ChevronLeft" [size]="16" aria-hidden="true"></lucide-icon>
+            </button>
+            <button type="button" class="vcd__btn vcd__btn--wide" [disabled]="!p" (click)="turn()">
+              <lucide-icon [img]="icons.Crosshair" [size]="13" aria-hidden="true"></lucide-icon>{{ state.view() === 'map' ? t.acs.showMap : t.acs.showGlobe }}
+            </button>
+            <!-- Two profiles on a day: their times are the choice -->
+            @if (acs.today().length > 1) {
+              @for (i of acs.today(); track i.id) {
+                <button type="button" class="vcd__pick" [attr.aria-pressed]="i === p" (click)="state.acsPick.set($index)">{{ time(i) }}</button>
+              }
+            }
+            <button type="button" class="vcd__btn" [disabled]="!acs.next()" [attr.aria-label]="t.acs.next" [title]="t.acs.next" (click)="step(acs.next())">
+              <lucide-icon [img]="icons.ChevronRight" [size]="16" aria-hidden="true"></lucide-icon>
+            </button>
+          }
+        </div>
+
+        <div class="vcd__note">
+          <p>{{ t.acs.note }}</p>
+          <app-info-tip [label]="t.acs.title" [text]="t.acs.about"></app-info-tip>
+        </div>
+        <p class="vcd__credit">
+          <a [href]="'https://doi.org/' + (file?.doi ?? '')" target="_blank" rel="noopener">{{ t.acs.credit }}<lucide-icon [img]="icons.ExternalLink" [size]="11" aria-hidden="true"></lucide-icon></a>
+          <br />{{ t.acs.adapted }} <a [href]="file?.licenseUrl" target="_blank" rel="noopener">{{ file?.license }}</a>
+        </p>
+      </div>
+    </app-fold-window>
+  </aside>
+}

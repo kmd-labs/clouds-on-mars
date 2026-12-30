@@ -1,8 +1,10 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { BaselineFrame, BaselineMeta, BaselineWindow, ClimatologyBin, ClimatologyIndex, DatasetMeta, DatasetSummary, DatasetsIndex, Frame, ImageryIndex, ImageryList } from '../models/clouds.model';
+import { ProfilesFile, ProfilesList } from '../models/profiles.model';
 
 const DATA_DIR = 'assets/data/';
 const IMAGERY_DIR = `${DATA_DIR}imagery/`;
+const PROFILES_DIR = `${DATA_DIR}profiles/`;
 /** Decoded chunks kept in memory (8 frames x 3-5 planes x 259 kB each; 24 chunks = 192 frames, below the old 256). */
 const MAX_CHUNKS = 24;
 /** Decoded seasonal-baseline bins kept in memory (2-4 planes x 259 kB each). */
@@ -34,6 +36,8 @@ export class CloudsDataService {
 
   /** Folder of each picture dataset (from imagery/index.json; datasets not shipped are not listed). */
   private readonly imageryDirs = new Map<string, string>();
+  /** The same for the datasets of single profiles (profiles/index.json). */
+  private readonly profileDirs = new Map<string, string>();
   private readonly baselines = new Map<string, Promise<Uint8Array>>();
   private baselineLru: string[] = [];
   /** Each JSON file is requested once; later callers share the promise. */
@@ -71,10 +75,11 @@ export class CloudsDataService {
 
   private async load(): Promise<void> {
     try {
-      const [idx0, clim, pictures] = await Promise.all([
+      const [idx0, clim, pictures, points] = await Promise.all([
         this.getJson<DatasetsIndex>(`${DATA_DIR}datasets/index.json`),
         this.getJson<ClimatologyIndex>(`${DATA_DIR}climatology/index.json`, true),
-        this.getJson<ImageryList>(`${IMAGERY_DIR}index.json`, true)
+        this.getJson<ImageryList>(`${IMAGERY_DIR}index.json`, true),
+        this.getJson<ProfilesList>(`${PROFILES_DIR}index.json`, true)
       ]);
       // The picture datasets are spliced into a copy, so the cached index.json stays as shipped
       const idx: DatasetsIndex = { ...idx0!, datasets: [...idx0!.datasets] };
@@ -82,6 +87,10 @@ export class CloudsDataService {
         this.imageryDirs.set(entry.id, dir);
         const at = idx.datasets.findIndex(d => d.id === after);
         idx.datasets.splice(at === -1 ? idx.datasets.length : at + 1, 0, { ...entry, kind: 'imagery' });
+      }
+      for (const { dir, ...entry } of points?.datasets ?? []) {
+        this.profileDirs.set(entry.id, dir);
+        idx.datasets.push({ ...entry, kind: 'points' });
       }
       this.index.set(idx);
       this.climIndex.set(clim);
@@ -114,17 +123,47 @@ export class CloudsDataService {
     const x = this.summary(a);
     const y = this.summary(b);
     if (!x || !y || a === b) return false;
-    if ([x, y].some(d => d.kind === 'imagery' && !d.compare)) return false;
+    // Pictures only where marked so; profiles never (there is no map to set beside another)
+    if ([x, y].some(d => d.kind && !d.compare)) return false;
     if (!x.sameDaysOnly && !y.sameDaysOnly) return true;
     return x.from.slice(0, 10) <= y.to.slice(0, 10) && y.from.slice(0, 10) <= x.to.slice(0, 10);
   }
 
   /** The meta.json of a numeric dataset, or one made from a picture dataset's index. */
   private async loadMeta(id: string): Promise<DatasetMeta> {
+    const points = this.profileDirs.get(id);
+    if (points !== undefined) return this.pointsMeta(await this.profiles(points), this.summary(id)!);
     const dir = this.imageryDirs.get(id);
     if (dir === undefined) return this.getMeta(id);
     const at = `${IMAGERY_DIR}${dir}/`;
     return this.imageryMeta((await this.getJson<ImageryIndex>(`${at}index.json`)) as ImageryIndex, at, this.summary(id)!.group);
+  }
+
+  /** The profiles of one source (fetched once, shared with the markers and the PROFILE window). */
+  profiles(dir: string): Promise<ProfilesFile> {
+    return this.getJson<ProfilesFile>(`${PROFILES_DIR}${dir}/profiles.json`) as Promise<ProfilesFile>;
+  }
+
+  /**
+   * A DatasetMeta for single profiles: one frame per day that has one, and no map layer. It reads as a picture
+   * dataset with no pictures, so gap filling, the seasonal mean and the comparison are off as for pictures.
+   */
+  private pointsMeta(file: ProfilesFile, summary: DatasetSummary): DatasetMeta {
+    const days = [...new Map(file.profiles.map(p => [p.utc.slice(0, 10), p])).entries()].sort(([a], [b]) => a.localeCompare(b));
+    return {
+      id: summary.id,
+      title: summary.title,
+      group: summary.group,
+      sources: ['acs'],
+      generated: '',
+      climGain: null,
+      grid: { width: 2, height: 1, step: 180, lon0: -180, lat0: 90, rowOrder: 'north-first' },
+      encoding: { noData: 255, planes: [], scale: 1, unit: '', displayMax: 1, kind: 'index' },
+      chunks: [],
+      frames: days.map(([date, p], i) => ({ id: date, date, ls: p.ls, my: p.my, coverage: 0, mean: null, chunk: 0, slot: i })),
+      imagery: { dir: '', files: [], width: 2, height: 1, stretch: '' },
+      points: true
+    };
   }
 
   /** A DatasetMeta for a picture dataset, so the timeline and state work like for any other dataset. */

@@ -200,3 +200,12 @@
     transition: none;
   }
 }
+
+// In the right-hand column a folded window takes only its label's height, so the other one moves up
+:host(.stacked) .box--folded {
+  height: 24px;
+
+  @media (hover: none) {
+    height: 36px;
+  }
+}

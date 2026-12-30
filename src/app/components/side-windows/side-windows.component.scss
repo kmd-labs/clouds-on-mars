@@ -1,0 +1,50 @@
+@use "variables" as *;
+
+:host {
+  position: fixed;
+  top: 76px;
+  right: var(--header-offset-x, 16px);
+  z-index: 18; // under the header's popovers, the object card and the dock
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 288px;
+  pointer-events: none;
+
+  // Between the header and the dock
+  --side-avail: calc(100dvh - var(--dock-inset, 260px) - 84px);
+
+  @include respond-to("tablet") {
+    width: 244px;
+  }
+}
+
+// Two windows, one folded: the open one leaves room for the other's label
+:host(.two) {
+  --side-extra: 34px;
+}
+
+// Both open: the photo and the chart share the height (390px is everything else in the two windows)
+:host(.pair) {
+  --side-extra: 0px;
+  --vmc-stage: clamp(112px, calc((var(--side-avail) - 390px) * 0.45), 180px);
+  --acs-chart: clamp(140px, calc(var(--side-avail) - 390px - var(--vmc-stage)), 220px);
+}
+
+:host(.compact) {
+  top: 64px;
+  right: 8px;
+  align-items: flex-end;
+  gap: 6px;
+  width: auto;
+  max-width: calc(100vw - 16px);
+  // Down to the dock: what does not fit scrolls inside the card
+  max-height: calc(100dvh - var(--dock-inset, 260px) - 72px);
+
+  app-acs-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    min-height: 0;
+  }
+}

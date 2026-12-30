@@ -67,12 +67,25 @@ export const EN: Dict = {
       co2: 'CO₂ condensation-favourability index (0–1)',
       dust: 'Dust column opacity (infrared)'
     },
-    instruments: { marci: 'MRO/MARCI', exi: 'Hope/EXI', mcs: 'MRO/MCS', iuvs: 'MAVEN/IUVS', tes: 'MGS/TES', moc: 'MGS/MOC', vmc: 'Mars Express/VMC' },
+    instruments: { marci: 'MRO/MARCI', exi: 'Hope/EXI', mcs: 'MRO/MCS', iuvs: 'MAVEN/IUVS', tes: 'MGS/TES', moc: 'MGS/MOC', vmc: 'Mars Express/VMC', acs: 'TGO/ACS' },
     baselineLine: 'Seasonal baseline · Ls {from}–{to}° · average of {days} of {source}',
     dayCount: { one: '{n} day', few: '{n} days', other: '{n} days' },
     baselineLine30: 'Seasonal baseline · 30 days around {date} (Ls {from}–{to}°) · average of {days} of {source}, lightly smoothed',
     covBaselineNote: 'Cells with at least one observation in the Ls window; on average {n} days each',
     pictures: {
+      'acs-2025': {
+        title: 'ACS profiles: where they were measured',
+        body: 'Each ring is one place where ACS watched the Sun through the atmosphere and measured one vertical profile. It says nothing about its surroundings, and nothing is filled in between the rings. The PROFILE window shows the shown day’s profile.',
+        note: 'Single points, not coverage: 9 profiles, 24 Nov – 5 Dec 2025, often near the poles. A. Stcherbinine & G. Petzold (2026), TGO/ACS MIR; converted and subset by KMD Labs, CC BY-SA 4.0.',
+        about: 'Solar occultation at the terminator by the mid-infrared channel of ACS on ESA’s ExoMars Trace Gas Orbiter: extinction by dust and ice together at 3.2 µm, and the levels where water ice was detected. Few points, often polar.',
+        layer: 'Single profiles: there is no map layer to choose',
+        noBaseline: 'Not available for single profiles',
+        gapOff: 'Gap modes do not apply: nothing is filled in between the points',
+        short: 'Profiles',
+        noObsDay: 'No ACS profile on {from}',
+        noObsRange: 'No ACS profile from {from} to {to}',
+        gapLabel: '{n} days without a profile'
+      },
       'iuvs-color-2025': {
         title: 'UV colour image',
         body: 'False colour from three mid-UV bands (red {r} nm, green {g} nm, blue {b} nm), stretched separately for each orbit; colour weights, the tan tint and the white limb are chosen for the look. Bright, bluish-white patches are usually ice cloud or haze; the tan background is the surface. Colour fades to grey toward the terminator and poles. Gaps between scans up to ~3.5° wide are interpolated.',
@@ -213,6 +226,51 @@ export const EN: Dict = {
     toggleDataset: 'Already shown: the chosen dataset is these photos.',
     viewerNote: 'The camera’s own view, before projection onto the map. Calibrated colour, brightness adjusted for display.'
   },
+  acs: {
+    window: 'PROFILE',
+    title: 'TGO ACS profile',
+    toggle: 'ACS profiles',
+    toggleDataset: 'Already shown: the chosen dataset is these profiles.',
+    about:
+      'ACS-MIR on ESA’s ExoMars Trace Gas Orbiter watches the Sun through the atmosphere (solar occultation). Each profile is one place at the terminator (local sunrise or sunset), not a map: it says nothing about its surroundings. Morning or evening is by local solar time; near the poles it need not be a sunrise or sunset in the everyday sense. Extinction at 3.2 µm is from all particles, dust and ice together, given below the top of the haze. Filled points are the levels where the source detected water ice. Negative values are noise around zero. Heights are above the surface according to Stcherbinine et al. 2022; the data files do not say so. Data: “A Four Martian Years Climatology of the Vertical Properties of Martian Water Ice Clouds with TGO/ACS MIR”, converted to JSON and cut to 24 Nov – 5 Dec 2025 by KMD Labs. The converted file and this chart are also CC BY-SA 4.0.',
+    blocked: {
+      heights: 'ACS profiles are marked on the globe and the 2D map only.',
+      baseline: 'ACS profiles belong to single days: not shown with the seasonal baseline.',
+      occurrence: 'ACS profiles belong to single days: not shown with the shape occurrence map.'
+    },
+    local: '{time} local',
+    terminator: { morning: 'morning terminator', evening: 'evening terminator' },
+    note: 'One vertical profile at one place, not a map.',
+    credit: 'A. Stcherbinine & G. Petzold (2026), TGO/ACS MIR, doi:10.5281/zenodo.24943834',
+    adapted: 'Converted and subset; data and chart',
+    showGlobe: 'Show on globe',
+    showMap: 'Show on map',
+    previous: 'Previous profile',
+    next: 'Next profile',
+    expand: 'Show the profile',
+    collapse: 'Hide the profile',
+    none: 'No ACS profile on this day.',
+    nearest: 'Nearest profile: {date}',
+    outside: 'ACS profiles here cover {from} – {to}.',
+    open: 'Open TGO ACS · profiles',
+    loading: 'Loading profiles…',
+    error: 'Could not load the ACS profiles. Switch them off and on to try again.',
+    axisAltitude: 'km above the surface',
+    axisAltitudeShort: 'km above surface',
+    axisExtinction: 'extinction at 3.2 µm (km⁻¹)',
+    iceTop: 'ice up to {km} km',
+    keyIce: 'ice detected',
+    keyNoIce: 'not detected',
+    keyError: 'uncertainty',
+    radius: 'ice particle radius',
+    chartSummary: 'Aerosol extinction against altitude: {n} levels from {from} to {to} km; water ice detected up to {top} km',
+    marker: 'ACS {km} km',
+    markerTitle: 'ACS profile, {date}, {time} UTC: water ice detected up to {km} km',
+    keyDay: 'Shown day, with the highest level with ice',
+    keyOther: 'Another day: click to go there',
+    noLayer: 'The profiles are single points: this dataset has no map layer.',
+    noCompare: 'Not for the profiles: there is no map to set beside another.'
+  },
   map: { scaleEquator: 'at the equator', scaleAt: 'at {lat}' },
   mode: {
     analysis: 'Analysis',
@@ -230,7 +288,7 @@ export const EN: Dict = {
     langLabel: 'Language',
     toMap: 'Open the map',
     read: 'Read about the clouds and the data',
-    lead: 'Daily maps and pictures of clouds, dust and cold air on Mars from the MARCI, EXI, MCS, IUVS, TES, MOC and VMC instruments, on one globe. They cover {recent}, and separate archive periods: {archive} [@bell2009,@jones2021,@mccleese2007,@mcclintock2015,@christensen2001,@malin2001,@vmc-psa].',
+    lead: 'Daily maps and pictures of clouds, dust and cold air on Mars from the MARCI, EXI, MCS, IUVS, TES, MOC and VMC instruments, and single vertical profiles from ACS, on one globe. They cover {recent}, and separate archive periods: {archive} [@bell2009,@jones2021,@mccleese2007,@mcclintock2015,@christensen2001,@malin2001,@vmc-psa,@acs-data].',
     byline: 'KMD Labs · data to {date}',
     figure: 'Figure',
     heroCaption: 'The globe: water-ice optical depth at 320 nm from MRO/MARCI [@wolff2019], mean of the observations within 15 days either side of {date} (MY {my}, Ls {ls}°), lightly smoothed. The southern edge of the MARCI maps, near the polar night, is trimmed and softened. White is water-ice cloud: the brighter, the thicker. Contour lines show elevation every 1 km, stronger every 5 km [@smith2001]. A fixed picture, not current conditions.',
@@ -367,6 +425,7 @@ export const EN: Dict = {
     'iuvs-2025': 'MAVEN IUVS',
     'iuvs-color-2025': 'MAVEN IUVS · UV colour',
     'vmc-2025': 'Mars Express VMC · photos',
+    'acs-2025': 'TGO ACS · profiles',
     'marci-my36': 'MRO MARCI · MY36',
     'tes-my25': 'MGS TES · Jan 2001',
     'moc-my25': 'MGS MOC · Jan 2001'
@@ -381,7 +440,8 @@ export const EN: Dict = {
     archive: 'Imaging archive',
     irSpectrometer: 'Infrared spectrometer',
     wideAngle: 'Wide-angle camera maps (pictures)',
-    photos: 'Photographs'
+    photos: 'Photographs',
+    profiles: 'Vertical profiles (single points)'
   },
   datasetDesc: {
     'mix-2025': 'UV images where available, infrared elsewhere; plus CO₂ and dust',
@@ -393,7 +453,8 @@ export const EN: Dict = {
     'marci-my36': 'Daily calibrated cloud maps, archive (2021–2022)',
     'tes-my25': 'Water ice and dust from Mars Global Surveyor, January 2001 (MY25, Ls 97–111). Daytime (about 14:00) nadir retrievals; absorption optical depth without scattering, ice at 12.1 µm and dust at 9.3 µm. About 11% of the map cells a day, in tracks drawn about 3° wide (the instrument saw only a few km); nothing is filled in the data. The polar caps drawn are the MARCI MY34–36 seasonal average, not a TES observation',
     'moc-my25': 'Daily global colour maps from the wide-angle camera of Mars Global Surveyor, January 2001. Pictures, no values',
-    'vmc-2025': 'Visible-light photos from Mars Express laid on the map, 19 days between 6 Nov and 5 Dec 2025, northern part of the planet. Pictures, no values'
+    'vmc-2025': 'Visible-light photos from Mars Express laid on the map, 19 days between 6 Nov and 5 Dec 2025, northern part of the planet. Pictures, no values',
+    'acs-2025': 'Nine vertical profiles from ExoMars TGO, 24 Nov – 5 Dec 2025, marked on a bare planet. No map'
   },
   loadingDay: 'Loading day…',
   legendKeys: 'How to read the map',

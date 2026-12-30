@@ -12,8 +12,8 @@ export interface DatasetSummary {
   to: string;
   frames: number;
   group: 'recent' | 'archive';
-  /** 'imagery': daily false-colour pictures (no numeric planes), see `ImageryIndex`. */
-  kind?: 'imagery';
+  /** 'imagery': daily false-colour pictures (no numeric planes), see `ImageryIndex`. 'points': single profiles, no map. */
+  kind?: 'imagery' | 'points';
   /** Offered for comparison only with datasets whose period overlaps its own (the one-month samples of 2001). */
   sameDaysOnly?: boolean;
   /** Picture datasets: may stand on one side of the split screen. */
@@ -66,6 +66,8 @@ export interface DatasetMeta {
   baseline?: BaselineMeta;
   /** The same bins as `baseline` averaged over +-15 days around each bin's centre date and lightly smoothed in space (0.5 deg sigma). */
   baseline30?: BaselineMeta;
+  /** A points dataset: nothing is drawn on the map (its `imagery` is then empty), the app shows markers and profiles. */
+  points?: boolean;
   /** Imagery datasets: picture files instead of numeric chunks (frames[i].slot indexes `imagery.files`). */
   imagery?: { dir: string; files: string[]; width: number; height: number; channels?: Record<'r' | 'g' | 'b', [number, number]>; stretch: string };
 }

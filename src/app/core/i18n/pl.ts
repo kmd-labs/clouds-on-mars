@@ -67,12 +67,25 @@ export const PL: Dict = {
       co2: 'Wskaźnik sprzyjania kondensacji CO₂ (0–1)',
       dust: 'Grubość optyczna słupa pyłu (podczerwień)'
     },
-    instruments: { marci: 'MRO/MARCI', exi: 'Hope/EXI', mcs: 'MRO/MCS', iuvs: 'MAVEN/IUVS', tes: 'MGS/TES', moc: 'MGS/MOC', vmc: 'Mars Express/VMC' },
+    instruments: { marci: 'MRO/MARCI', exi: 'Hope/EXI', mcs: 'MRO/MCS', iuvs: 'MAVEN/IUVS', tes: 'MGS/TES', moc: 'MGS/MOC', vmc: 'Mars Express/VMC', acs: 'TGO/ACS' },
     baselineLine: 'Poziom sezonowy · Ls {from}–{to}° · średnia z {days} · {source}',
     dayCount: { one: '{n} dnia', few: '{n} dni', other: '{n} dni' },
     baselineLine30: 'Poziom sezonowy · 30 dni wokół {date} (Ls {from}–{to}°) · średnia z {days} · {source}, lekko wygładzona',
     covBaselineNote: 'Komórki z co najmniej jedną obserwacją w oknie Ls; średnio {n} dni na komórkę',
     pictures: {
+      'acs-2025': {
+        title: 'Profile ACS: miejsca pomiarów',
+        body: 'Każdy pierścień to jedno miejsce, w którym ACS obserwował Słońce przez atmosferę i zmierzył jeden profil pionowy. Nie mówi nic o okolicy, a między pierścieniami nic nie jest uzupełniane. Okno PROFIL pokazuje profil z wybranego dnia.',
+        note: 'Pojedyncze punkty, nie pokrycie: 9 profili, 24 lis – 5 gru 2025, często blisko biegunów. A. Stcherbinine & G. Petzold (2026), TGO/ACS MIR; skonwertowane i przycięte przez KMD Labs, CC BY-SA 4.0.',
+        about: 'Zakrycia Słońca na terminatorze, kanał średniej podczerwieni instrumentu ACS na sondzie ESA ExoMars Trace Gas Orbiter: ekstynkcja pyłu i lodu łącznie przy 3,2 µm oraz poziomy, na których wykryto lód wodny. Niewiele punktów, często polarnych.',
+        layer: 'Pojedyncze profile: nie ma warstwy mapy do wyboru',
+        noBaseline: 'Niedostępne dla pojedynczych profili',
+        gapOff: 'Tryby luk nie dotyczą: między punktami nic nie jest uzupełniane',
+        short: 'Profile',
+        noObsDay: 'Brak profilu ACS z dnia {from}',
+        noObsRange: 'Brak profili ACS od {from} do {to}',
+        gapLabel: '{n} dni bez profilu'
+      },
       'iuvs-color-2025': {
         title: 'Obraz w barwach UV',
         body: 'Fałszywe barwy z trzech pasm średniego UV (czerwone {r} nm, zielone {g} nm, niebieskie {b} nm), rozciągane osobno dla każdej orbity; wagi barw, beżowy odcień i biały brzeg tarczy dobrano dla wyglądu. Jasne, białoniebieskie plamy to zwykle chmury lodowe lub mgła; beżowe tło to powierzchnia. Ku terminatorowi i biegunom barwa przechodzi w szarość. Luki między skanami do ok. 3,5° są interpolowane.',
@@ -213,6 +226,51 @@ export const PL: Dict = {
     toggleDataset: 'Już widoczne: wybrany zbiór to te zdjęcia.',
     viewerNote: 'Widok z kamery, przed rzutowaniem na mapę. Barwy po kalibracji, jasność dobrana do wyświetlania.'
   },
+  acs: {
+    window: 'PROFIL',
+    title: 'Profil TGO ACS',
+    toggle: 'Profile ACS',
+    toggleDataset: 'Już widoczne: wybrany zbiór to te profile.',
+    about:
+      'ACS-MIR na sondzie ESA ExoMars Trace Gas Orbiter obserwuje Słońce przez atmosferę (zakrycia Słońca). Każdy profil to jedno miejsce na terminatorze (lokalny wschód lub zachód Słońca), a nie mapa: nie mówi nic o okolicy. Poranny lub wieczorny określa lokalny czas słoneczny; blisko biegunów nie musi to być wschód ani zachód w potocznym sensie. Ekstynkcja przy 3,2 µm pochodzi od wszystkich cząstek, pyłu i lodu łącznie, i jest podana poniżej górnej granicy zamglenia. Wypełnione punkty to poziomy, na których źródło wykryło lód wodny. Wartości ujemne to szum wokół zera. Wysokości liczone są od powierzchni według Stcherbinine i in. 2022; pliki z danymi tego nie podają. Dane: „A Four Martian Years Climatology of the Vertical Properties of Martian Water Ice Clouds with TGO/ACS MIR”, skonwertowane do JSON i przycięte do 24 lis – 5 gru 2025 przez KMD Labs. Skonwertowany plik i ten wykres są również na licencji CC BY-SA 4.0.',
+    blocked: {
+      heights: 'Profile ACS są zaznaczane tylko na globie i mapie 2D.',
+      baseline: 'Profile ACS dotyczą pojedynczych dni: nie są pokazywane ze średnią sezonową.',
+      occurrence: 'Profile ACS dotyczą pojedynczych dni: nie są pokazywane z mapą częstości kształtów.'
+    },
+    local: '{time} lok.',
+    terminator: { morning: 'terminator poranny', evening: 'terminator wieczorny' },
+    note: 'Jeden profil pionowy w jednym miejscu, nie mapa.',
+    credit: 'A. Stcherbinine & G. Petzold (2026), TGO/ACS MIR, doi:10.5281/zenodo.24943834',
+    adapted: 'Skonwertowane i przycięte; dane i wykres',
+    showGlobe: 'Pokaż na globie',
+    showMap: 'Pokaż na mapie',
+    previous: 'Poprzedni profil',
+    next: 'Następny profil',
+    expand: 'Pokaż profil',
+    collapse: 'Zwiń profil',
+    none: 'Brak profilu ACS z tego dnia.',
+    nearest: 'Najbliższy profil: {date}',
+    outside: 'Profile ACS obejmują tu {from} – {to}.',
+    open: 'Otwórz TGO ACS · profile',
+    loading: 'Ładowanie profili…',
+    error: 'Nie udało się wczytać profili ACS. Wyłącz je i włącz ponownie.',
+    axisAltitude: 'km nad powierzchnią',
+    axisAltitudeShort: 'km nad pow.',
+    axisExtinction: 'ekstynkcja przy 3,2 µm (km⁻¹)',
+    iceTop: 'lód do {km} km',
+    keyIce: 'wykryty lód',
+    keyNoIce: 'bez detekcji',
+    keyError: 'niepewność',
+    radius: 'promień cząstek lodu',
+    chartSummary: 'Ekstynkcja aerozolu w funkcji wysokości: {n} poziomów od {from} do {to} km; lód wodny wykryty do {top} km',
+    marker: 'ACS {km} km',
+    markerTitle: 'Profil ACS, {date}, {time} UTC: lód wodny wykryty do {km} km',
+    keyDay: 'Wybrany dzień, z najwyższym poziomem z lodem',
+    keyOther: 'Inny dzień: kliknij, aby przejść',
+    noLayer: 'Profile to pojedyncze punkty: ten zbiór nie ma warstwy mapy.',
+    noCompare: 'Nie dotyczy profili: nie ma mapy, którą można zestawić z inną.'
+  },
   map: { scaleEquator: 'na równiku', scaleAt: 'na {lat}' },
   mode: {
     analysis: 'Analiza',
@@ -230,7 +288,7 @@ export const PL: Dict = {
     langLabel: 'Język',
     toMap: 'Otwórz mapę',
     read: 'O chmurach i danych',
-    lead: 'Dzienne mapy i obrazy chmur, pyłu i zimnego powietrza na Marsie z instrumentów MARCI, EXI, MCS, IUVS, TES, MOC i VMC na jednym globie. Obejmują {recent} oraz osobne okresy archiwalne: {archive} [@bell2009,@jones2021,@mccleese2007,@mcclintock2015,@christensen2001,@malin2001,@vmc-psa].',
+    lead: 'Dzienne mapy i obrazy chmur, pyłu i zimnego powietrza na Marsie z instrumentów MARCI, EXI, MCS, IUVS, TES, MOC i VMC oraz pojedyncze profile pionowe z ACS na jednym globie. Obejmują {recent} oraz osobne okresy archiwalne: {archive} [@bell2009,@jones2021,@mccleese2007,@mcclintock2015,@christensen2001,@malin2001,@vmc-psa,@acs-data].',
     byline: 'KMD Labs · dane do {date}',
     figure: 'Rycina',
     heroCaption: 'Glob: grubość optyczna lodu wodnego przy 320 nm z MRO/MARCI [@wolff2019], średnia z obserwacji z 15 dni przed i po {date} (MY {my}, Ls {ls}°), lekko wygładzona. Południową krawędź map MARCI, w pobliżu nocy polarnej, przycięto i wygładzono. Biel to chmury z lodu wodnego: im jaśniejsza, tym grubsze. Poziomice pokazują wysokość co 1 km, a mocniejsze co 5 km [@smith2001]. To stały obraz, nie bieżące warunki.',
@@ -367,6 +425,7 @@ export const PL: Dict = {
     'iuvs-2025': 'MAVEN IUVS',
     'iuvs-color-2025': 'MAVEN IUVS · barwy UV',
     'vmc-2025': 'Mars Express VMC · zdjęcia',
+    'acs-2025': 'TGO ACS · profile',
     'marci-my36': 'MRO MARCI · MY36',
     'tes-my25': 'MGS TES · sty 2001',
     'moc-my25': 'MGS MOC · sty 2001'
@@ -381,7 +440,8 @@ export const PL: Dict = {
     archive: 'Archiwum zdjęć',
     irSpectrometer: 'Spektrometr podczerwieni',
     wideAngle: 'Mapy z kamery szerokokątnej (obrazy)',
-    photos: 'Fotografie'
+    photos: 'Fotografie',
+    profiles: 'Profile pionowe (pojedyncze punkty)'
   },
   datasetDesc: {
     'mix-2025': 'Zdjęcia UV tam, gdzie są, a resztę podczerwień; do tego CO₂ i pył',
@@ -393,7 +453,8 @@ export const PL: Dict = {
     'marci-my36': 'Dzienne skalibrowane mapy chmur, archiwum (2021–2022)',
     'tes-my25': 'Lód wodny i pył z Mars Global Surveyor, styczeń 2001 (MY25, Ls 97–111). Dzienne (około 14:00) obserwacje w nadirze; absorpcyjna grubość optyczna bez rozpraszania, lód przy 12,1 µm, pył przy 9,3 µm. Około 11% komórek mapy dziennie, w śladach rysowanych na szerokość ok. 3° (instrument widział tylko kilka km); w danych nic nie jest uzupełniane. Rysowane czapy polarne to sezonowa średnia MARCI z MY34–36, nie obserwacja TES',
     'moc-my25': 'Dzienne barwne mapy globalne z szerokokątnej kamery Mars Global Surveyor, styczeń 2001. Obrazy, bez wartości',
-    'vmc-2025': 'Zdjęcia w świetle widzialnym z Mars Express położone na mapie, 19 dni między 6 lis a 5 gru 2025, północna część planety. Obrazy, bez wartości'
+    'vmc-2025': 'Zdjęcia w świetle widzialnym z Mars Express położone na mapie, 19 dni między 6 lis a 5 gru 2025, północna część planety. Obrazy, bez wartości',
+    'acs-2025': 'Dziewięć profili pionowych z ExoMars TGO, 24 lis – 5 gru 2025, zaznaczonych na pustej planecie. Bez mapy'
   },
   loadingDay: 'Wczytywanie dnia…',
   legendKeys: 'Jak czytać mapę',

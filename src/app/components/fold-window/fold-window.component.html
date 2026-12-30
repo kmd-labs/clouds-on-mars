@@ -1,7 +1,7 @@
 @let t = i18n.t();
 
 <!-- The state sits on this box, not on the host: it has to be in place when the focus moves -->
-<div class="box" [class.box--folded]="folded()">
+<div class="box" [class.box--folded]="shut()">
   <button #show type="button" class="fw__show" aria-expanded="false" [attr.aria-controls]="bodyId" [attr.aria-label]="t.windows.show.replace('{name}', name())" (click)="set(false)">
     <span class="fw__name">{{ name() }}</span>
     <span class="fw__corner" aria-hidden="true"></span>

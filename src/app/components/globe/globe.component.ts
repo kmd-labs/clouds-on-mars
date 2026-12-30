@@ -18,7 +18,8 @@ import {
   OnDestroy,
   ViewChild,
   effect,
-  inject
+  inject,
+  untracked
 } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import * as THREE from 'three';
@@ -38,6 +39,9 @@ import { WindLayer } from './wind.layer';
 import { ShapesLayer } from './shapes.layer';
 import { PHOTO_GLSL, PHOTO_MIX, VmcLayer, photoUniforms } from './vmc.layer';
 import { VmcService } from '../../core/services/vmc.service';
+import { AcsService, acsDate } from '../../core/services/acs.service';
+import { AcsProfile } from '../../core/models/profiles.model';
+import { SideWindowsService } from '../../core/services/side-windows.service';
 import { GlobeViewService } from '../../core/services/globe-view.service';
 import { OCC_H, OCC_MAX, OCC_NO_DATA, OCC_W, ShapesService } from '../../core/services/shapes.service';
 import { displayFont } from '../../core/utils/fonts';
@@ -59,7 +63,7 @@ interface Marker {
   h: number;
 }
 
-type MarkerKind = 'rover' | 'lander';
+type MarkerKind = 'rover' | 'lander' | 'profile';
 
 type Box = [number, number, number, number]; // left, top, right, bottom
 const hits = (a: Box, b: Box) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
@@ -146,6 +150,9 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   private readonly windSvc = inject(WindService);
   private readonly shapes = inject(ShapesService);
   private readonly vmc = inject(VmcService);
+  private readonly acs = inject(AcsService);
+  private readonly column = inject(SideWindowsService);
+  private handledProfileTurn = 0;
   private readonly globeView = inject(GlobeViewService);
 
   /** The VMC photo on the surface; off (and nothing downloaded) until the photos are switched on. */
@@ -351,15 +358,28 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
 
     effect(() => this.applyPhoto());
 
-    // The photo card takes a side of the 2D map: frame the map beside it
+    // The windows take a side of the 2D map: frame the map beside them
     effect(() => {
       this.vmc.on();
+      this.acs.on();
       setTimeout(() => this.renderer && this.ngZone.runOutsideAngular(() => this.handleResize()));
     });
 
     effect(() => {
       this.vmc.turnRequest();
       if (this.renderer) this.ngZone.runOutsideAngular(() => this.applyTurn());
+    });
+
+    effect(() => {
+      this.acs.turnRequest();
+      if (this.renderer) this.ngZone.runOutsideAngular(() => this.applyProfileTurn());
+    });
+
+    // The shown day's profile is bright, the others faint
+    effect(() => {
+      this.acs.current();
+      this.acs.today();
+      this.markProfiles();
     });
 
     effect(() => {
@@ -407,7 +427,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     effect(() => {
       const rovers = this.roversSvc.rovers();
       this.i18n.t();
-      if (this.renderer) this.buildMarkers(rovers);
+      this.acs.available();
+      if (this.renderer) untracked(() => this.buildMarkers(rovers));
     });
   }
 
@@ -426,6 +447,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       if (this.state.view() !== 'globe') this.setView(this.state.view());
       this.applyFocus();
       this.applyTurn();
+      this.applyProfileTurn();
       this.animate(0);
     });
     this.buildMarkers(this.roversSvc.rovers());
@@ -479,7 +501,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       if (basemap === 'topo') this.loadTopo();
       if (isBriefing(basemap)) void this.loadElevation();
     }
-    for (const m of this.markers) m.el.hidden = !layers[m.kind === 'rover' ? 'rovers' : 'landers'];
+    // Profile markers follow their own switch: they are only built while it is on
+    for (const m of this.markers) if (m.kind !== 'profile') m.el.hidden = !layers[m.kind === 'rover' ? 'rovers' : 'landers'];
     this.requestRender();
   }
 
@@ -538,6 +561,22 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     if (!turn.force && to.angleTo(this.camera.position) < 65 * DEG) return;
     const c = this.canvasRef.nativeElement;
     this.flyTo(centre.lat - 8, centre.lon, this.fitDistance(c.clientWidth / (c.clientHeight || 1)) - this.R);
+  }
+
+  /** Turn the globe, or move the 2D map, to a profile's place. Unasked turns happen only when it is out of sight. */
+  private applyProfileTurn(): void {
+    const turn = this.acs.turnRequest();
+    if (!turn || turn.nonce === this.handledProfileTurn) return;
+    this.handledProfileTurn = turn.nonce;
+    const { lat, lon } = turn.profile;
+    if (this.mapOn) {
+      if (turn.force) this.panMap(lat, lon, 0.2);
+      return;
+    }
+    if (!turn.force && this.latLonToVec(lat, lon, 1).angleTo(this.camera.position) < 60 * DEG) return;
+    const c = this.canvasRef.nativeElement;
+    // Many are near a pole: the camera stops short of it, so the planet keeps its usual bearing
+    this.flyTo(THREE.MathUtils.clamp(lat - 8, -62, 62), lon, this.fitDistance(c.clientWidth / (c.clientHeight || 1)) - this.R);
   }
 
   // ------------------------------------------------------------------ public API
@@ -1444,6 +1483,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     const layers = this.state.layers();
     const accent = this.theme.getTokenColor('accent', '#D37400');
 
+    // First, so that rovers and landers are drawn over them
+    for (const p of this.acs.available()) this.addProfileMarker(p);
     for (const rv of rovers) {
       const pts = rv.track.map(([lon, lat]) => this.latLonToVec(lat, lon, this.R * 1.0012));
       if (pts.length > 1) {
@@ -1467,6 +1508,37 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         this.visit(l.lat, l.lon, 3.2, 0.12);
         this.ngZone.run(() => this.state.selected.set(l.id));
       });
+    }
+    this.markProfiles();
+    this.requestRender();
+  }
+
+  /** An ACS profile's place: a thin ring with a short tick; the shown day's also carries the highest ice level. */
+  private addProfileMarker(p: AcsProfile): void {
+    const t = this.i18n.t();
+    const date = new Intl.DateTimeFormat(t.htmlLang, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(p.utc));
+    const top = p.iceTop === null ? '–' : String(Math.round(p.iceTop));
+    const title = t.acs.markerTitle.replace('{date}', date).replace('{time}', p.utc.slice(11, 16)).replace('{km}', top);
+    this.addMarker('profile', t.acs.marker.replace('{km}', top), title, p.lat, p.lon, false, () => {
+      // The shown one turns the planet to itself; another moves the timeline to its day
+      this.ngZone.run(() => {
+        this.acs.go(p, acsDate(p) === this.acs.date());
+        this.column.raise('profile');
+      });
+    });
+    this.markers[this.markers.length - 1].id = p.id;
+  }
+
+  /** Which profile markers are of the shown day. */
+  private markProfiles(): void {
+    const today = new Set(this.acs.today().map(p => p.id));
+    const current = this.acs.current()?.id;
+    for (const m of this.markers) {
+      if (m.kind !== 'profile') continue;
+      m.el.classList.toggle('marker--faint', !today.has(m.id));
+      m.el.classList.toggle('marker--current', m.id === current);
+      m.el.setAttribute('aria-current', String(m.id === current));
+      m.w = 0;
     }
     this.requestRender();
   }
@@ -1549,10 +1621,11 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         : this.tmpN.copy(m.pos).normalize().dot(this.camDir) / camDist > this.R / camDist + 0.08;
       m.el.classList.toggle('marker--behind', !vis);
       if (!vis) continue;
-      const rank = m.id && m.id === selected ? 0 : m.kind === 'rover' ? 1 : 2;
+      const faint = m.el.classList.contains('marker--faint');
+      const rank = m.id && m.id === selected ? 0 : m.kind === 'rover' ? 1 : m.kind === 'lander' ? 2 : faint ? 3 : 1.5;
       m.el.classList.toggle('marker--selected', rank === 0);
       shown.push({ m, x: (this.tmpV.x * 0.5 + 0.5) * w, y: (-this.tmpV.y * 0.5 + 0.5) * h, rank });
-      if (!m.w) {
+      if (!m.w && !faint) {
         const label = m.el.lastElementChild as HTMLElement;
         m.w = label.offsetWidth;
         m.h = label.offsetHeight;
@@ -1582,7 +1655,12 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       const t = Math.max(area.t, this.usableRect(w, h).t);
       taken.push([r - this.scaleW - 20, t, r, t + 36]);
     }
-    for (const { m, x, y } of shown.sort((a, b) => a.rank - b.rank)) {
+    for (const { m, x, y, rank } of shown.sort((a, b) => a.rank - b.rank)) {
+      // Another day's profile is a ring only
+      if (rank === 3) {
+        m.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+        continue;
+      }
       // Each stem height, name to the right then to the left (the offsets match .marker__label in the stylesheet)
       const spots = STEMS.flatMap(stem =>
         [false, true].map(flip => {
@@ -1850,8 +1928,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     const mobile = isAtMost('mobile');
     const l = mobile ? 40 : 56;
     const b = (dock && dock.top > h * 0.35 ? dock.top - 12 : h - 16) - 16;
-    // On wide screens the VMC photo card stands at the right
-    const card = mobile ? undefined : document.querySelector('app-vmc-card:not(.compact)')?.getBoundingClientRect();
+    // On wide screens the IMAGE and PROFILE windows stand at the right
+    const card = mobile ? undefined : document.querySelector('app-side-windows:not(.compact)')?.getBoundingClientRect();
     return { l, t: 76, r: card?.width ? card.left - 24 : w - (mobile ? 12 : l), b };
   }
 

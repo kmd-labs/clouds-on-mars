@@ -22,6 +22,9 @@
       <h3 class="pn__label" [id]="uid + '-compare'">{{ t.compare }}</h3>
       <app-info-tip [label]="t.compare" [text]="state.comparePin() !== null ? t.compareDateHint : t.compareHint"></app-info-tip>
     </div>
+    @if (state.isPoints()) {
+      <p class="pn__hint pn__hint--off">{{ t.acs.noCompare }}</p>
+    }
     <div class="pn__row" role="radiogroup" [attr.aria-labelledby]="uid + '-compare'">
       @for (o of compareOptions(); track o.value) {
         <button type="button" role="radio" class="pn__chip" [attr.aria-checked]="compareValue() === o.value" (click)="setCompare(o.value)">{{ o.label }}</button>

@@ -54,6 +54,10 @@ export class DualTimelineComponent {
   readonly indexChange = output<number>();
   /** Days to mark on the line (frame indices), e.g. those with a photo. */
   readonly marks = input<number[]>([]);
+  /** A second kind of marked days, drawn as rings under the line (those with a profile). */
+  readonly rings = input<number[]>([]);
+  /** Off for data that are single points: no coverage strip and no share in the bubble. */
+  readonly showCoverage = input(true);
 
   /** Rendered width (px), so labels are thinned by real spacing rather than a share of the track. */
   private readonly width = signal(600);

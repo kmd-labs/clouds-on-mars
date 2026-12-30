@@ -126,7 +126,7 @@ export const SHAPES: { name: T; text: T }[] = [
   }
 ];
 
-export type InstrumentId = 'marci' | 'exi' | 'mcs' | 'iuvs' | 'tes' | 'moc';
+export type InstrumentId = 'marci' | 'exi' | 'mcs' | 'iuvs' | 'tes' | 'moc' | 'acs';
 
 export interface InstrumentNote {
   id: InstrumentId;
@@ -266,6 +266,24 @@ export const INSTRUMENT_NOTES: InstrumentNote[] = [
     },
     archive: 'https://doi.org/10.7910/DVN/WWRT1V',
     sources: { en: 'Camera, method and data set [@malin2001,@wang2002,@mgs-mdgm].', pl: 'Kamera, metoda i zbiór danych [@malin2001,@wang2002,@mgs-mdgm].' }
+  },
+  {
+    id: 'acs',
+    name: { en: 'ACS (Atmospheric Chemistry Suite), mid-infrared channel, ExoMars Trace Gas Orbiter', pl: 'ACS (Atmospheric Chemistry Suite), kanał średniej podczerwieni, ExoMars Trace Gas Orbiter' },
+    measures: {
+      en: 'Watches the Sun through the atmosphere at the terminator (solar occultation). From this come profiles of the extinction by particles and, where water ice is detected, the size of its particles [@stcherbinine2020,@stcherbinine2022].',
+      pl: 'Obserwuje Słońce przez atmosferę na terminatorze (zakrycia Słońca). Daje to profile ekstynkcji cząstek, a tam, gdzie wykryto lód wodny, także wielkość jego cząstek [@stcherbinine2020,@stcherbinine2022].'
+    },
+    steps: [
+      { en: 'The published profiles [@acs-data] are converted to JSON and cut to the dates of the sample: 9 profiles on 9 days, 24 November to 5 December 2025. Values are only rounded; nothing is smoothed, resampled or detected anew.', pl: 'Opublikowane profile [@acs-data] są konwertowane do JSON i przycinane do dat próbki: 9 profili z 9 dni, od 24 listopada do 5 grudnia 2025 r. Wartości są tylko zaokrąglane; niczego nie wygładzamy, nie przeliczamy na inne poziomy ani nie wykrywamy na nowo.' },
+      { en: 'Each profile is a ring at its place and a chart of extinction at 3.2 µm against height above the surface, with the uncertainties of the source. No map is made from them. The converted file and the chart are CC BY-SA 4.0, like the data.', pl: 'Każdy profil to pierścień w swoim miejscu i wykres ekstynkcji przy 3,2 µm w funkcji wysokości nad powierzchnią, z niepewnościami źródła. Nie powstaje z nich mapa. Skonwertowany plik i wykres są na licencji CC BY-SA 4.0, tak jak dane.' }
+    ],
+    limitation: {
+      en: 'Few points, often near the poles: 9 profiles, 5 of them poleward of 70°. A profile says nothing about its surroundings. The extinction is from dust and ice together. That heights are above the surface is stated in the 2022 paper [@stcherbinine2022], not in the data files.',
+      pl: 'Niewiele punktów, często blisko biegunów: 9 profili, z czego 5 powyżej 70° szerokości. Profil nie mówi nic o okolicy. Ekstynkcja pochodzi od pyłu i lodu łącznie. O tym, że wysokości liczone są od powierzchni, mówi praca z 2022 r. [@stcherbinine2022], a nie pliki z danymi.'
+    },
+    archive: 'https://doi.org/10.5281/zenodo.24943834',
+    sources: { en: 'A. Stcherbinine & G. Petzold (2026), TGO/ACS MIR data set, CC BY-SA 4.0 [@acs-data].', pl: 'A. Stcherbinine & G. Petzold (2026), zbiór danych TGO/ACS MIR, CC BY-SA 4.0 [@acs-data].' }
   }
 ];
 
@@ -341,6 +359,7 @@ export const DATASET_ROWS: { id: string; quantity: T }[] = [
   { id: 'iuvs-2025', quantity: { en: 'Relative UV cloud index (280–315 nm)', pl: 'Względny wskaźnik zachmurzenia w UV (280–315 nm)' } },
   { id: 'iuvs-color-2025', quantity: { en: 'False-colour picture, no numbers', pl: 'Obraz w fałszywych barwach, bez wartości' } },
   { id: 'vmc-2025', quantity: { en: 'Visible-light photograph, no numbers', pl: 'Zdjęcie w świetle widzialnym, bez wartości' } },
+  { id: 'acs-2025', quantity: { en: 'Vertical profiles of aerosol extinction at single places; no map', pl: 'Pionowe profile ekstynkcji aerozolu w pojedynczych miejscach; bez mapy' } },
   { id: 'mix-uv-2025', quantity: { en: 'Relative UV cloud index', pl: 'Względny wskaźnik zachmurzenia w UV' } },
   { id: 'mix-2025', quantity: { en: 'Relative cloud index; MCS dust and CO₂ index', pl: 'Względny wskaźnik zachmurzenia; pył i wskaźnik CO₂ z MCS' } }
 ];
@@ -386,7 +405,7 @@ export const QUALITY: { name: T; text: T }[] = [
 
 /** `wind`: shown only while the wind layer is available (WIND_LAYER_READY). */
 export const PIPELINE: (T & { wind?: boolean })[] = [
-  { en: 'Public archives are downloaded: MCS profiles and IUVS scans from the NASA Planetary Data System, MARCI cloud maps from MSSS, EXI images from the Emirates Mars Mission Science Data Center, TES retrievals from the PDS, MOC daily maps from their authors and VMC pictures from the ESA archive [@mcs-ddr,@iuvs-l1b,@marci-maps,@emm-sdc,@tes-pds,@mgs-mdgm,@vmc-psa].', pl: 'Pobieramy publiczne archiwa: profile MCS i skany IUVS z NASA Planetary Data System, mapy chmur MARCI z MSSS, zdjęcia EXI z Science Data Center misji Emirates Mars Mission, obserwacje TES z PDS, dzienne mapy MOC od ich autorów i zdjęcia VMC z archiwum ESA [@mcs-ddr,@iuvs-l1b,@marci-maps,@emm-sdc,@tes-pds,@mgs-mdgm,@vmc-psa].' },
+  { en: 'Public archives are downloaded: MCS profiles and IUVS scans from the NASA Planetary Data System, MARCI cloud maps from MSSS, EXI images from the Emirates Mars Mission Science Data Center, TES retrievals from the PDS, MOC daily maps from their authors, VMC pictures from the ESA archive and ACS profiles from Zenodo [@mcs-ddr,@iuvs-l1b,@marci-maps,@emm-sdc,@tes-pds,@mgs-mdgm,@vmc-psa,@acs-data].', pl: 'Pobieramy publiczne archiwa: profile MCS i skany IUVS z NASA Planetary Data System, mapy chmur MARCI z MSSS, zdjęcia EXI z Science Data Center misji Emirates Mars Mission, obserwacje TES z PDS, dzienne mapy MOC od ich autorów, zdjęcia VMC z archiwum ESA i profile ACS z Zenodo [@mcs-ddr,@iuvs-l1b,@marci-maps,@emm-sdc,@tes-pds,@mgs-mdgm,@vmc-psa,@acs-data].' },
   { en: 'Numeric data are resampled to one grid of 720 × 360 cells of 0.5°: by averaging (MARCI), Gaussian splatting (MCS), per-pixel projection (EXI), pixel corners (IUVS) or a weighted mean within 1.5° (TES). Pictures use 0.25° cells.', pl: 'Dane liczbowe przeliczamy na jedną siatkę 720 × 360 komórek po 0,5°: przez uśrednianie (MARCI), rozkład jądrem Gaussa (MCS), rzutowanie piksel po pikselu (EXI), według narożników pikseli (IUVS) lub średnią ważoną w promieniu 1,5° (TES). Obrazy mają komórki 0,25°.' },
   { en: 'Polar caps are a seasonal estimate from MARCI Mars Years 34–36, smoothed over time. Where a dataset has recent observations of the cap edge, the edge follows them.', pl: 'Czapy polarne to sezonowe oszacowanie z danych MARCI z lat marsjańskich 34–36, wygładzone w czasie. Tam, gdzie zbiór ma niedawne obserwacje brzegu czapy, brzeg za nimi podąża.' },
   { en: 'The seasonal mean (the view behind this page) averages one dataset’s own observations within ±15 days of the centre date of a 5° Ls window, then smooths them with a Gaussian of about one cell and fills holes of up to 2 cells. A 10-day option averages the Ls window only. It is not a multi-year climatology.', pl: 'Średnia sezonowa (widok w tle tej strony) uśrednia własne obserwacje zbioru z ±15 dni wokół środka okna Ls o szerokości 5°, po czym wygładza je jądrem Gaussa o szerokości około jednej komórki i wypełnia dziury do 2 komórek. Opcja 10-dniowa uśrednia samo okno Ls. To nie jest klimatologia wieloletnia.' },
@@ -443,6 +462,7 @@ export const LIMITATIONS: T[] = [
   { en: 'EXI and IUVS values are relative indices. Frost and polar caps are bright in the ultraviolet too and can resemble cloud.', pl: 'Wartości EXI i IUVS to wskaźniki względne. Szron i czapy polarne też są jasne w ultrafiolecie i mogą przypominać chmury.' },
   { en: 'The CO₂ layer marks conditions for condensation, not observed clouds.', pl: 'Warstwa CO₂ pokazuje warunki sprzyjające zamarzaniu CO₂, a nie zaobserwowane chmury.' },
   { en: 'The datasets cover separate periods: TES and MOC January 2001, MARCI 2021–2022, the others late 2025. Nothing on the map covers the time between them.', pl: 'Zbiory obejmują osobne okresy: TES i MOC styczeń 2001, MARCI lata 2021–2022, pozostałe koniec 2025 r. Niczego z czasu pomiędzy nimi na mapie nie ma.' },
+  { en: 'The ACS profiles are few single points, often near the poles. They show no map and say nothing about the places between them.', pl: 'Profile ACS to nieliczne pojedyncze punkty, często blisko biegunów. Nie tworzą mapy i nie mówią nic o miejscach między nimi.' },
   { en: 'Estimated values (gap modes A, C, D, E) are not observations. The narrow seams filled in IUVS processing are the exception to this marking.', pl: 'Wartości oszacowane (tryby A, C, D, E) nie są obserwacjami. Wąskie szwy wypełniane przy przetwarzaniu IUVS są wyjątkiem od tego oznaczania.' }
 ];
 
@@ -452,5 +472,6 @@ export const CREDITS: T[] = [
   { en: 'EXI: images from the Emirates Mars Mission Science Data Center, publicly released by the mission (download requires free registration) [@emm-sdc].', pl: 'EXI: zdjęcia z Science Data Center misji Emirates Mars Mission, udostępnione publicznie przez misję (pobranie wymaga bezpłatnej rejestracji) [@emm-sdc].' },
   { en: 'TES: column optical depths by Montabone, Smith, Wolff and Cantor, NASA Planetary Data System; the DOI record lists CC0 1.0 [@tes-pds].', pl: 'TES: kolumnowe grubości optyczne autorstwa Montabone, Smitha, Wolffa i Cantora, NASA Planetary Data System; rekord DOI podaje CC0 1.0 [@tes-pds].' },
   { en: 'MOC: daily global maps by H. Wang and A. P. Ingersoll, CC0 1.0 [@mgs-mdgm,@wang2002].', pl: 'MOC: dzienne mapy globalne H. Wang i A. P. Ingersolla, CC0 1.0 [@mgs-mdgm,@wang2002].' },
-  { en: 'VMC: ESA, A. Sánchez-Lavega, CC BY-NC 3.0 IGO; pictures from Mars Express, shown here projected onto the map [@vmc-psa].', pl: 'VMC: ESA, A. Sánchez-Lavega, CC BY-NC 3.0 IGO; zdjęcia z Mars Express, tutaj zrzutowane na mapę [@vmc-psa].' }
+  { en: 'VMC: ESA, A. Sánchez-Lavega, CC BY-NC 3.0 IGO; pictures from Mars Express, shown here projected onto the map [@vmc-psa].', pl: 'VMC: ESA, A. Sánchez-Lavega, CC BY-NC 3.0 IGO; zdjęcia z Mars Express, tutaj zrzutowane na mapę [@vmc-psa].' },
+  { en: 'ACS: A. Stcherbinine and G. Petzold (2026), “A Four Martian Years Climatology of the Vertical Properties of Martian Water Ice Clouds with TGO/ACS MIR”, doi:10.5281/zenodo.24943834, CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0). Converted to JSON and subset by date. Share-alike: our converted file and the charts made from it are CC BY-SA 4.0 too [@acs-data].', pl: 'ACS: A. Stcherbinine i G. Petzold (2026), „A Four Martian Years Climatology of the Vertical Properties of Martian Water Ice Clouds with TGO/ACS MIR”, doi:10.5281/zenodo.24943834, CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0). Skonwertowane do JSON i przycięte do wybranych dat. Na tych samych warunkach: nasz skonwertowany plik i wykresy z niego są również na licencji CC BY-SA 4.0 [@acs-data].' }
 ];

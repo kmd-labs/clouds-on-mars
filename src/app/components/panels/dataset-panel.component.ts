@@ -1,5 +1,5 @@
 import { Component, computed, inject, input, output } from '@angular/core';
-import { LucideAngularModule, LucideIconData, Archive, Blend, Camera, Database, Image, ScanLine, Thermometer } from 'lucide-angular';
+import { LucideAngularModule, LucideIconData, Archive, Blend, Camera, ChartSpline, Database, Image, ScanLine, Thermometer } from 'lucide-angular';
 import { InfoTipComponent } from '../info/info-tip.component';
 import { PopupService } from '@kmd/design-system';
 import { I18nService } from '../../core/i18n/i18n.service';
@@ -21,7 +21,8 @@ const DATASET_TYPE: Record<string, { type: keyof Dict['datasetType']; icon: Luci
   'marci-my36': { type: 'archive', icon: Archive },
   'tes-my25': { type: 'irSpectrometer', icon: Thermometer },
   'moc-my25': { type: 'wideAngle', icon: Image },
-  'vmc-2025': { type: 'photos', icon: Camera }
+  'vmc-2025': { type: 'photos', icon: Camera },
+  'acs-2025': { type: 'profiles', icon: ChartSpline }
 };
 
 /** "Dataset": which observations are on the map, what they are compared with, and where they come from. */

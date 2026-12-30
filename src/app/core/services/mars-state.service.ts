@@ -143,6 +143,10 @@ export class MarsStateService {
   readonly vmcOn = signal(false);
   /** Which photo of a day that has two (hash `ph=2` is the second). */
   readonly vmcPick = signal(0);
+  /** ExoMars TGO ACS profiles marked over the chosen dataset (hash `ac`). Off by default. */
+  readonly acsOn = signal(false);
+  /** Which profile of a day that has more than one (hash `ac=2` is the second). */
+  readonly acsPick = signal(0);
   /** Set when opening the heights view switched the dataset to MCS (the view shows a one-line note). */
   readonly heightsNote = signal(false);
   /** Split-screen comparison: dataset shown right of the divider (null = off), divider position 0..1. */
@@ -185,6 +189,8 @@ export class MarsStateService {
 
   /** The selected dataset is the daily false-colour picture set (no numeric values). */
   readonly isImagery = computed(() => !!this.data.meta()?.imagery);
+  /** The selected dataset is single profiles: there is no map layer and no coverage. */
+  readonly isPoints = computed(() => !!this.data.meta()?.points);
   /** The seasonal baseline is what the map shows now. */
   readonly baselineOn = computed(() => this.displayMode() === 'base' && !this.isImagery() && !!this.data.meta()?.baseline);
 
@@ -231,6 +237,8 @@ export class MarsStateService {
     if (other && !this.data.canCompare(id, other)) void this.selectCompare(null);
     await this.data.select(id);
     if (!this.availableSpecies().includes(this.species())) this.species.set('h2o');
+    // Single profiles have no map: an occurrence map left on would look like one of theirs
+    if (this.isPoints()) this.shapeMap.set('off');
     this.baselineInfo.set(null);
     // Stay near the same Earth date when switching between datasets that overlap; else start at the end
     const frames = this.data.frames();
@@ -277,6 +285,8 @@ export class MarsStateService {
     this.shapePeriod.set('season');
     this.vmcOn.set(false);
     this.vmcPick.set(0);
+    this.acsOn.set(false);
+    this.acsPick.set(0);
     this.comparePin.set(null);
     if (this.compareId()) void this.selectCompare(null);
     await this.selectDataset(d.dataset, d.date);
@@ -351,7 +361,7 @@ export class MarsStateService {
   jumpToObservation(dir: -1 | 1): boolean {
     const frames = this.data.frames();
     for (let i = this.frameIndex() + dir; i >= 0 && i < frames.length; i += dir) {
-      if (frames[i].coverage > 0) {
+      if (frames[i].coverage > 0 || this.isPoints()) {
         this.goto(i);
         return true;
       }
@@ -362,7 +372,7 @@ export class MarsStateService {
   /** Is there a frame with coverage > 0 in that direction? */
   hasObservation(dir: -1 | 1): boolean {
     const frames = this.data.frames();
-    for (let i = this.frameIndex() + dir; i >= 0 && i < frames.length; i += dir) if (frames[i].coverage > 0) return true;
+    for (let i = this.frameIndex() + dir; i >= 0 && i < frames.length; i += dir) if (frames[i].coverage > 0 || this.isPoints()) return true;
     return false;
   }
 

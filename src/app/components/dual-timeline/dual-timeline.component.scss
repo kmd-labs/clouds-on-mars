@@ -316,3 +316,22 @@ $inset: calc(#{$thumb} / 2);
   box-shadow: 0 0 0 1px rgba(3, 8, 18, 0.7);
   pointer-events: none;
 }
+
+.dt__coverage--none {
+  visibility: hidden;
+}
+
+// Days with a profile: small rings under the line, so they read beside the photo points above it
+.dt__ring {
+  position: absolute;
+  bottom: 1px;
+  left: calc(#{$inset} + (100% - #{$thumb}) * var(--f, 0));
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  box-sizing: border-box;
+  border: 1px solid #cfe5ff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(3, 8, 18, 0.7);
+  pointer-events: none;
+}

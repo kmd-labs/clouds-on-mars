@@ -28,13 +28,13 @@
     @if (hoverInfo(); as h) {
       <span class="dt__bubble" [style.--f]="h.f" aria-hidden="true">
         <b>{{ h.mars }}</b>
-        <span>{{ h.earth }} · {{ h.coverage }}%</span>
+        <span>{{ h.earth }}{{ showCoverage() ? ' · ' + h.coverage + '%' : '' }}</span>
         @if (hoverGap() !== null) {
           <i class="dt__bubble-gap">{{ hoverGapText() }}</i>
         }
       </span>
     }
-    <svg class="dt__coverage" [attr.viewBox]="'0 0 ' + frames().length + ' 1'" preserveAspectRatio="none" aria-hidden="true">
+    <svg class="dt__coverage" [class.dt__coverage--none]="!showCoverage()" [attr.viewBox]="'0 0 ' + frames().length + ' 1'" preserveAspectRatio="none" aria-hidden="true">
       <path [attr.d]="coveragePath()" />
     </svg>
     @for (g of gaps(); track g.from) {
@@ -43,6 +43,9 @@
     <span class="dt__progress" data-grow aria-hidden="true"></span>
     @for (i of marks(); track i) {
       <span class="dt__mark" [style.--f]="pos(i)" aria-hidden="true"></span>
+    }
+    @for (i of rings(); track i) {
+      <span class="dt__ring" [style.--f]="pos(i)" aria-hidden="true"></span>
     }
     <input
       type="range"

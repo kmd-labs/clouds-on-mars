@@ -405,7 +405,10 @@ export class DayPlayer {
   private decode(meta: DatasetMeta, index: number): Promise<Uint8Array> {
     const im = meta.imagery!;
     // Picture datasets name their files by date: the key needs the folder too
-    const file = `${im.dir}${im.files[meta.frames[index].slot]}`;
+    const name = im.files[meta.frames[index].slot];
+    // A dataset with no pictures (single profiles): a clear layer, the planet stays bare
+    if (name === undefined) return Promise.resolve(new Uint8Array(im.width * im.height * 4));
+    const file = `${im.dir}${name}`;
     let p = this.images.get(file);
     if (!p) {
       p = (async () => {

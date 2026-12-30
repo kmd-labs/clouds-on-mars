@@ -1,9 +1,10 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { LucideAngularModule, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Crosshair, ExternalLink, Maximize2 } from 'lucide-angular';
 import { BreakpointService, PopupService } from '@kmd/design-system';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { MarsStateService } from '../../core/services/mars-state.service';
+import { SideWindowsService } from '../../core/services/side-windows.service';
 import { VMC_DIR, VmcImage, VmcService, vmcDate } from '../../core/services/vmc.service';
 import { InfoTipComponent } from '../info/info-tip.component';
 import { FoldWindowComponent } from '../fold-window/fold-window.component';
@@ -31,8 +32,9 @@ export class VmcCardComponent {
   readonly icons = { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Crosshair, ExternalLink, Maximize2 };
 
   readonly compact = computed(() => this.bp.mobile() || this.bp.mobileLandscape());
-  /** Phones: the details are folded away until asked for. */
-  readonly open = signal(false);
+  /** Phones: the details are folded away until asked for (one strip of the column at a time). */
+  private readonly column = inject(SideWindowsService);
+  readonly open = computed(() => this.column.expanded() === 'image');
 
   readonly image = this.vmc.current;
   readonly src = computed(() => {
@@ -104,6 +106,17 @@ export class VmcCardComponent {
 
   pickLabel(image: VmcImage): string {
     return this.i18n.t().vmc.pick.replace('{time}', this.time(image));
+  }
+
+  toggle(): void {
+    this.column.expanded.set(this.open() ? null : 'image');
+  }
+
+  constructor() {
+    // Phones have no fold window: register here, so that leaving the screen also closes the strip
+    inject(DestroyRef).onDestroy(() => {
+      if (this.column.expanded() === 'image') this.column.expanded.set(null);
+    });
   }
 
   turn(): void {

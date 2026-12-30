@@ -93,7 +93,8 @@ export class AnalysisPanelComponent {
     const avail = this.state.availableSpecies();
     const picture = this.picture();
     return (['h2o', 'co2', 'dust'] as Species[]).map(s => {
-      const ok = avail.includes(s);
+      // Single profiles have no map layer to choose
+      const ok = avail.includes(s) && !this.state.isPoints();
       return {
         value: s,
         label: t.speciesNames[s],

@@ -871,3 +871,34 @@ $label-col: 72px; // two 28 px step buttons + the slider's margin + its 8 px ins
     transition: none;
   }
 }
+
+// Single profiles: what the two kinds of ring on the planet mean
+.dock__points {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--s-4);
+  color: color("text-main");
+
+  > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+}
+
+.dock__point {
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border: 1.5px solid #f2f8ff;
+  border-radius: 50%;
+  box-shadow: 0 0 8px var(--hud-glow);
+
+  &--faint {
+    width: 8px;
+    height: 8px;
+    border-width: 1px;
+    opacity: 0.6;
+    box-shadow: none;
+  }
+}
