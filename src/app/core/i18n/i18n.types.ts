@@ -130,6 +130,24 @@ export interface Dict {
     none: string;
     notAnalysed: string;
     wavesSkipped: string;
+    /** Twilight clouds: a list checked by eye (scripts/build-twilight.mjs), only for the MAVEN datasets. */
+    twilight: {
+      /** Beside an outline; {km} = minimum height. */
+      label: string;
+      /** Part of the day's count; {n} = count. */
+      count: Record<'one' | 'few' | 'many' | 'other', string>;
+      /** The link to the closest listed day; {date}. */
+      nearest: string;
+      /** Turns the planet to the day's clouds. */
+      show: string;
+      infoLabel: string;
+      /** One day: {date}, {time} (UTC), {sizes}, {km}, {sza}. */
+      info: string;
+      /** Said once after it. */
+      caveat: string;
+      /** In place of `shapes.none` on a MAVEN day, where only disks are detected: it must not speak for twilight. */
+      noDisks: string;
+    };
     /** Legend of the occurrence map. */
     legendName: { disk: string; wave: string };
     legendInterp: string;

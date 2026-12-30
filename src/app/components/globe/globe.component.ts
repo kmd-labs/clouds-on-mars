@@ -37,6 +37,8 @@ import { RoversService } from '../../core/services/rovers.service';
 import { WindLevel, WindService } from '../../core/services/wind.service';
 import { WindLayer } from './wind.layer';
 import { ShapesLayer } from './shapes.layer';
+import { TwilightLayer } from './twilight.layer';
+import { TwilightService } from '../../core/services/twilight.service';
 import { PHOTO_GLSL, PHOTO_MIX, VmcLayer, photoUniforms } from './vmc.layer';
 import { VmcService } from '../../core/services/vmc.service';
 import { AcsService, acsDate } from '../../core/services/acs.service';
@@ -161,6 +163,9 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   /** The VMC photo on the surface; off (and nothing downloaded) until the photos are switched on. */
   private readonly photo = photoUniforms();
   private vmcLayer?: VmcLayer;
+  private readonly twilight = inject(TwilightService);
+  private twilightLayer?: TwilightLayer;
+  private handledTwilightTurn = 0;
   private handledTurn = 0;
   private readonly terminator = inject(TerminatorService);
   /** The day-night boundary; the layer is built the first time it is wanted. */
@@ -359,6 +364,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     effect(() => {
       this.shapes.halves();
       this.shapes.outlinesOn();
+      this.twilight.halves();
       this.i18n.t();
       this.requestRender();
     });
@@ -366,6 +372,13 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     effect(() => this.applyPhoto());
 
     effect(() => this.applyTerminator());
+
+    effect(() => this.applyTwilight());
+
+    effect(() => {
+      this.twilight.turnRequest();
+      if (this.renderer) this.ngZone.runOutsideAngular(() => this.applyTwilightTurn());
+    });
 
     // The windows take a side of the 2D map: frame the map beside them
     effect(() => {
@@ -475,6 +488,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.player?.dispose();
     this.vmcLayer?.dispose();
     this.termLayer?.dispose();
+    this.twilightLayer?.dispose();
     this.renderer?.dispose();
   }
 
@@ -591,6 +605,29 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     if (!turn.force && to.angleTo(this.camera.position) < 65 * DEG) return;
     const c = this.canvasRef.nativeElement;
     this.flyTo(centre.lat - 8, centre.lon, this.fitDistance(c.clientWidth / (c.clientHeight || 1)) - this.R);
+  }
+
+  /** The pictures of the shown day's listed twilight clouds, under their outlines; nothing is made until wanted. */
+  private applyTwilight(): void {
+    const halves = this.state.layers().clouds ? this.twilight.halves() : [];
+    const days = this.twilight.days();
+    if (!this.renderer || (!halves.length && !days.length && !this.twilightLayer)) return;
+    this.twilightLayer ??= new TwilightLayer(this.R, this.globeGroup, this.mapGroup, () => this.requestRender());
+    this.twilightLayer.set(halves, days, this.state.split() * this.renderer.domElement.width);
+    this.requestRender();
+  }
+
+  /** Turn the globe, or move the 2D map, to a twilight cloud asked for by its date. */
+  private applyTwilightTurn(): void {
+    const turn = this.twilight.turnRequest();
+    if (!turn || turn.nonce === this.handledTwilightTurn) return;
+    this.handledTwilightTurn = turn.nonce;
+    if (this.mapOn) {
+      this.panMap(turn.lat, turn.lon, 0.2);
+      return;
+    }
+    const c = this.canvasRef.nativeElement;
+    this.flyTo(THREE.MathUtils.clamp(turn.lat + 8, -62, 62), turn.lon, this.fitDistance(c.clientWidth / (c.clientHeight || 1)) - this.R);
   }
 
   /** Turn the globe, or move the 2D map, to a profile's place. Unasked turns happen only when it is out of sight. */
@@ -1492,6 +1529,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     if (!this.cloudMat) return;
     const x = this.state.split() * this.renderer.domElement.width;
     this.cloudMat.uniforms['uSplitPx'].value = x;
+    this.twilightLayer?.setSplit(x);
     // A pinned day on the right is another day: the photo stays on the left half
     // The boundary belongs to the left side's moment
     this.term['uTermClip'].value = this.compareOn() ? x : 1e9;
@@ -1786,7 +1824,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   /** The outlines of the shown day over the frame just drawn; nothing is computed while they are off. */
   private drawShapes(): void {
     const halves = this.shapes.outlinesOn() && this.state.view() !== 'heights' ? this.shapes.halves() : null;
-    if (!halves?.some(h => h.list?.length)) {
+    const twilight = this.twilight.halves();
+    if (!halves?.some(h => h.list?.length) && !(halves && twilight.length)) {
       this.shapesLayer?.clear();
       return;
     }
@@ -1799,8 +1838,9 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       width: w,
       height: h,
       halves,
+      twilight: twilight.map(t => ({ side: t.side, marks: t.day.marks })),
       splitX: this.state.split() * w,
-      labels: t,
+      labels: { ...t, twilight: this.i18n.t().shapes.twilight.label },
       measure: (text: string) => this.capsWidth(text, 10.5, 0.1),
       taken: [...this.markerBoxes, ...(this.mapOn ? this.featureBoxes : [])]
     };

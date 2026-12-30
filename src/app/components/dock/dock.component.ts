@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { LucideAngularModule, Pause, Play, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ChevronUp, ChevronDown, Info, Loader, RefreshCw, Shapes } from 'lucide-angular';
 import { ButtonComponent, ToggleComponent, TooltipDirective, BreakpointService } from '@kmd/design-system';
@@ -5,6 +6,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { CloudsDataService } from '../../core/services/clouds-data.service';
 import { WindService } from '../../core/services/wind.service';
 import { ShapesService } from '../../core/services/shapes.service';
+import { TWILIGHT_DATASETS, TwilightDay, TwilightService } from '../../core/services/twilight.service';
 import { VmcService } from '../../core/services/vmc.service';
 import { AcsService } from '../../core/services/acs.service';
 import { windRampCss } from '../../core/constants/wind-ramp';
@@ -36,7 +38,7 @@ const DATA_REFS: Record<string, string[]> = {
 @Component({
   selector: 'app-dock',
   standalone: true,
-  imports: [LucideAngularModule, ButtonComponent, ToggleComponent, TooltipDirective, DualTimelineComponent, AnalysisPanelComponent, DatasetPanelComponent, VisualPanelComponent, CitedComponent, InfoTipComponent, TerminatorNoteComponent],
+  imports: [LucideAngularModule, ButtonComponent, ToggleComponent, TooltipDirective, DualTimelineComponent, AnalysisPanelComponent, DatasetPanelComponent, VisualPanelComponent, CitedComponent, InfoTipComponent, TerminatorNoteComponent, NgTemplateOutlet],
   templateUrl: './dock.component.html',
   styleUrl: './dock.component.scss'
 })
@@ -47,6 +49,7 @@ export class DockComponent {
   readonly bp = inject(BreakpointService);
   private readonly windSvc = inject(WindService);
   readonly shapes = inject(ShapesService);
+  readonly twilight = inject(TwilightService);
   readonly vmc = inject(VmcService);
   readonly acs = inject(AcsService);
 
@@ -284,7 +287,13 @@ export class DockComponent {
             const form = rules.select(n) as keyof typeof forms;
             return n ? [(forms[form] ?? forms.other).replace('{n}', String(n))] : [];
           });
-          text = parts.join(', ') || t.shapes.none;
+          // Listed twilight clouds join the day's count; where there are none, nothing is said about them
+          const listed = this.twilight.halves().find(h => h.side === half.side)?.day.clouds.length;
+          if (listed) {
+            const forms = t.shapes.twilight.count;
+            parts.push((forms[rules.select(listed) as keyof typeof forms] ?? forms.other).replace('{n}', String(listed)));
+          }
+          text = parts.join(', ') || (TWILIGHT_DATASETS.has(half.dataset) ? t.shapes.twilight.noDisks : t.shapes.none);
           if (half.wavesSkipped) text += ` · ${t.shapes.wavesSkipped}`;
         }
         const split = half.side !== 'all' && this.state.comparePin() === null;
@@ -293,6 +302,43 @@ export class DockComponent {
       })
       .join(' | ');
   });
+
+  /** The (i) beside the count on a day with listed twilight clouds: when, how big, how high, and how sure. */
+  readonly twilightInfo = computed(() => {
+    const t = this.i18n.t();
+    const s = t.shapes.twilight;
+    const num = (v: number) => new Intl.NumberFormat(t.htmlLang, { maximumFractionDigits: 0 }).format(v);
+    const span = (values: number[]) => {
+      const lo = num(Math.min(...values));
+      const hi = num(Math.max(...values));
+      return lo === hi ? lo : `${lo}–${hi}`;
+    };
+    // Both halves of a split screen can show the same day: told once
+    const days = [...new Set(this.twilight.halves().map(h => h.day))];
+    if (!days.length) return null;
+    const each = days.map(day => {
+      const times = [...new Set([day.clouds[0], day.clouds[day.clouds.length - 1]].map(c => c.utc.slice(11, 16)))];
+      return s.info
+        .replace('{date}', this.dayName(day, true))
+        .replace('{time}', times.join('–'))
+        .replace('{sizes}', day.clouds.map(c => `${num(c.length_along_km)} × ${num(c.width_across_km)} km`).join(', '))
+        .replace('{km}', span(day.clouds.map(c => c.min_height_km)))
+        .replace('{sza}', span([...day.clouds.map(c => c.sza_min), ...day.clouds.map(c => c.sza_max)]));
+    });
+    return [...each, s.caveat].join(' ');
+  });
+
+  /** The way from a MAVEN day without listed twilight clouds to the closest day that has some. */
+  readonly twilightLink = computed(() => {
+    const day = this.twilight.nearest();
+    return day ? { day, text: this.i18n.t().shapes.twilight.nearest.replace('{date}', this.dayName(day, false)) } : null;
+  });
+
+  private dayName(day: TwilightDay, year: boolean): string {
+    const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', timeZone: 'UTC' };
+    if (year) options.year = 'numeric';
+    return new Intl.DateTimeFormat(this.i18n.t().htmlLang, options).format(new Date(`${day.date}T00:00:00Z`));
+  }
 
   /** Legend for the selected species and dataset encoding: meaning, unit (never a physical unit for an index), range. */
   readonly legend = computed(() => {

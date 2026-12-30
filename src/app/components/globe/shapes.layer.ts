@@ -1,9 +1,12 @@
 /**
  * The outlines of the detected cloud shapes, drawn as SVG over the globe or the 2D map: an ellipse laid on the
- * surface at its true size and orientation (solid for disk clouds, dashed for gravity waves), hidden behind the
- * limb, with a small name beside it where there is room.
+ * surface at its true size and orientation (solid for disk clouds, dashed for gravity waves, dotted for twilight
+ * clouds), hidden behind the limb, with a small name beside it where there is room.
  */
 import { Detection, ShapesHalf } from '../../core/services/shapes.service';
+import { TwilightMark } from '../../core/services/twilight.service';
+
+type Mark = Detection | TwilightMark;
 
 const DEG = Math.PI / 180;
 /** Mean radius of Mars, km. */
@@ -14,7 +17,7 @@ export type Box = [number, number, number, number]; // left, top, right, bottom
 const hits = (a: Box, b: Box) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 
 /** Points [lat, lon] round a detection, closed. Longitudes run on continuously past ±180°. */
-export function outline([, lat, lon, a, b, bearing]: Detection): [number, number][] {
+export function outline([, lat, lon, a, b, bearing]: Mark): [number, number][] {
   const sinLat = Math.sin(lat * DEG);
   const cosLat = Math.cos(lat * DEG);
   const sinB = Math.sin(bearing * DEG);
@@ -49,7 +52,10 @@ export interface ShapesView {
   facing?: (lat: number, lon: number) => boolean;
   /** 2D map: screen position of (lat, lon), the longitude in the middle of the view and the map's edges. */
   map?: { point: (lat: number, lon: number) => [number, number]; centreLon: number; edge: Box };
-  labels: Record<'disk' | 'wave', string>;
+  /** Listed twilight clouds, per side of the screen. */
+  twilight: { side: ShapesHalf['side']; marks: TwilightMark[] }[];
+  /** `twilight` has {km} for the cloud's minimum height. */
+  labels: Record<'disk' | 'wave' | 'twilight', string>;
   /** Width of a label as it will be set. */
   measure: (text: string) => number;
   /** Boxes the names must keep clear of (header, rover and lander labels, map names). */
@@ -57,7 +63,7 @@ export interface ShapesView {
 }
 
 export class ShapesLayer {
-  private readonly cache = new Map<Detection, [number, number][]>();
+  private readonly cache = new Map<Mark, [number, number][]>();
   private shown = '';
 
   constructor(private readonly svg: SVGSVGElement) {}
@@ -79,12 +85,14 @@ export class ShapesLayer {
     const lines: string[] = [];
     const names: string[] = [];
     for (const half of view.halves) {
-      if (!half.list?.length) continue;
+      // Twilight clouds first: they are few, and their names should not be the ones left out
+      const marks: Mark[] = [...(view.twilight.find(t => t.side === half.side)?.marks ?? []), ...(half.list ?? [])];
+      if (!marks.length) continue;
       const from = half.side === 'right' ? splitX : 0;
       const to = half.side === 'left' ? splitX : w;
       if (half.side !== 'all') clip(`shp-${half.side}`, [from, 0, to, h]);
       const paths: string[] = [];
-      for (const d of half.list) {
+      for (const d of marks) {
         const type = d[0];
         let points = this.cache.get(d);
         if (!points) this.cache.set(d, (points = outline(d)));
@@ -92,7 +100,8 @@ export class ShapesLayer {
           paths.push(`<path class="case case--${type}" d="${screen.path}"/><path class="line line--${type}" d="${screen.path}"/>`);
           // No name for a sliver near the limb: it would float beside the planet
           if (view.facing && !view.facing(d[1], d[2])) continue;
-          const label = this.place(view, screen.points, view.labels[type], taken, from, to);
+          const text = type === 'twilight' ? view.labels.twilight.replace('{km}', String(d[6])) : view.labels[type];
+          const label = this.place(view, screen.points, text, taken, from, to);
           if (label) names.push(label);
         }
       }
@@ -108,7 +117,7 @@ export class ShapesLayer {
   }
 
   /** The visible parts of one outline on screen (on the map also its copy across the ±180° edge). */
-  private project(view: ShapesView, d: Detection, points: [number, number][]): { path: string; points: ([number, number] | null)[] }[] {
+  private project(view: ShapesView, d: Mark, points: [number, number][]): { path: string; points: ([number, number] | null)[] }[] {
     const shapes: ([number, number] | null)[][] = [];
     if (view.map) {
       const { point, centreLon, edge } = view.map;

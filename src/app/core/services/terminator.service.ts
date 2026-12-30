@@ -3,6 +3,7 @@ import { subsolarPoint } from '../utils/mars-clock';
 import { CloudsDataService } from './clouds-data.service';
 import { AcsService } from './acs.service';
 import { MarsStateService } from './mars-state.service';
+import { TwilightService } from './twilight.service';
 import { VmcService } from './vmc.service';
 
 /** Written by scripts/build-moments.mjs from the cached source files. */
@@ -51,6 +52,7 @@ export class TerminatorService {
   private readonly data = inject(CloudsDataService);
   private readonly vmc = inject(VmcService);
   private readonly acs = inject(AcsService);
+  private readonly twilight = inject(TwilightService);
 
   private readonly file = signal<MomentsFile | null>(null);
   readonly status = signal<'idle' | 'loading' | 'ready' | 'error'>('idle');
@@ -98,14 +100,21 @@ export class TerminatorService {
 
   /**
    * The chosen one among them. On another day or dataset it is the one nearest 12:00 UTC again, so that playing
-   * through the days turns the boundary steadily instead of jumping with the hour of each day's first picture.
+   * through the days turns the boundary steadily instead of jumping with the hour of each day's first picture. With
+   * twilight clouds on screen it is the scan that saw them: they lie just past that boundary.
    */
-  readonly pick = linkedSignal<{ day: string; list: Moment[] }, number>({
-    source: () => ({ day: `${this.data.meta()?.id}|${this.vmc.date()}`, list: this.dayMoments() }),
+  readonly pick = linkedSignal<{ day: string; list: Moment[]; seen: number | null }, number>({
+    source: () => {
+      const clouds = this.twilight.halves().find(h => h.side !== 'right')?.day.clouds;
+      return { day: `${this.data.meta()?.id}|${this.vmc.date()}`, list: this.dayMoments(), seen: clouds ? Date.parse(clouds[0].utc) : null };
+    },
     computation: (now, previous) => {
-      if (previous && previous.source.day === now.day && previous.source.list.length === now.list.length) return previous.value;
+      if (previous && previous.source.day === now.day && previous.source.seen === now.seen && previous.source.list.length === now.list.length) return previous.value;
+      const { list, seen } = now;
+      const within = seen === null ? -1 : list.findIndex(m => m.scan && m.scan[0] <= seen && seen <= m.scan[1]);
+      if (within >= 0) return within;
       const fromNoon = (m: Moment) => Math.abs((m.t % DAY_MS) - DAY_MS / 2);
-      return now.list.reduce((best, m, i) => (fromNoon(m) < fromNoon(now.list[best]) ? i : best), 0);
+      return list.reduce((best, m, i) => (fromNoon(m) < fromNoon(list[best]) ? i : best), 0);
     }
   });
 

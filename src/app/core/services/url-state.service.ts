@@ -2,6 +2,7 @@ import { Injectable, effect, inject, signal } from '@angular/core';
 import { BASEMAPS, Basemap, CloudStyle, INDEX_SCALES, LINK_DEFAULTS, MarsStateService, STYLES, View, WINDOWS } from './mars-state.service';
 import { VmcService } from './vmc.service';
 import { AcsService } from './acs.service';
+import { TwilightService } from './twilight.service';
 import { LEGACY_VIEWS } from '../constants/map-places';
 import { GapMode } from '../utils/compose';
 import { Species } from '../models/clouds.model';
@@ -20,6 +21,7 @@ export class UrlStateService {
   private readonly state = inject(MarsStateService);
   private readonly vmc = inject(VmcService);
   private readonly acs = inject(AcsService);
+  private readonly twilight = inject(TwilightService);
   private writeTimer = 0;
   /** Off until the initial dataset and day are restored, so the hash is not overwritten too early. */
   private readonly enabled = signal(false);
@@ -103,6 +105,8 @@ export class UrlStateService {
     this.state.acsOn.set(profile >= 1);
     this.state.acsPick.set(profile >= 1 ? profile - 1 : 0);
     if (this.state.acsOn()) this.acs.openedFromLink();
+    // A photo or a profile in the link is what to turn to first
+    if (this.state.shapesOn() && !this.state.vmcOn() && !this.state.acsOn()) this.twilight.openedFromLink();
     this.state.terminatorOn.set(p.get('tn') === '1');
     if (p.get('m') === 'base') this.state.displayMode.set('base');
     if (p.get('bw') === '10') this.state.baselineWindow.set(10);

@@ -156,9 +156,9 @@ export const PL: Dict = {
   },
   shapes: {
     toggle: 'Kształty chmur',
-    toggleHint: 'Obrysowuje kształty wykryte w wybranym dniu: linia ciągła to chmury dyskowe, przerywana to pola fal grawitacyjnych.',
+    toggleHint: 'Obrysowuje kształty z wybranego dnia: linia ciągła to chmury dyskowe, przerywana to pola fal grawitacyjnych, kropkowana to chmury zmierzchowe (MAVEN, kilka dni).',
     labels: { disk: 'Dysk', wave: 'Fale' },
-    about: 'Automatyczne wykrywanie KMD Labs według definicji kształtów z projektu „Cloudspotting on Mars: Shapes” na platformie Zooniverse. To nie są oznaczenia wolontariuszy. Część kształtów umyka, głównie przy lukach między skanami i w letnim pasie chmur, więc liczby i częstości są zaniżone. Fale grawitacyjne są wykrywane tylko w danych MRO MARCI, na szerokościach 30–62°. Smug ani chmur kropkowych, wirowych i zmierzchowych nie wykrywamy. W ślepym teście dwóch sędziów AI uznało 65 z 66 wykrytych dysków i 23 z 26 pól fal; to raczej nieco zawyżony wynik. Nie sprawdził ich żaden naukowiec.',
+    about: 'Automatyczne wykrywanie KMD Labs według definicji kształtów z projektu „Cloudspotting on Mars: Shapes” na platformie Zooniverse. To nie są oznaczenia wolontariuszy. Część kształtów umyka, głównie przy lukach między skanami i w letnim pasie chmur, więc liczby i częstości są zaniżone. Fale grawitacyjne są wykrywane tylko w danych MRO MARCI, na szerokościach 30–62°. Smug ani chmur kropkowych i wirowych nie wykrywamy. W ślepym teście dwóch sędziów AI uznało 65 z 66 wykrytych dysków i 23 z 26 pól fal; to raczej nieco zawyżony wynik. Nie sprawdził ich żaden naukowiec. Chmur zmierzchowych nie wykrywamy automatycznie: osobna lista, sprawdzona wzrokowo przez AI, a nie przez naukowca, obejmuje 6 chmur z MAVEN IUVS z 1–3 grudnia 2025 roku, widzianych przed wschodem Słońca. Nie jest kompletna, nie mówi nic o częstości i nie wchodzi do map częstości.',
     title: 'Częstość kształtów chmur',
     off: 'Wył.',
     classes: { disk: 'Chmury dyskowe', wave: 'Fale grawitacyjne' },
@@ -180,6 +180,16 @@ export const PL: Dict = {
     none: 'W tym dniu nie wykryto kształtów',
     notAnalysed: 'Tego dnia nie analizowano pod kątem kształtów',
     wavesSkipped: 'fal nie analizowano',
+    twilight: {
+      label: 'Zmierzch ≥ {km} km',
+      count: { one: '{n} chmura zmierzchowa', few: '{n} chmury zmierzchowe', many: '{n} chmur zmierzchowych', other: '{n} chmury zmierzchowej' },
+      nearest: 'Najbliższe chmury zmierzchowe: {date}',
+      show: 'Pokaż',
+      infoLabel: 'O tych chmurach zmierzchowych',
+      noDisks: 'W tym dniu nie wykryto chmur dyskowych',
+      info: 'Chmury zmierzchowe, {date}, {time} UTC, przed wschodem Słońca (strona poranna). Rozmiar wzdłuż × w poprzek granicy dnia i nocy: {sizes}. Wysokość co najmniej {km} km. Kąt zenitalny Słońca {sza}°.',
+      caveat: 'Lista sprawdzona wzrokowo, niekompletna; oceniona przez AI, nie sprawdził jej naukowiec. Wysokości to dolne granice z geometrii oświetlenia. Dane w ultrafiolecie nie pozwalają odróżnić lodu wodnego od pyłu ani lodu CO₂. Obrys leży tam, gdzie linia widzenia trafia w grunt; sama chmura jest bliżej sondy, o około 50–200 km lub więcej.'
+    },
     legendName: { disk: 'Jak często: chmury dyskowe', wave: 'Jak często: fale' },
     legendInterp: 'Część dni nadających się do analizy, w których wykryto tu ten kształt',
     legendSource: 'MRO MARCI, 2017–2022, około 15:00 czasu lokalnego',

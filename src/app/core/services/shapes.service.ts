@@ -42,6 +42,8 @@ export type ShapesBlock = 'species' | 'baseline' | 'dataset';
 export interface ShapesHalf {
   side: 'all' | 'left' | 'right';
   dataset: string;
+  /** The day this side shows, YYYY-MM-DD. */
+  date: string;
   /** null = the day was not analysed, or the file is not there yet. */
   list: Detection[] | null;
   analysed: boolean;
@@ -113,7 +115,7 @@ export class ShapesService {
       const date = iso.slice(0, 10);
       const days = set ? this.get<Detections>(`detections-${set}.json`) : null;
       const list = days?.[date] ?? null;
-      return { side, dataset, list, analysed: !!list, wavesSkipped: !!index?.datasets.find(d => d.id === set)?.waveSkipped?.includes(date) };
+      return { side, dataset, date, list, analysed: !!list, wavesSkipped: !!index?.datasets.find(d => d.id === set)?.waveSkipped?.includes(date) };
     };
     const date = meta.frames[i].date;
     const pin = meta.imagery ? null : this.state.comparePin();

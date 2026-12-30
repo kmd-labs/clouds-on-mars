@@ -5,6 +5,7 @@ import { GlobeViewService } from '../../core/services/globe-view.service';
 import { MarsStateService } from '../../core/services/mars-state.service';
 import { RoversService } from '../../core/services/rovers.service';
 import { ShapesService } from '../../core/services/shapes.service';
+import { TwilightService } from '../../core/services/twilight.service';
 import { TerminatorService } from '../../core/services/terminator.service';
 import { nightMap } from '../../core/utils/terminator';
 import { VMC_DIR, VmcService } from '../../core/services/vmc.service';
@@ -38,6 +39,7 @@ export class MinimapComponent {
   private readonly globe = inject(GlobeViewService);
   private readonly vmc = inject(VmcService);
   private readonly shapes = inject(ShapesService);
+  private readonly twilight = inject(TwilightService);
   private readonly roversSvc = inject(RoversService);
 
   private readonly terminator = inject(TerminatorService);
@@ -74,9 +76,9 @@ export class MinimapComponent {
     return { href: VMC_DIR + image.map.file, width, y: 90 - north, height: north - south, xs: x + width > 360 ? [x, x - 360] : [x] };
   });
 
-  /** The shown day's detections (in a split screen: the current side's). */
+  /** The shown day's detections and listed twilight clouds (in a split screen: the current side's). */
   readonly detections = computed(() =>
-    (this.shapes.halves()[0]?.list ?? []).map(([type, lat, lon]) => ({ type, x: ((((lon + 180) % 360) + 360) % 360), y: 90 - lat }))
+    [...(this.shapes.halves()[0]?.list ?? []), ...(this.twilight.halves().find(h => h.side !== 'right')?.day.marks ?? [])].map(([type, lat, lon]) => ({ type, x: ((((lon + 180) % 360) + 360) % 360), y: 90 - lat }))
   );
 
   readonly rovers = computed(() =>

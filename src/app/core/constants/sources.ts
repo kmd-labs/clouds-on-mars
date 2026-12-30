@@ -204,6 +204,28 @@ const ALL_SOURCES: DataSource[] = [
     datasets: []
   },
   {
+    id: 'omega',
+    name: 'OMEGA',
+    spacecraft: 'Mars Express',
+    agency: 'ESA · CNES',
+    band: { en: 'Visible and near-infrared imaging spectrometer', pl: 'Spektrometr obrazujący, światło widzialne i bliska podczerwień' },
+    status: 'available',
+    operating: true,
+    coverage: {
+      en: 'Open water-ice cloud maps: averages over January 2004 – April 2014, by season and local time',
+      pl: 'Otwarte mapy chmur lodu wodnego: średnie z okresu styczeń 2004 – kwiecień 2014, według pory roku i godziny lokalnej'
+    },
+    latency: { en: 'Years', pl: 'Lata' },
+    method: {
+      en: 'Clouds from the depth of a water-ice absorption band. Not in the app: the maps are ten-year averages, not single days, and the best season and time of day we tried covers about 46% of the planet.',
+      pl: 'Chmury z głębokości pasma absorpcji lodu wodnego. Nie ma ich w aplikacji: to średnie z dziesięciu lat, a nie pojedyncze dni, a najlepsza ze sprawdzonych pór roku i dnia obejmuje ok. 46% planety.'
+    },
+    access: { en: 'Open, no login (ESA PSA, copy at NASA PDS), CC BY-NC 3.0 IGO', pl: 'Otwarte, bez logowania (ESA PSA, kopia w NASA PDS), CC BY-NC 3.0 IGO' },
+    url: 'https://pds-geosciences.wustl.edu/mex/mex-m-omega-5-ddr-h2oclouds-maps-v1/',
+    refs: ['szantai2021'],
+    datasets: []
+  },
+  {
     id: 'cassis',
     name: 'CaSSIS',
     spacecraft: 'ExoMars Trace Gas Orbiter',

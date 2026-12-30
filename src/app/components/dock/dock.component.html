@@ -4,6 +4,16 @@
 @let cv = cov();
 @let ig = imageryLegend();
 
+<!-- After the day's count: about its twilight clouds, or the way to a day that has some -->
+<ng-template #twilightExtra>
+  @if (twilightInfo(); as info) {
+    <button type="button" class="dock__twi-link" (click)="twilight.go(twilight.halves()[0].day)">{{ t.shapes.twilight.show }}</button>
+    <app-info-tip class="dock__twi-info" [label]="t.shapes.twilight.infoLabel" [text]="info"></app-info-tip>
+  } @else if (twilightLink(); as link) {
+    <button type="button" class="dock__twi-link" (click)="twilight.go(link.day)">{{ link.text }}</button>
+  }
+</ng-template>
+
 @if (data.status() === 'ready') {
   <!-- Notices float just above the dock: they come and go as the days change, and must never change the dock's
        height (the globe frames itself on it). Polite live region. -->
@@ -12,7 +22,7 @@
       <p class="dock__notice"><lucide-icon [img]="icons.Info" [size]="13" aria-hidden="true"></lucide-icon>{{ note }}</p>
     }
     @if (bp.tablet() && shapeCount(); as note) {
-      <p class="dock__notice" [attr.aria-live]="state.playing() ? 'off' : null"><lucide-icon [img]="icons.Shapes" [size]="13" aria-hidden="true"></lucide-icon>{{ note }}</p>
+      <p class="dock__notice" [attr.aria-live]="state.playing() ? 'off' : null"><lucide-icon [img]="icons.Shapes" [size]="13" aria-hidden="true"></lucide-icon>{{ note }}<ng-container [ngTemplateOutlet]="twilightExtra"></ng-container></p>
     }
     @if (bp.tablet()) {
       <app-terminator-note />
@@ -63,7 +73,7 @@
           <div class="dock__meta">
             <!-- Wide screens: the day's count of detected shapes sits in this row, which keeps its height -->
             @if (!bp.tablet() && shapeCount(); as note) {
-              <span class="dock__found" [attr.aria-live]="state.playing() ? 'off' : 'polite'"><lucide-icon [img]="icons.Shapes" [size]="13" aria-hidden="true"></lucide-icon>{{ note }}</span>
+              <span class="dock__found" [attr.aria-live]="state.playing() ? 'off' : 'polite'"><lucide-icon [img]="icons.Shapes" [size]="13" aria-hidden="true"></lucide-icon>{{ note }}<ng-container [ngTemplateOutlet]="twilightExtra"></ng-container></span>
             }
             @if (r.aphelion) {
               <span class="dock__badge">{{ t.aphelionSeason }}</span>

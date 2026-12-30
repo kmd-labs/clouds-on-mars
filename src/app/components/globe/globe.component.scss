@@ -48,6 +48,21 @@
     stroke-dasharray: 7px 5px;
   }
 
+  // Twilight clouds are dotted: round dots, a little heavier than the lines
+  ::ng-deep .case--twilight,
+  ::ng-deep .line--twilight {
+    stroke-linecap: round;
+    stroke-dasharray: 0.1px 5px;
+  }
+
+  ::ng-deep .case--twilight {
+    stroke-width: 4.4px;
+  }
+
+  ::ng-deep .line--twilight {
+    stroke-width: 2.2px;
+  }
+
   // Set like the lander names, a little smaller
   ::ng-deep text {
     font-family: var(--font-display);
