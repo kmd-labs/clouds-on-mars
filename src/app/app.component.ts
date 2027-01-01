@@ -35,6 +35,7 @@ import {
   VisualPanelComponent
 } from './components/map-parts';
 import { EntryComponent } from './components/entry/entry.component';
+import { ScreenService } from './core/services/screen.service';
 import { MapCodeService } from './core/services/map-code.service';
 import { CameraLinkService } from './core/services/camera-link.service';
 import { BootService } from './core/services/boot.service';
@@ -89,6 +90,7 @@ const whenIdle = (job: () => void): void => {
 export class AppComponent {
   readonly i18n = inject(I18nService);
   readonly bp = inject(BreakpointService);
+  readonly screen = inject(ScreenService);
   readonly popup = inject(PopupService);
   readonly about = inject(AboutService);
   readonly splash = inject(SplashService);

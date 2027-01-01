@@ -48,6 +48,7 @@ import { TwilightService } from '../../core/services/twilight.service';
 import { VmcLayer, photoUniforms } from './vmc.layer';
 import { VmcImage, VmcService } from '../../core/services/vmc.service';
 import { AcsService, acsDate } from '../../core/services/acs.service';
+import { ScreenService } from '../../core/services/screen.service';
 import { AcsProfile } from '../../core/models/profiles.model';
 import { SideWindowsService } from '../../core/services/side-windows.service';
 import { TerminatorService } from '../../core/services/terminator.service';
@@ -161,6 +162,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   private readonly shapes = inject(ShapesService);
   private readonly vmc = inject(VmcService);
   private readonly acs = inject(AcsService);
+  private readonly screen = inject(ScreenService);
   private readonly column = inject(SideWindowsService);
   private handledProfileTurn = 0;
   private readonly globeView = inject(GlobeViewService);
@@ -2446,7 +2448,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     const c = this.orthoCam;
     const upp = cur.upp;
     const t = this.i18n.t();
-    const key = `${t.htmlLang}|${c.position.x.toFixed(3)}|${c.position.y.toFixed(3)}|${upp.toFixed(5)}|${w}|${h}|${this.markers.length}|${document.fonts.status}`;
+    // The pins' names are part of the key: they can be measured after the first drawing
+    const key = `${this.markerBoxes.map(b => Math.round(b[0]) + ',' + Math.round(b[2])).join(';')}|${t.htmlLang}|${c.position.x.toFixed(3)}|${c.position.y.toFixed(3)}|${upp.toFixed(5)}|${w}|${h}|${this.markers.length}|${document.fonts.status}`;
     if (key === this.overlayKey) return;
     this.overlayKey = key;
 
@@ -2546,6 +2549,9 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     if (!out.l) taken.push([vis.l, vis.t, vis.l + 44, vis.b]);
 
     // Landmarks: only the major ones until zoomed in; a name that would cover another label is left out
+    // On the phone's small map a name also keeps a margin from the pins and their names
+    const air = isAtMost('mobile') ? 10 : 0;
+    const crowded = this.markerBoxes.map(([l, t2, r, b]): Box => [l - air, t2 - air, r + air, b + air]);
     for (const f of [...FEATURES].sort((a, b) => Number(!!b.major) - Number(!!a.major))) {
       if (!f.major && upp > 0.16) continue;
       const x = sx(f.lon);
@@ -2554,7 +2560,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       const area = AREA_NAME.test(f.name);
       const size = f.major ? 11.5 : 11;
       const tw = this.capsWidth(f.name, size, area ? 0.24 : 0.06);
-      const free = (b: Box) => b[0] >= vis.l + 2 && b[2] <= vis.r - 2 && b[1] >= map.t && b[3] <= map.b && !taken.some(o => hits(b, o));
+      const free = (b: Box) => b[0] >= vis.l + 2 && b[2] <= vis.r - 2 && b[1] >= map.t && b[3] <= map.b && !taken.some(o => hits(b, o)) && !(air && crowded.some(o => hits(b, o)));
       // Areas: centred on the place (or a line above or below it). Summits: beside their mark
       const spots: { box: Box; tx: number; ty: number; anchor: string }[] = area
         ? [0, -14, 14].map(dy => ({ box: [x - tw / 2, y + dy - 8, x + tw / 2, y + dy + 8] as Box, tx: x, ty: y + dy + 4, anchor: 'middle' }))
@@ -2615,9 +2621,11 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     // Frame the planet between the header (~64 px) and the dock, shrinking it when the dock is tall
     const mobile = isAtMost('mobile');
     const bottom = mobile ? 0 : this.state.stageInsetBottom();
-    const top = 64;
+    // Short screens: the header sits higher, and the planet may get smaller to stay whole above the dock
+    const short = this.screen.short();
+    const top = short ? 52 : 64;
     const shiftY = bottom ? Math.max(Math.round(h * 0.09), Math.round((bottom - top) / 2)) : Math.round(h * (mobile ? 0.14 : 0.09));
-    this.camera.zoom = bottom ? Math.min(1, Math.max(0.62, (h - bottom - top) / (h * 0.87))) : 1;
+    this.camera.zoom = bottom ? Math.min(1, Math.max(short ? 0.4 : 0.62, (h - bottom - top) / (h * 0.87))) : 1;
     this.camera.setViewOffset(w, h, 0, shiftY, w, h);
     this.camera.updateProjectionMatrix();
     // The planet as it sits in this window before anyone zooms: what the windows beside it keep clear of

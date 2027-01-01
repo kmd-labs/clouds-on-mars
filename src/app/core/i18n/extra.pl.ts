@@ -2,6 +2,7 @@ import { ExtraDict } from './extra.types';
 
 export const EXTRA_PL: ExtraDict = {
   madeWith: 'Kod powstał z pomocą AI. Dane pochodzą z archiwów misji, a źródła i ograniczenia są opisane przy każdym zbiorze.',
+  legendFold: { show: 'Pokaż legendę i pokrycie', hide: 'Ukryj legendę i pokrycie' },
   weather: {
     title: 'Pogoda przy Curiosity',
     min: 'Temperatura powietrza, najniższa',
@@ -17,6 +18,7 @@ export const EXTRA_PL: ExtraDict = {
     previous: 'Poprzednia notatka',
     next: 'Następna notatka',
     close: 'Zamknij notatkę',
+    available: 'jest notatka do tego dnia',
     items: {
       'tes-belt': 'Na swoich śladach z tego dnia TES zmierzył około cztery razy więcej lodu wodnego między 10° S a 30° N niż na 30–60° N. To pora pasa chmur na niskich szerokościach [@clancy1996].',
       'moc-volcanoes': 'Na tej barwnej mapie MOC niebieskobiała chmura okrywa zachodnie stoki Olympus Mons i Elysium Mons. Jasny owal daleko na południu to basen Hellas, gdzie biel może też być szronem.',

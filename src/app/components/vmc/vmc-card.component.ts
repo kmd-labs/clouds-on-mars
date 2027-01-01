@@ -1,7 +1,8 @@
 import { Component, DestroyRef, computed, inject } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { LucideAngularModule, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Crosshair, ExternalLink, Maximize2 } from 'lucide-angular';
-import { BreakpointService, PopupService } from '@kmd/design-system';
+import { PopupService } from '@kmd/design-system';
+import { ScreenService } from '../../core/services/screen.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { MarsStateService } from '../../core/services/mars-state.service';
 import { SideWindowsService } from '../../core/services/side-windows.service';
@@ -26,12 +27,11 @@ export class VmcCardComponent {
   readonly i18n = inject(I18nService);
   readonly state = inject(MarsStateService);
   readonly vmc = inject(VmcService);
-  readonly bp = inject(BreakpointService);
   private readonly popup = inject(PopupService);
 
   readonly icons = { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Crosshair, ExternalLink, Maximize2 };
 
-  readonly compact = computed(() => this.bp.mobile() || this.bp.mobileLandscape());
+  readonly compact = inject(ScreenService).compactWindows;
   /** Phones: the details are folded away until asked for (one strip of the column at a time). */
   private readonly column = inject(SideWindowsService);
   readonly open = computed(() => this.column.expanded() === 'image');

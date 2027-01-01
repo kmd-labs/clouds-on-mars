@@ -6,14 +6,10 @@
   margin: 1px 0 0;
   overflow: hidden;
   font-family: var(--font-family-mono);
-  font-size: 10px;
+  font-size: 11px;
   white-space: nowrap;
   text-overflow: ellipsis;
   color: color("text-desc");
-
-  @include respond-to("tablet") {
-    font-size: 9px;
-  }
 }
 
 .pf__meta {
@@ -25,10 +21,6 @@
   line-height: 17px;
   white-space: nowrap;
   color: color("text-desc");
-
-  @include respond-to("tablet") {
-    font-size: 10px;
-  }
 }
 
 .pf__stage {
@@ -42,7 +34,7 @@
   margin: 0;
   padding: 3px 7px 0;
   font-family: var(--font-family-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   text-align: right;
   color: color("text-main");
 }

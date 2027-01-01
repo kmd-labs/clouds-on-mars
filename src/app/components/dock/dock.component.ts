@@ -22,6 +22,7 @@ import { InfoTipComponent } from '../info/info-tip.component';
 import { citeToken } from '../../core/utils/cite';
 import { TerminatorNoteComponent } from '../terminator-note/terminator-note.component';
 import { playHint } from './play-hint';
+import { ScreenService } from '../../core/services/screen.service';
 import { DayNoteButtonComponent, DayNoteComponent } from '../day-notes/day-note.component';
 
 /** Data set and key publication behind each instrument, linked in the pictures' legend. */
@@ -48,6 +49,7 @@ export class DockComponent {
   readonly state = inject(MarsStateService);
   readonly data = inject(CloudsDataService);
   readonly bp = inject(BreakpointService);
+  readonly screen = inject(ScreenService);
   private readonly windSvc = inject(WindService);
   readonly shapes = inject(ShapesService);
   readonly twilight = inject(TwilightService);
@@ -100,6 +102,15 @@ export class DockComponent {
   closeOptions(): void {
     this.optionsOpen.set(false);
   }
+
+  /** Short screens: whether the folded legend and coverage were asked for. */
+  readonly legendOpen = signal(false);
+  readonly stripLabel = computed(() => {
+    const t = this.i18n.t();
+    if (this.legendOpen()) return t.legendFold.hide;
+    const name = this.occLegend()?.name ?? this.legend()?.name ?? this.imageryLegend()?.title;
+    return name ? `${t.legendFold.show}: ${name}` : t.legendFold.show;
+  });
 
   /** Coverage cell counts: open on wide screens, collapsed to the bar on narrow ones. */
   readonly covOpen = signal(!this.bp.tablet());

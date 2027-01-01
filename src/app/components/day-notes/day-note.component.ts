@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, input, output } from '@angular/core';
 import { LucideAngularModule, ChevronLeft, ChevronRight, Eye, X } from 'lucide-angular';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { DayNotesService } from '../../core/services/day-notes.service';
@@ -13,7 +13,7 @@ import { CitedComponent } from '../cited/cited.component';
   imports: [LucideAngularModule, CitedComponent],
   template: `
     @let t = i18n.t().notes;
-    @if (notes.shown(); as note) {
+    @if (!(sheet() && notes.screen.quietNotes()) && !notes.covered() && notes.shown(); as note) {
       <aside class="dn" [attr.aria-label]="t.title" [attr.aria-live]="state.playing() ? 'off' : 'polite'">
         <p class="dn__text"><app-cited [text]="t.items[note.id]" mode="author" /></p>
         <div class="dn__nav">
@@ -28,6 +28,8 @@ import { CitedComponent } from '../cited/cited.component';
   styleUrl: './day-note.component.scss'
 })
 export class DayNoteComponent {
+  /** The phone's settings sheet is open. */
+  readonly sheet = input(false);
   readonly i18n = inject(I18nService);
   readonly notes = inject(DayNotesService);
   readonly state = inject(MarsStateService);
@@ -41,8 +43,9 @@ export class DayNoteComponent {
   standalone: true,
   imports: [LucideAngularModule],
   template: `
-    <button type="button" class="dn-btn" [attr.aria-label]="i18n.t().notes.title" [title]="i18n.t().notes.title" (click)="notes.look()">
-      <lucide-icon [img]="icon" [size]="13" aria-hidden="true"></lucide-icon><span class="dn-btn__text">{{ i18n.t().notes.title }}</span>
+    @let t = i18n.t().notes;
+    <button type="button" class="dn-btn" [class.dn-btn--waiting]="notes.waiting()" [attr.aria-label]="notes.waiting() ? t.title + ': ' + t.available : t.title" [title]="t.title" (click)="look()">
+      <lucide-icon [img]="icon" [size]="13" aria-hidden="true"></lucide-icon><span class="dn-btn__text">{{ t.title }}</span>
     </button>
   `,
   styleUrl: './day-note.component.scss'
@@ -51,4 +54,13 @@ export class DayNoteButtonComponent {
   readonly i18n = inject(I18nService);
   readonly notes = inject(DayNotesService);
   readonly icon = Eye;
+  /** The phone's settings sheet is open; `uncover` closes it. */
+  readonly sheet = input(false);
+  readonly uncover = output<void>();
+
+  look(): void {
+    const hidden = this.notes.covered() || (this.sheet() && this.notes.screen.quietNotes());
+    if (hidden) this.uncover.emit();
+    void this.notes.look(hidden);
+  }
 }

@@ -20,14 +20,14 @@ svg {
 
 .num {
   font-family: var(--font-family-mono);
-  font-size: 9.5px;
+  font-size: 11px;
   fill: color("text-desc");
 }
 
 .title,
 .top-label {
   font-family: var(--font-display);
-  font-size: 10.5px;
+  font-size: 11px;
   letter-spacing: 0.03em;
   fill: color("text-desc");
 }
@@ -90,7 +90,7 @@ circle {
   gap: 4px;
   margin: 0;
   padding: 1px 4px 3px;
-  font-size: 10px;
+  font-size: 11px;
   white-space: nowrap;
   color: color("text-desc");
 

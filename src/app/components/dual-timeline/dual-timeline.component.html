@@ -6,9 +6,11 @@
     @for (b of bands(); track b.from) {
       <span
         [class]="'dt__band dt__band--' + b.season"
+        [title]="b.label"
         [style.--from]="b.from"
         [style.--to]="b.to">
         <span class="dt__band-label">{{ b.label }}</span>
+        <span class="dt__band-short">{{ b.short }}</span>
       </span>
     }
   </div>

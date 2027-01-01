@@ -1,6 +1,6 @@
 import { Component, DestroyRef, computed, inject } from '@angular/core';
 import { LucideAngularModule, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Crosshair, ExternalLink } from 'lucide-angular';
-import { BreakpointService } from '@kmd/design-system';
+import { ScreenService } from '../../core/services/screen.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { AcsProfile } from '../../core/models/profiles.model';
 import { AcsService, acsDate } from '../../core/services/acs.service';
@@ -27,11 +27,10 @@ export class AcsCardComponent {
   readonly i18n = inject(I18nService);
   readonly state = inject(MarsStateService);
   readonly acs = inject(AcsService);
-  readonly bp = inject(BreakpointService);
   private readonly column = inject(SideWindowsService);
 
   readonly icons = { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Crosshair, ExternalLink };
-  readonly compact = computed(() => this.bp.mobile() || this.bp.mobileLandscape());
+  readonly compact = inject(ScreenService).compactWindows;
   readonly open = computed(() => this.column.expanded() === 'profile');
   readonly profile = this.acs.current;
 

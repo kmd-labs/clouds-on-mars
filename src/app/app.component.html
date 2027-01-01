@@ -1,6 +1,6 @@
 @let t = i18n.t();
 
-<main class="viewport" [class.viewport--entry]="state.entry() !== null" [class.viewport--heights]="state.view() === 'heights'">
+<main class="viewport" [class.viewport--short]="screen.short()" [class.viewport--entry]="state.entry() !== null" [class.viewport--heights]="state.view() === 'heights'">
   <!-- The map: its code (with three.js) is downloaded apart from the introduction (MapCodeService) -->
   @defer (when mapCode.ready()) {
     <!-- Top HUD: Left Logotype + Language, Right Dataset / Analysis / Visual -->
@@ -76,7 +76,7 @@
 
     <!-- The windows beside the globe: the shown day's VMC photo and ACS profile (only while they are on) -->
     @if (vmc.on() || acs.on()) {
-      <app-side-windows [class.compact]="bp.mobile() || bp.mobileLandscape()"></app-side-windows>
+      <app-side-windows [class.compact]="screen.compactWindows()"></app-side-windows>
     }
 
     <!-- "Where you look": the globe's centre on a flat map (it decides itself where there is room) -->

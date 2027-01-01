@@ -19,6 +19,8 @@ interface Band {
   from: number;
   to: number;
   label: string;
+  /** Without the "(N)", for a narrow band. */
+  short: string;
   season: string;
 }
 
@@ -75,6 +77,12 @@ export class DualTimelineComponent {
       this.place(p === null ? this.thumbF() : this.pos(p), p === null);
     });
     afterRenderEffect(() => {
+      this.bands();
+      this.width();
+      this.fitBands();
+    });
+    void document.fonts?.ready.then(() => this.fitBands());
+    afterRenderEffect(() => {
       const f = this.thumbF();
       if (this.clock === null) this.place(f, false);
     });
@@ -87,6 +95,17 @@ export class DualTimelineComponent {
 
   private readonly el: HTMLElement;
   private clock: number | null = null;
+
+  /** A season's name is shown whole or not at all: with "(N)" where it fits, else without, else nothing. */
+  private fitBands(): void {
+    this.el.querySelectorAll<HTMLElement>('.dt__band').forEach(band => {
+      const fits = (which: string) => {
+        band.dataset['fit'] = which;
+        return band.querySelector<HTMLElement>(`.dt__band-${which}`)!.offsetWidth <= band.clientWidth;
+      };
+      if (!fits('label') && !fits('short')) band.dataset['fit'] = 'none';
+    });
+  }
 
   /** Move to `f` (0..1) without layout work; `settle` eases there (after a pause). */
   private place(f: number, settle: boolean): void {
@@ -136,7 +155,7 @@ export class DualTimelineComponent {
     for (let i = 1; i <= fr.length; i++) {
       const s0 = northernSeason(fr[start].ls);
       if (i === fr.length || northernSeason(fr[i].ls) !== s0) {
-        out.push({ from: this.pos(start), to: this.pos(Math.max(start, i - 1)), season: s0, label: `${l.seasons[s0]} ${l.northernShort}` });
+        out.push({ from: this.pos(start), to: this.pos(Math.max(start, i - 1)), season: s0, label: `${l.seasons[s0]} ${l.northernShort}`, short: l.seasons[s0] });
         start = i;
       }
     }

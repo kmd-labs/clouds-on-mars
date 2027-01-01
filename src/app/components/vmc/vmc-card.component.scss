@@ -1,5 +1,6 @@
 @use "variables" as *;
 @use "styles/frame";
+@use "styles/touch";
 
 // Also the style of the PROFILE window (acs-card), so the windows of the right-hand column look alike. Where the
 // column stands is in side-windows.component.ts
@@ -30,6 +31,8 @@
 
 .vcd__row {
   display: flex;
+  flex-wrap: wrap;
+  row-gap: 0;
   align-items: baseline;
   gap: 9px;
 
@@ -44,15 +47,13 @@
   padding-left: 9px;
   border-left: 1px solid var(--hud-ice-dim);
   font-family: var(--font-family-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   white-space: nowrap;
   text-overflow: ellipsis;
   color: color("text-desc");
 
-  // The narrower window: the whole ID still fits beside "Hide"
   @include respond-to("tablet") {
     padding-left: 6px;
-    font-size: 9px;
   }
 }
 
@@ -404,6 +405,39 @@
   }
 }
 
+// ---- fingers: the same look, bigger targets
+@include touch.on {
+  .vcd__actions {
+    height: 40px;
+  }
+
+  .vcd__btn {
+    min-width: 40px;
+  }
+
+  .vcd__when {
+    height: 40px;
+  }
+
+  .vcd__pick {
+    @include touch.hit;
+    min-width: 36px;
+  }
+
+  .vcd__picks {
+    gap: 8px;
+  }
+
+  .vc__btn,
+  .vc__icon {
+    min-height: 40px;
+  }
+
+  .vc__icon {
+    width: 40px;
+  }
+}
+
 // ---- phones: a small strip at the top right; opened, it still ends above the middle of the globe
 :host(.compact) {
   width: auto;
@@ -455,10 +489,10 @@
 
   .vc__btn,
   .vc__icon {
-    min-height: 34px;
+    min-height: 40px;
   }
 
   .vc__icon {
-    width: 34px;
+    width: 40px;
   }
 }

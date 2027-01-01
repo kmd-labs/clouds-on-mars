@@ -2,6 +2,7 @@ import { ExtraDict } from './extra.types';
 
 export const EXTRA_EN: ExtraDict = {
   madeWith: 'The code was written with the help of AI. The data come from public mission archives, and the sources and limits are described for each dataset.',
+  legendFold: { show: 'Show the legend and coverage', hide: 'Hide the legend and coverage' },
   weather: {
     title: 'Weather at Curiosity',
     min: 'Air temperature, lowest',
@@ -17,6 +18,7 @@ export const EXTRA_EN: ExtraDict = {
     previous: 'Previous note',
     next: 'Next note',
     close: 'Close the note',
+    available: 'there is a note for this day',
     items: {
       'tes-belt': 'Along its tracks of this day TES measured about four times more water ice between 10° S and 30° N than at 30–60° N. This is the season of the low-latitude cloud belt [@clancy1996].',
       'moc-volcanoes': 'Bluish-white cloud covers the western slopes of Olympus Mons and Elysium Mons in this MOC colour map. The bright oval in the far south is the Hellas basin, where white can also be frost.',

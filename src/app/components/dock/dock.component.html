@@ -4,6 +4,18 @@
 @let cv = cov();
 @let ig = imageryLegend();
 
+<!-- A legend in little: the name on its own line (up to two), then the colour bar with its end labels beside it -->
+<ng-template #mini let-title="title" let-from="from" let-to="to" let-ramp="ramp" let-style="style">
+  @if (title) {
+    <span class="dock__mini-name">{{ title }}</span>
+  }
+  <span class="dock__mini-row">
+    <span>{{ from }}</span>
+    <span [class]="'dock__ramp ' + ramp" [style.background]="style" aria-hidden="true"></span>
+    <span>{{ to }}</span>
+  </span>
+</ng-template>
+
 <!-- After the day's count: about its twilight clouds, or the way to a day that has some -->
 <ng-template #twilightExtra>
   @if (twilight.otherScan(); as other) {
@@ -29,7 +41,7 @@
     @if (bp.tablet()) {
       <app-terminator-note />
     }
-    <app-day-note />
+    <app-day-note [sheet]="showOptions()" />
     @if (!heights() && !shapes.map() && emptyNotice(); as note) {
       <p class="dock__notice"><lucide-icon [img]="icons.Info" [size]="13" aria-hidden="true"></lucide-icon>{{ note }}</p>
     }
@@ -44,7 +56,7 @@
   </div>
 }
 
-<div class="dock glass-panel" [class.dock--mobile]="bp.mobile()" [class.dock--open]="showOptions()">
+<div class="dock glass-panel" [class.dock--mobile]="bp.mobile()" [class.dock--open]="showOptions()" [class.dock--short]="screen.short()" [class.dock--legend-open]="screen.short() && legendOpen()">
   @switch (data.status()) {
     @case ('error') {
       <div class="dock__error" role="alert">
@@ -68,7 +80,7 @@
           <span class="dock__handle-text">{{ showOptions() ? t.panel.sheetCollapse : t.panel.sheetExpand }}</span>
         </button>
         <!-- The date row has no room on a phone: the day notes' button stands beside the handle -->
-        <app-day-note-button class="dock__look" />
+        <app-day-note-button class="dock__look" [sheet]="showOptions()" (uncover)="closeOptions()" />
       }
 
       <!-- The selected day on both calendars: Mars above the timeline (with the season badge), Earth below it -->
@@ -76,7 +88,7 @@
         @if (r) {
           <p class="dock__date dock__date--mars" aria-live="polite"><i>{{ t.mars }}</i><span class="dock__date-text">{{ r.mars }}</span></p>
           <div class="dock__meta">
-            <app-day-note-button />
+            <app-day-note-button [sheet]="showOptions()" />
             <!-- Wide screens: the day's count of detected shapes sits in this row, which keeps its height -->
             @if (!bp.tablet() && shapeCount(); as note) {
               <span class="dock__found" [attr.aria-live]="state.playing() ? 'off' : 'polite'"><lucide-icon [img]="icons.Shapes" [size]="13" aria-hidden="true"></lucide-icon>{{ note }}<ng-container [ngTemplateOutlet]="twilightExtra"></ng-container></span>
@@ -160,22 +172,19 @@
 
       @if (bp.mobile() && !showOptions() && !heights() && occLegend(); as oc) {
         <div class="dock__legend dock__legend--compact" role="group" [attr.aria-label]="t.panel.legendTitle">
-          <span [class]="'dock__ramp ' + rampClass()" aria-hidden="true"></span>
-          <span class="dock__ramp-labels"><span>0%</span><span>{{ oc.name }}</span><span>{{ oc.max }}</span></span>
+          <ng-container [ngTemplateOutlet]="mini" [ngTemplateOutletContext]="{ title: oc.name, from: '0%', to: oc.max, ramp: rampClass() }"></ng-container>
         </div>
       } @else if (bp.mobile() && !showOptions() && !heights() && lg) {
         <!-- Collapsed sheet: a compact legend ramp stays visible -->
         <div class="dock__legend dock__legend--compact" role="group" [attr.aria-label]="t.panel.legendTitle">
-          <span [class]="'dock__ramp ' + rampClass()" aria-hidden="true"></span>
-          <span class="dock__ramp-labels"><span>0 · {{ t.legendThin }}</span><span>{{ lg.name }}</span><span>{{ t.legendThick }} · {{ lg.max }}+</span></span>
+          <ng-container [ngTemplateOutlet]="mini" [ngTemplateOutletContext]="{ title: lg.name, from: '0 · ' + t.legendThin, to: t.legendThick + ' · ' + lg.max + '+', ramp: rampClass() }"></ng-container>
         </div>
       }
 
       @if (bp.mobile() && !showOptions() && windLg(); as wl) {
         <!-- Streaks on screen never go unlabelled: the collapsed sheet says what they are and their scale -->
         <div class="dock__legend dock__legend--compact" role="group" [attr.aria-label]="t.wind.legendTitle">
-          <span class="dock__ramp" [style.background]="windRamp" aria-hidden="true"></span>
-          <span class="dock__ramp-labels"><span>0</span><span class="mono">{{ wl.top }}</span></span>
+          <ng-container [ngTemplateOutlet]="mini" [ngTemplateOutletContext]="{ from: '0', to: wl.top, style: windRamp }"></ng-container>
           <span class="dock__legend-foot">{{ t.wind.notice }}</span>
         </div>
       }
@@ -200,7 +209,38 @@
         </div>
       }
 
-      @if (!heights() && (!bp.mobile() || showOptions())) {
+      @if (!heights() && screen.short()) {
+        <!-- Short screens: the legend and the coverage are folded to the colour bar; the whole strip opens them -->
+        <button type="button" class="dock__strip" [class.dock__strip--two]="(!!windLg() || !!r?.shot) && !legendOpen()" [attr.aria-expanded]="legendOpen()" [attr.aria-label]="stripLabel()" (click)="legendOpen.set(!legendOpen())">
+          @if (legendOpen()) {
+            <span class="dock__strip-text">{{ t.legendFold.hide }}</span>
+          } @else {
+            @if (occLegend(); as oc) {
+              <span class="dock__strip-legend">
+                <ng-container [ngTemplateOutlet]="mini" [ngTemplateOutletContext]="{ title: oc.name, from: '0%', to: oc.max, ramp: rampClass() }"></ng-container>
+              </span>
+            } @else if (lg) {
+              <span class="dock__strip-legend">
+                <ng-container [ngTemplateOutlet]="mini" [ngTemplateOutletContext]="{ title: lg.name, from: '0 · ' + t.legendThin, to: t.legendThick + ' · ' + lg.max + '+', ramp: rampClass() }"></ng-container>
+              </span>
+            } @else if (ig) {
+              <span class="dock__strip-text">{{ ig.title }}</span>
+            }
+            @if (windLg(); as wl) {
+              <!-- Streaks on screen never go unlabelled -->
+              <span class="dock__strip-legend">
+                <ng-container [ngTemplateOutlet]="mini" [ngTemplateOutletContext]="{ title: t.wind.legendTitle, from: '0', to: wl.top, style: windRamp }"></ng-container>
+              </span>
+            }
+            @if (!occLegend() && !state.isPoints() && cv) {
+              <b class="mono dock__strip-pct" [title]="cv.title">{{ cv.observedPct }}</b>
+            }
+          }
+          <lucide-icon [img]="legendOpen() ? icons.ChevronDown : icons.ChevronUp" [size]="14" aria-hidden="true"></lucide-icon>
+        </button>
+      }
+
+      @if (!heights() && (bp.mobile() ? showOptions() : !screen.short() || legendOpen())) {
         <div class="dock__panel">
           <!-- Legend(s) on the left, the day's coverage on the right -->
           <div class="dock__side" [class.dock__side--one]="!!occLegend() || state.isPoints()">

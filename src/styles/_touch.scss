@@ -1,0 +1,27 @@
+@use "variables" as *;
+
+// Fingers: a coarse pointer, or a screen narrow enough to be a tablet or a phone
+@mixin on {
+  @media (pointer: coarse) {
+    @content;
+  }
+
+  @include respond-to("tablet") {
+    @content;
+  }
+}
+
+// A hit area of at least $size round a control, without making it look any bigger
+@mixin hit($size: 40px) {
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, #{$size});
+    height: max(100%, #{$size});
+    transform: translate(-50%, -50%);
+  }
+}

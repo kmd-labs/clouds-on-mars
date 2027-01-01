@@ -1,5 +1,6 @@
 @use "variables" as *;
 @use "styles/hud";
+@use "styles/touch";
 
 // Layout: one spacing scale (--s-1..4, styles/_hud.scss), the same inner padding on all sides, equal gaps between
 // rows. The MARS / EARTH labels, the dates and the first tick of the timeline share two left edges; the instrument
@@ -465,18 +466,17 @@ $label-col: 72px; // two 28 px step buttons + the slider's margin + its 8 px ins
   color: color("text-dim");
 }
 
+// Long quantity names wrap, with the quality chip under them, instead of being cut off
 .dock__legend-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 4px 6px;
   min-height: 20px;
 }
 
 .dock__legend-name {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-size: 12px;
   font-weight: 600;
   line-height: 1.3;
@@ -493,6 +493,10 @@ $label-col: 72px; // two 28 px step buttons + the slider's margin + its 8 px ins
   &:focus-visible {
     color: var(--hud-ice);
   }
+}
+
+.dock__legends:has(> .dock__legend + .dock__legend) .dock__quality {
+  margin-left: 0;
 }
 
 .dock__quality {
@@ -601,19 +605,29 @@ $label-col: 72px; // two 28 px step buttons + the slider's margin + its 8 px ins
 }
 
 .dock__legend--compact {
-  gap: var(--s-2);
+  gap: var(--s-1);
+}
 
-  .dock__ramp-labels {
-    flex-wrap: nowrap;
-    white-space: nowrap;
+.dock__mini-name {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: color("text-main");
+}
 
-    span:nth-child(2) {
-      flex: 1;
-      min-width: 0;
-      overflow: hidden;
-      text-align: center;
-      text-overflow: ellipsis;
-    }
+.dock__mini-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  line-height: 14px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+
+  .dock__ramp {
+    flex: 1;
+    min-width: 40px;
   }
 }
 
@@ -774,15 +788,177 @@ $label-col: 72px; // two 28 px step buttons + the slider's margin + its 8 px ins
   font-family: var(--font-family-mono);
 }
 
-// ---------------------------------------------------------------- responsive
-@include respond-to("tablet") {
-  // Long quantity names (Polish) wrap, with the quality chip under them, instead of being cut off
-  .dock__legend-head {
-    flex-wrap: wrap;
+// ---------------------------------------------------------------- short screens (ScreenService.short)
+// The planet first: tighter rows, and the legend and coverage folded to one strip
+.dock__strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  width: 100%;
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  font-size: 11px;
+  text-align: left;
+  color: color("text-dim");
+  background: transparent;
+  cursor: pointer;
+
+  lucide-icon {
+    display: inline-flex;
+    flex: none;
+    color: var(--hud-ice);
   }
 
-  .dock__legend-head .dock__legend-name {
-    white-space: normal;
+  &:focus-visible {
+    outline: 2px solid var(--hud-ice);
+    outline-offset: 1px;
+  }
+}
+
+// One line each: name, then the bar with its end labels
+.dock__strip-legend {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--s-3);
+  min-width: 0;
+
+  .dock__mini-name {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .dock__mini-row {
+    flex: 1;
+  }
+}
+
+.dock__strip-text {
+  flex: 1;
+  color: color("text-main");
+  font-weight: 600;
+}
+
+.dock__strip-pct {
+  color: color("text-bright");
+  font-size: 12px;
+}
+
+.dock--short {
+  gap: var(--s-1);
+  padding: 6px var(--s-3);
+
+  .dock__head {
+    height: 20px;
+  }
+
+  .dock__date--mars {
+    font-size: 15px;
+  }
+
+  .dock__panel {
+    margin-top: 0;
+    padding-top: var(--s-2);
+  }
+
+  &.dock--legend-open {
+    max-height: calc(100dvh - 72px);
+    padding-top: 10px; // the eye's hit area stays inside the scrolling box
+    overflow-y: auto;
+    @include custom-scrollbar;
+
+    .dock__strip {
+      min-height: 40px;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- touch
+@include touch.on {
+  .dock__strip,
+  .dock__covp-head,
+  .dock__legend-info,
+  .dock__chip,
+  .dock__twi-link {
+    @include touch.hit;
+  }
+
+  .dock__toggles ::ng-deep .toggle {
+    @include touch.hit;
+  }
+
+  // Finger-wide step buttons; the dates move with the first tick
+  .dock__timeline {
+    grid-template-columns: 40px 40px minmax(0, 1fr) 40px 40px auto;
+
+    > app-button {
+      margin-top: 22px;
+    }
+
+    > app-button ::ng-deep .btn {
+      width: 40px;
+      min-width: 40px;
+      height: 40px;
+      min-height: 40px;
+    }
+  }
+
+  .dock__date i {
+    width: 96px;
+  }
+
+  .dock__play ::ng-deep .btn {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  .dock__playwrap {
+    margin-top: 22px;
+  }
+}
+
+// ---------------------------------------------------------------- responsive
+@include respond-to("tablet") {
+  // Short and narrow (a phone on its side): the strip shares a row with the Earth date
+  .dock--short {
+    flex-flow: row wrap;
+    column-gap: var(--s-4);
+
+    > * {
+      flex: 1 1 100%;
+      min-width: 0;
+    }
+
+    > .dock__loadbar {
+      flex: none;
+    }
+
+    // As wide as its words: with a photo's time and two switches the strip goes under it
+    > .dock__earth {
+      flex: 1 0 auto;
+    }
+
+    > .dock__strip {
+      flex: 1 1 260px;
+      width: auto;
+
+      .dock__mini-name {
+        display: none;
+      }
+    }
+
+    // Two scales, or a photo's time in the row above: a row of its own (clear of the switches), with names
+    > .dock__strip--two {
+      flex-basis: 100%;
+      margin-top: var(--s-2);
+
+      .dock__mini-name {
+        display: block;
+      }
+    }
   }
 
   .dock__legend-head .dock__quality {
@@ -894,6 +1070,13 @@ $label-col: 72px; // two 28 px step buttons + the slider's margin + its 8 px ins
 
   .dock__covp-head {
     min-height: 40px;
+  }
+
+
+  // The eye stands in the handle's right end: the handle leaves it room
+  .dock__handle {
+    width: calc(100% - 88px);
+    margin-inline: auto;
   }
 
   .dock__notices {

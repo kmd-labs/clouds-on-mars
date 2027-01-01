@@ -1,6 +1,7 @@
 @use "variables" as *;
 @use "base";
 @use "styles/hud";
+@use "styles/touch";
 
 // Clouds on Mars: the dark look is the default and leans to deep space navy rather than neutral charcoal.
 // Every overridden key exists in the design system's $theme-colors / $semantic-colors.
@@ -15,4 +16,48 @@
   --color-text-note: #9bafc2;
   --color-link-color: #55bce8;
   color-scheme: dark;
+}
+
+// Fingers (styles/_touch.scss): bigger hit areas for the header, the panels and the design system's components,
+// which are not edited. Padding and invisible areas, so nothing looks heavier
+@include touch.on {
+  :root[data-theme="dark"] {
+    .header .btn,
+    .header__brand-btn,
+    .popup-dialog__close,
+    .split__pin,
+    .tn__step button,
+    .ro__head .btn,
+    .oc button.btn,
+    .dock__toggles .toggle {
+      @include touch.hit;
+    }
+
+    // Side by side in one pill: real width, so their areas do not overlap
+    .header__settings .btn--icon {
+      width: 40px;
+      min-width: 40px;
+    }
+
+    // A heading with its (i): tall enough that the (i)'s area stays off the choices below
+    .pn__head {
+      height: 24px;
+    }
+
+    .dropdown__item,
+    .dock__sheet .toggle,
+    .dock__sheet .switcher__option,
+    .hm__pop .toggle,
+    .hm__pop .switcher__option,
+    .hm__pop .pn__chip {
+      min-height: 40px;
+    }
+  }
+}
+
+// Phones clip the brand pill to its own height: a touch taller, for the finger
+@include respond-to("mobile") {
+  :root[data-theme="dark"] .header__brand {
+    --kmd-brand-h: 40px;
+  }
 }

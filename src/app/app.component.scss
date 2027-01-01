@@ -109,17 +109,12 @@
       gap: 6px;
     }
 
+    // Each pill as wide as its words: they shrink only where the row is really full
     &__view {
-      &--dataset {
-        width: 150px;
-      }
-
-      &--analysis {
-        width: 160px;
-      }
-
+      &--dataset,
+      &--analysis,
       &--visual {
-        width: 160px;
+        width: auto;
       }
 
       ::ng-deep .hm__icon,
@@ -153,6 +148,36 @@
 
 .header__settings--lang {
   min-width: 0;
+}
+
+// Short screens: the HUD sits closer to the edges, the planet gets what is left
+.viewport--short {
+  .header {
+    top: 8px;
+  }
+
+  .dock-wrap {
+    bottom: 8px;
+  }
+}
+
+// Tablets: the wordmark beside the logo makes room for the dataset's name (a pointer over the pill brings it back).
+// The brand counts as expanded on every screen wider than a phone, so its state says nothing here
+@include respond-to("tablet") {
+  .header__left {
+    gap: 6px;
+  }
+
+  .header ::ng-deep .header__brand:not(:hover) .header__brand-expand {
+    display: none;
+  }
+}
+
+// Phones keep the design system's own collapsing pill
+@include respond-to("mobile") {
+  .header ::ng-deep .header__brand:not(:hover) .header__brand-expand {
+    display: inline-flex;
+  }
 }
 
 .stage {

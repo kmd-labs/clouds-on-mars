@@ -1,4 +1,5 @@
 @use "variables" as *;
+@use "styles/touch";
 
 :host {
   display: contents;
@@ -46,6 +47,9 @@ button {
   line-height: 1.4;
   color: color("text-desc");
   pointer-events: auto;
+  // Never under the header
+  max-height: calc(100dvh - var(--dock-inset, 260px) - 72px);
+  overflow-y: auto;
 
   @include respond-to("mobile") {
     flex-direction: column;
@@ -79,6 +83,45 @@ button {
 
 .dn__close {
   margin-left: 6px;
+}
+
+// A small point on the eye: this day has a note
+.dn-btn--waiting {
+  position: relative;
+
+  lucide-icon {
+    position: relative;
+    display: inline-flex;
+    color: var(--hud-ice);
+
+    &::after {
+      content: "";
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--hud-ice);
+      box-shadow: 0 0 5px var(--hud-glow);
+    }
+  }
+}
+
+@include touch.on {
+  .dn__nav button {
+    width: 40px;
+    height: 40px;
+  }
+
+  .dn-btn {
+    @include touch.hit;
+    min-width: 28px;
+
+    &::after {
+      width: max(100%, 44px);
+    }
+  }
 }
 
 .dn-btn {

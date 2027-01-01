@@ -36,7 +36,7 @@ $inset: calc(#{$thumb} / 2);
   align-items: flex-end;
   border-bottom: 1px solid var(--season);
   white-space: nowrap;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: var(--hud-caps);
   text-transform: uppercase;
@@ -48,10 +48,19 @@ $inset: calc(#{$thumb} / 2);
   &--winter { --season: rgba(110, 160, 240, 0.6); }
 }
 
-.dt__band-label {
+.dt__band-label,
+.dt__band-short {
+  flex: none;
   line-height: 14px;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+.dt__band-short,
+.dt__band:not([data-fit="label"]) .dt__band-label {
+  display: none;
+}
+
+.dt__band[data-fit="short"] .dt__band-short {
+  display: block;
 }
 
 .dt__ticks {
@@ -301,6 +310,19 @@ $inset: calc(#{$thumb} / 2);
   .dt__coverage { top: 12px; }
   .dt__progress { top: 19px; }
   .dt__gap { top: 18px; }
+}
+
+// Fingers: the line can be taken a little above and below it (phones have the tall track already)
+@media (pointer: coarse) {
+  // Over the scales below it, which would otherwise take the touch
+  .dt__track {
+    z-index: 1;
+  }
+
+  .dt__input {
+    inset: -9px 0;
+    height: calc(100% + 18px);
+  }
 }
 
 // Days with a photo: small ice-blue points on the line, clear of the orange of "now"

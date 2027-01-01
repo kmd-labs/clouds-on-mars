@@ -1,5 +1,5 @@
-import { Component, computed, inject } from '@angular/core';
-import { BreakpointService } from '@kmd/design-system';
+import { Component, inject } from '@angular/core';
+import { ScreenService } from '../../core/services/screen.service';
 import { AcsService } from '../../core/services/acs.service';
 import { SideWindowsService } from '../../core/services/side-windows.service';
 import { VmcService } from '../../core/services/vmc.service';
@@ -29,6 +29,5 @@ export class SideWindowsComponent {
   readonly vmc = inject(VmcService);
   readonly acs = inject(AcsService);
   readonly column = inject(SideWindowsService);
-  private readonly bp = inject(BreakpointService);
-  readonly compact = computed(() => this.bp.mobile() || this.bp.mobileLandscape());
+  readonly compact = inject(ScreenService).compactWindows;
 }

@@ -79,7 +79,7 @@
 // No hover to ask with: there, but faint
 @media (hover: none) {
   .fw__hide {
-    min-height: 32px;
+    min-height: 40px;
     opacity: 0.5;
   }
 }
@@ -136,7 +136,7 @@
   }
 
   @media (hover: none) {
-    min-height: 36px;
+    min-height: 40px;
   }
 }
 
@@ -206,6 +206,6 @@
   height: 24px;
 
   @media (hover: none) {
-    height: 36px;
+    height: 40px;
   }
 }
