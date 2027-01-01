@@ -3,19 +3,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 import { OUT, CACHE, W, H, readJson, fitUrl } from './vmc-io.mjs';
-import { RM, RAD, unit, loadElevation } from './vmc-geom.mjs';
+import { RM, RAD, unit, loadElevation, loadAlbedo, spiceView } from './vmc-geom.mjs';
+import { check, rejection } from './vmc-check.mjs';
 import { cleanFrame, viewImage, projectFrame, PPD, MAX_EMISSION, MAX_INCIDENCE, WIDE_EMISSION, HAZE, VEIL, HAZE_FROM, HAZE_TO } from './vmc-project.mjs';
 import { SETS, dayValues, overlapShare, nearestExi } from './vmc-overlap.mjs';
 
-export const MAX_RESIDUAL_KM = 100;
-
-/** Why a registration cannot be trusted to MAX_RESIDUAL_KM, or null. */
-function rejection(r) {
-  if (r.fail) return r.fail;
-  if (r.heldPatches < 5 || r.patches < 4) return 'too few surface patches to verify the placement';
-  if (!(r.residualKm <= MAX_RESIDUAL_KM && r.heldOutKm <= MAX_RESIDUAL_KM)) return 'residual above 100 km';
-  if (r.pose.mirror || r.rivalRatio < 1.3) return 'roll is ambiguous';
-  return null;
+/** Whether the older solution from the picture alone (reg-<id>.json) passed its own tests, so it can be compared. */
+function solved(id) {
+  const file = path.join(CACHE, `reg-${id}.json`);
+  if (!fs.existsSync(file)) return false;
+  const r = JSON.parse(fs.readFileSync(file, 'utf8'));
+  return !r.fail && r.patches >= 4 && r.heldPatches >= 5 && r.residualKm <= 100 && r.heldOutKm <= 100 && !r.pose.mirror && r.rivalRatio >= 1.3;
 }
 
 /** Area-weighted middle of the footprint: where the app turns the globe or map to. */
@@ -32,27 +30,30 @@ function centreOf(alpha) {
 }
 
 export default async function () {
-  const elev = await loadElevation();
+  const elev = await loadElevation(), albedo = await loadAlbedo();
+  const { model, kernels, poses } = readJson('spice-poses.json');
   const bursts = new Map();
   for (const p of readJson('picks.json')) {
-    const r = p.bad ? { fail: 'truncated or unreadable file' } : JSON.parse(fs.readFileSync(path.join(CACHE, `reg-${p.id}.json`), 'utf8'));
-    (bursts.get(p.burst) ?? bursts.set(p.burst, []).get(p.burst)).push({ p, r, why: rejection(r) });
+    const view = p.bad ? null : spiceView(poses[p.id], model);
+    const c = view && check(p, view, elev, albedo);
+    (bursts.get(p.burst) ?? bursts.set(p.burst, []).get(p.burst)).push({ p, view, c, why: c ? rejection(c) : 'truncated or unreadable file' });
   }
   fs.rmSync(OUT, { recursive: true, force: true });
   fs.mkdirSync(OUT, { recursive: true });
   const images = [], dropped = [];
   for (const list of bursts.values()) {
-    const ok = list.filter(x => !x.why).sort((a, b) => a.r.heldOutKm - b.r.heldOutKm || b.r.corr - a.r.corr);
+    // one picture per burst: one with surface markings to check against if there is one, then the best match
+    const ok = list.filter(x => !x.why).sort((a, b) => (b.c.patches >= 4) - (a.c.patches >= 4) || b.c.corr - a.c.corr);
     if (!ok.length) {
       dropped.push({ utc: list[0].p.utc, framesInBurst: list[0].p.n, tried: list.map(x => ({ id: x.p.id, exposureMs: x.p.exp, reason: x.why })) });
       continue;
     }
-    const { p, r } = ok[0];
-    const { v, saturated } = cleanFrame(p, r);
+    const { p, view, c } = ok[0];
+    const { v, saturated } = cleanFrame(p, view);
     const id = p.utc.slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
-    await sharp(viewImage(v), { raw: { width: W, height: H, channels: 3 } }).webp({ quality: 82 }).toFile(path.join(OUT, `${id}-view.webp`));
+    await sharp(viewImage(v), { raw: { width: W, height: H, channels: 3 } }).webp({ quality: 92, smartSubsample: true, effort: 6 }).toFile(path.join(OUT, `${id}-view.webp`));
     const maxEmission = WIDE_EMISSION[id] ?? MAX_EMISSION;
-    const m = projectFrame(p, r, v, elev, maxEmission);
+    const m = projectFrame(p, view, v, elev, { maxEmission });
     await sharp(m.data, { raw: { width: m.width, height: m.height, channels: 4 } }).webp({ quality: 80, alphaQuality: 80 }).toFile(path.join(OUT, `${id}-map.webp`));
     const date = p.utc.slice(0, 10);
     const overlap = {};
@@ -67,35 +68,39 @@ export default async function () {
       ls: p.ls,
       subSpacecraft: { lat: p.lat, lonE: p.lon },
       distanceKm: p.dist,
-      kmPerPixelNadir: +((p.dist - RM) / r.pose.f).toFixed(1),
+      kmPerPixelNadir: +((view.dist - RM) / view.f).toFixed(1),
       exposureMs: p.exp,
       saturatedShare: +saturated.toFixed(4),
       view: { file: `${id}-view.webp`, width: W, height: H },
       map: { file: `${id}-map.webp`, width: m.width, height: m.height, extent: m.extent, centre: centreOf(m.alpha), maxEmissionDeg: maxEmission },
       registration: {
-        centrePx: [+r.pose.px.toFixed(1), +r.pose.py.toFixed(1)],
-        focalPx: +r.pose.f.toFixed(1),
-        radialK1: +r.pose.k1.toFixed(4),
-        rollDeg: +r.pose.roll.toFixed(2),
-        limbRadiusPx: +r.limb.r.toFixed(1),
-        residualKm: Math.round(r.residualKm),
-        heldOutKm: Math.round(r.heldOutKm),
-        heldOutP90Km: Math.round(r.heldOutP90Km),
-        patches: r.patches,
-        heldOutPatches: r.heldPatches
+        // surface patches of this picture against the albedo mosaic (null: fewer than 3 to go by)
+        residualKm: c.patches >= 3 ? Math.round(c.residualKm) : null,
+        residualP90Km: c.patches >= 3 ? Math.round(c.residualP90Km) : null,
+        patches: c.patches,
+        // the planet's edge in the picture against the predicted limb (outwards positive)
+        limbOffsetKm: c.limbPoints >= 60 ? Math.round((c.limbOffsetPx * Math.sqrt(view.dist ** 2 - RM ** 2)) / view.f) : null,
+        limbPoints: c.limbPoints,
+        // distance to the earlier solution from the picture itself, where that one passed its tests
+        matcherDifferenceKm: solved(p.id) && c.matcherKm !== null ? Math.round(c.matcherKm) : null
       },
       overlap,
       nearestExiImage: nearestExi(p.utc),
       sourceUrl: fitUrl(p),
       labelUrl: p.label
     });
-    console.log(id, p.exp, r.residualKm.toFixed(0), r.heldOutKm.toFixed(0), r.heldOutP90Km.toFixed(0), JSON.stringify(m.extent), overlap.exi?.footprintShare, overlap.iuvs?.footprintShare, images.at(-1).nearestExiImage?.minutesFromVmc);
+    console.log(id, p.exp, c.patches, c.residualKm?.toFixed(0), c.limbOffsetPx?.toFixed(1), JSON.stringify(m.extent), overlap.exi?.footprintShare, overlap.iuvs?.footprintShare, images.at(-1).nearestExiImage?.minutesFromVmc);
   }
   const index = {
     title: 'Mars Express VMC, 6 November to 5 December 2025',
     credit: 'ESA, A. Sanchez-Lavega',
     license: 'CC BY-NC 3.0 IGO',
     generated: new Date().toISOString(),
+    camera: {
+      ...model,
+      note: 'pinhole; anglesDeg: rotation about the picture right, down and view axes on top of the SPICE frame MEX_VMC; timeShiftS added to the label time (scripts/lib/vmc-spice.py)',
+      kernels
+    },
     projection: {
       type: 'equirectangular, north up, longitude east -180..180, planetocentric latitude',
       pixelsPerDegree: PPD,
@@ -106,9 +111,9 @@ export default async function () {
     },
     notes: [
       'EXI and IUVS values are day composites: overlap is "same day", not simultaneous.',
-      'Placement is solved from the limb and surface markings (the archive labels give no camera pointing or roll).',
-      'Residuals are medians of surface patch offsets searched in 10 km steps (image pixel: about 11 km).',
-      'landmarkCheck: offsets at landmarks held out of the fit (km: patch match; summitSpot: dark volcano summit).',
+      'Placement: ESA SPICE kernels (orbit, attitude, camera frame; DOI 10.5270/esa-trn5vp1). Three mounting angles of the camera were measured once for all pictures from surface features.',
+      'residualKm: median offset of surface patches from the Viking albedo mosaic, per picture; wrong matches on haze and cloud raise it. limbOffsetKm: predicted against seen planet edge.',
+      'landmarkCheck: offsets at landmarks held out of the calibration (km: patch match; summitSpot: dark volcano summit).',
       'maxEmissionDeg is the default; images[].map.maxEmissionDeg is the limit of each map. A wider limit is used only where it adds a readable cloud; placement is less exact in that strip.',
       'Residuals refer to the surface. A cloud at altitude h seen at emission angle e is displaced by about h tan(e).'
     ],

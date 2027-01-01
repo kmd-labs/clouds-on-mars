@@ -44,6 +44,7 @@ export interface Layers {
 
 const ANIMATION_KEY = 'mars-clouds.animation';
 const FOLLOW_KEY = 'mars-clouds.follow';
+const EVENTS_KEY = 'mars-clouds.events';
 /** A switch remembered in this browser; on unless it was switched off. */
 function loadSwitch(key: string): boolean {
   try {
@@ -123,6 +124,8 @@ export class MarsStateService {
   readonly animation = signal(loadSwitch(ANIMATION_KEY));
   /** The camera goes to where the picture on screen was taken (follow-camera.ts). Remembered in this browser. */
   readonly follow = signal(loadSwitch(FOLLOW_KEY));
+  /** Events and seasons on the timeline and the planet. Remembered in this browser, not in the link. */
+  readonly eventsOn = signal(loadSwitch(EVENTS_KEY));
   readonly style = signal<CloudStyle>(DEFAULT_START.style);
   readonly gapMode = signal<GapMode>(DEFAULT_START.gapMode);
   /** Top of the colour scale of the UV cloud index (hash `cs`; 0.5 is omitted). Other layers keep their own. */
@@ -139,7 +142,10 @@ export class MarsStateService {
   readonly basemap = signal<Basemap>(DEFAULT_START.basemap);
   /** Modelled wind streaks (hash `wnd=sfc|cld`): switched on, and at which height. Off by default. */
   readonly windOn = signal(false);
-  readonly windLevel = signal<WindLevel>('sfc');
+  readonly windLevel = signal<WindLevel>('cld');
+  /** Opacity of the cloud maps and of the pictures, percent (hash `co`, `po`; 100 is omitted). */
+  readonly cloudOpacity = signal(100);
+  readonly photoOpacity = signal(100);
   readonly view = signal<View>(DEFAULT_START.view);
   /** Outlines around the shapes detected on the shown day (hash `sh=1`). Off by default. */
   readonly shapesOn = signal(false);
@@ -207,6 +213,8 @@ export class MarsStateService {
 
   /** Shot by shot (true) or day by day (false), as last chosen in this visit; null: the dataset's own default. */
   readonly shotPick = signal<boolean | null>(null);
+  /** The dataset a link opened day by day by leaving `m` out, until another one is chosen (url-state.service.ts). */
+  readonly linkDays = signal<string | null>(null);
   /** The frames on screen are single scans or images. */
   readonly shots = computed(() => !!this.data.meta()?.shots);
   readonly shotsOffered = computed(() => !!this.data.summary(this.datasetId() ?? '')?.shots);
@@ -229,7 +237,7 @@ export class MarsStateService {
     if (!s?.shots) return false;
     // A seasonal average is made of days (the pictures have none)
     if (this.displayMode() === 'base' && s.kind !== 'imagery') return false;
-    return this.shotPick() ?? SHOTS_BY_DEFAULT.has(id);
+    return this.shotPick() ?? (this.linkDays() !== id && SHOTS_BY_DEFAULT.has(id));
   }
 
   async setAnalysis(mode: AnalysisMode): Promise<void> {
@@ -314,6 +322,9 @@ export class MarsStateService {
     if (id === this.datasetId()) return;
     // A single photo stands for its day when the next set of frames is made of days
     const keepDate = date ?? (this.shots() ? this.frame()?.date.slice(0, 10) : this.frame()?.date);
+    // Between two sets of single photos the instant is kept too: the next one opens at its photo nearest in time
+    const keepAt = !date && this.shots() && this.frame() ? utcMs(this.frame()!.date) : null;
+    if (id !== this.linkDays()) this.linkDays.set(null);
     this.playing.set(false);
     this.shownIndex.set(-1);
     this.comparePin.set(null);
@@ -337,7 +348,7 @@ export class MarsStateService {
       // The very shot of a link, else one of that day (or of the nearest day with single photos, and say so)
       const day = dayOf(keepDate);
       const exact = frames.findIndex(f => f.id === keepDate);
-      idx = exact >= 0 ? exact : shotIndex(frames, day, hasTime(keepDate) ? utcMs(keepDate) : this.momentHint(day));
+      idx = exact >= 0 ? exact : shotIndex(frames, day, hasTime(keepDate) ? utcMs(keepDate) : (keepAt ?? this.momentHint(day)));
       this.noteDay(day, idx);
     } else if (!Number.isNaN(t) && t >= Date.parse(frames[0].date) && t <= Date.parse(frames[frames.length - 1].date)) {
       idx = frames.reduce((best, f, i) => (Math.abs(Date.parse(f.date) - t) < Math.abs(Date.parse(frames[best].date) - t) ? i : best), 0);
@@ -367,6 +378,7 @@ export class MarsStateService {
     this.view.set(d.view);
     this.displayMode.set(d.displayMode);
     this.shotPick.set(null);
+    this.linkDays.set(null);
     this.baselineWindow.set(30);
     this.species.set(d.species);
     this.gapMode.set(d.gapMode);
@@ -376,6 +388,9 @@ export class MarsStateService {
     this.speed.set(d.speed);
     this.layers.set({ ...d.layers });
     this.windOn.set(false);
+    this.windLevel.set('cld');
+    this.cloudOpacity.set(100);
+    this.photoOpacity.set(100);
     this.shapesOn.set(false);
     this.shapeMap.set('off');
     this.shapePeriod.set('season');
@@ -551,6 +566,11 @@ export class MarsStateService {
     this.saveSwitch(FOLLOW_KEY, on);
     // Switching on goes to the present picture at once
     if (on) this.followNonce.update(v => v + 1);
+  }
+
+  setEvents(on: boolean): void {
+    this.eventsOn.set(on);
+    this.saveSwitch(EVENTS_KEY, on);
   }
 
   private saveSwitch(key: string, on: boolean): void {

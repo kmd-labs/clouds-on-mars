@@ -29,6 +29,7 @@ import {
   HeightsComponent,
   MinimapComponent,
   ObjectCardComponent,
+  EventCardComponent,
   ReadoutCardComponent,
   ShareButtonComponent,
   SideWindowsComponent,
@@ -44,6 +45,8 @@ import { VmcService } from './core/services/vmc.service';
 import { LINK_DEFAULTS } from './core/services/mars-state.service';
 import { dayOf, hasTime, shotIndex, utcMs } from './core/utils/shots';
 import { UrlStateService } from './core/services/url-state.service';
+import { isHowHash } from './core/constants/how-pages';
+import { HowRoute } from './components/how/how-route';
 import { CloudsDataService } from './core/services/clouds-data.service';
 import { RoversService } from './core/services/rovers.service';
 import { MarsStateService } from './core/services/mars-state.service';
@@ -74,6 +77,7 @@ const whenIdle = (job: () => void): void => {
     HeightsComponent,
     DockComponent,
     ObjectCardComponent,
+    EventCardComponent,
     EntryComponent,
     HeaderMenuComponent,
     DatasetPanelComponent,
@@ -116,6 +120,8 @@ export class AppComponent {
         'Daily maps of water-ice clouds, dust and CO₂ frost conditions on an interactive Mars globe, from MRO MARCI and MCS, Hope EXI, MAVEN IUVS, Mars Global Surveyor, Mars Express and ExoMars Trace Gas Orbiter observations.',
       canonicalUrl: 'https://kmd-labs.github.io/clouds-on-mars/'
     });
+    // Created before anything else reads the address: `#how=` opens a subpage of the introduction
+    inject(HowRoute);
     void this.start();
     // Loading screen. On a landing visit it waits for the introduction only (image, fonts); a shared link waits
     // until its first cloud map is on the globe. Never longer than SPLASH_MAX_MS, and an error also lets it go.
@@ -141,7 +147,7 @@ export class AppComponent {
     // The first picture (index.html) is the loading screen of this first load; its logo plays once
     this.boot.whenRevealed(() => this.onSplashRevealed());
     // A shared link needs the map's code at once
-    if (location.hash) void this.mapCode.load();
+    if (location.hash && !isHowHash(location.hash)) void this.mapCode.load();
     // The map's code and the starting map load behind the landing page, once the page itself is there
     const introWatch = effect(() => {
       if (!this.state.introReady() || !this.state.freshStart) return;
@@ -194,7 +200,7 @@ export class AppComponent {
   }
 
   private async start(): Promise<void> {
-    const fresh = !location.hash;
+    const fresh = !location.hash || isHowHash(location.hash);
     // A fresh visit starts at the landing page; a shared link opens the map directly
     if (fresh) {
       this.state.freshStart = true;

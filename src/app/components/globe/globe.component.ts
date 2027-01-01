@@ -58,6 +58,8 @@ import { OCC_H, OCC_MAX, OCC_NO_DATA, OCC_W, ShapesService } from '../../core/se
 import { displayFont } from '../../core/utils/fonts';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { LANDERS } from '../../core/constants/landers';
+import { EVENTS } from '../../core/constants/events';
+import { EventsService } from '../../core/services/events.service';
 import { FLAGS, OBJECT_FLAGS } from '../../core/constants/flags';
 import { Basemap, DEFAULT_START, isBriefing, STYLES } from '../../core/services/mars-state.service';
 
@@ -74,7 +76,7 @@ interface Marker {
   h: number;
 }
 
-type MarkerKind = 'rover' | 'lander' | 'profile';
+type MarkerKind = 'rover' | 'lander' | 'profile' | 'event';
 
 type Box = [number, number, number, number]; // left, top, right, bottom
 const hits = (a: Box, b: Box) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
@@ -157,6 +159,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   private readonly data = inject(CloudsDataService);
   private readonly state = inject(MarsStateService);
   private readonly roversSvc = inject(RoversService);
+  private readonly events = inject(EventsService);
   private readonly i18n = inject(I18nService);
   private readonly windSvc = inject(WindService);
   private readonly shapes = inject(ShapesService);
@@ -191,6 +194,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   private controls!: OrbitControls;
   private marsMat?: THREE.ShaderMaterial;
   private cloudMat?: THREE.ShaderMaterial;
+  /** The "Opacity" sliders, shared by every material that draws cloud maps or pictures. */
+  private readonly opacity = { uDataOpacity: { value: 1 }, uPhotoOpacity: { value: 1 } };
   private atmoMat?: THREE.ShaderMaterial;
   private stars?: THREE.Points;
   private readonly disposables: { dispose(): void }[] = [];
@@ -327,7 +332,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   private windV = new Float32Array(0);
   private windKey = '';
   /** What the layer should show, written by the effect and read by syncWind (also from setView). */
-  private windWant = { on: false, level: 'sfc' as WindLevel };
+  private windWant = { on: false, level: 'cld' as WindLevel };
   /** The playback clock's place between frames (null while paused): the wind glides with it. */
   private windAt: number | null = null;
   private motionMq?: MediaQueryList;
@@ -388,6 +393,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     });
 
     effect(() => this.applyLook());
+    effect(() => this.applyOpacity());
 
     // The occurrence map takes the cloud layer's place as soon as its file is there
     effect(() => this.applyShapeMap());
@@ -493,6 +499,13 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       if (this.renderer) this.ngZone.runOutsideAngular(() => this.setView(view));
     });
 
+    // Places of the events of the shown day, and of the open card
+    effect(() => {
+      this.events.places();
+      this.events.card();
+      this.markEvents();
+    });
+
     effect(() => {
       const rovers = this.roversSvc.rovers();
       this.i18n.t();
@@ -579,7 +592,14 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       if (isBriefing(basemap)) void this.loadElevation();
     }
     // Profile markers follow their own switch: they are only built while it is on
-    for (const m of this.markers) if (m.kind !== 'profile') m.el.hidden = !layers[m.kind === 'rover' ? 'rovers' : 'landers'];
+    for (const m of this.markers) if (m.kind === 'rover' || m.kind === 'lander') m.el.hidden = !layers[m.kind === 'rover' ? 'rovers' : 'landers'];
+    this.requestRender();
+  }
+
+  /** Only uniforms change, so dragging a slider costs one render per step. */
+  private applyOpacity(): void {
+    this.opacity.uDataOpacity.value = this.state.cloudOpacity() / 100;
+    this.opacity.uPhotoOpacity.value = this.state.photoOpacity() / 100;
     this.requestRender();
   }
 
@@ -670,7 +690,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     const halves = this.state.layers().clouds ? this.twilight.halves() : [];
     const days = this.twilight.days();
     if (!this.renderer || (!halves.length && !days.length && !this.twilightLayer)) return;
-    this.twilightLayer ??= new TwilightLayer(this.R, this.globeGroup, this.mapGroup, () => this.requestRender());
+    this.twilightLayer ??= new TwilightLayer(this.R, this.opacity.uPhotoOpacity, this.globeGroup, this.mapGroup, () => this.requestRender());
     this.twilightLayer.set(halves, days, this.state.split() * this.renderer.domElement.width);
     this.requestRender();
   }
@@ -1397,6 +1417,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         uVeil: { value: 1 },
         uImagery: { value: 0 },
         uImageryRight: { value: 0 },
+        ...this.opacity,
         uOcc: { value: null },
         uOccOn: { value: 0 },
         uNearFade: { value: 1 },
@@ -1435,6 +1456,8 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         uniform float uVeil;      // 0 hides the "no data" tint (picture capture only)
         uniform float uImagery;       // the left side (or the whole planet) is a picture
         uniform float uImageryRight;  // the same for the right of the divider
+        uniform float uDataOpacity;   // the "Opacity" sliders: only the final alpha, so the colours never change
+        uniform float uPhotoOpacity;
         uniform sampler2D uOcc;   // how often a shape appears (2° cells): x and validity, premultiplied
         uniform float uOccOn;     // 1: that map takes the place of the day's clouds
         uniform float uNearFade;
@@ -1567,7 +1590,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
             vec3 rgb = pow(clamp(ti.rgb / ti.a, 0.0, 1.0), vec3(2.2));
             float a = smoothstep(0.03, 0.9, ti.a) * 0.97 * uNearFade;
             if (a < 0.01) discard;
-            gl_FragColor = vec4(rgb * mix(vec3(1.0), NIGHT_CLOUD, nightAt(vUv)), a);
+            gl_FragColor = vec4(rgb * mix(vec3(1.0), NIGHT_CLOUD, nightAt(vUv)), a * uPhotoOpacity);
             #include <colorspace_fragment>
             return;
           }
@@ -1631,7 +1654,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
           alpha *= uNearFade;
           if (alpha < 0.01) discard;
           col *= mix(vec3(1.0), NIGHT_CLOUD, nightAt(vUv));
-          gl_FragColor = vec4(col, alpha);
+          gl_FragColor = vec4(col, alpha * uDataOpacity);
           #include <colorspace_fragment>
         }
       `,
@@ -1730,6 +1753,16 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
 
     // First, so that rovers and landers are drawn over them
     for (const p of this.acs.available()) this.addProfileMarker(p);
+    // Under the rovers and landers, so that one standing at the same place can still be tapped
+    for (const e of EVENTS) {
+      if (!e.place || e.global) continue;
+      const lang = this.i18n.lang() === 'pl' ? 'pl' : 'en';
+      this.addMarker('event', e.short[lang], e.title[lang], e.place.lat, e.place.lon, true, () => this.ngZone.run(() => this.events.openPlace(e.id)));
+      const m = this.markers[this.markers.length - 1];
+      m.id = e.id;
+      if (!e.place.exact) m.el.classList.add('marker--approx');
+      if (e.place.around) m.el.classList.add('marker--around');
+    }
     for (const rv of rovers) {
       const pts = rv.track.map(([lon, lat]) => this.latLonToVec(lat, lon, this.R * 1.0012));
       if (pts.length > 1) {
@@ -1754,17 +1787,31 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
         this.ngZone.run(() => this.state.selected.set(l.id));
       });
     }
+    untracked(() => this.markEvents());
     this.markProfiles();
     this.requestRender();
   }
 
-  /** An ACS profile's place: a thin ring with a short tick; the shown day's also carries the highest ice level. */
+  private markEvents(): void {
+    const shown = this.events.places();
+    const open = this.events.card()?.current?.id;
+    for (const m of this.markers) {
+      if (m.kind !== 'event') continue;
+      const hidden = !shown.has(m.id);
+      // A label measured while hidden has no size
+      if (m.el.hidden !== hidden) m.w = 0;
+      m.el.hidden = hidden;
+      m.el.classList.toggle('marker--open', m.id === open);
+    }
+    this.requestRender();
+  }
+
+  /** An ACS profile's place: a thin ring with a short tick. */
   private addProfileMarker(p: AcsProfile): void {
     const t = this.i18n.t();
     const date = new Intl.DateTimeFormat(t.htmlLang, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(p.utc));
-    const top = p.iceTop === null ? '–' : String(Math.round(p.iceTop));
-    const title = t.acs.markerTitle.replace('{date}', date).replace('{time}', p.utc.slice(11, 16)).replace('{km}', top);
-    this.addMarker('profile', t.acs.marker.replace('{km}', top), title, p.lat, p.lon, false, () => {
+    const title = t.acs.markerTitle.replace('{date}', date).replace('{time}', p.utc.slice(11, 16));
+    this.addMarker('profile', t.acs.marker, title, p.lat, p.lon, false, () => {
       // The shown one turns the planet to itself; another moves the timeline to its day
       this.ngZone.run(() => {
         this.acs.go(p, acsDate(p) === this.acs.date());
@@ -1867,7 +1914,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       m.el.classList.toggle('marker--behind', !vis);
       if (!vis) continue;
       const faint = m.el.classList.contains('marker--faint');
-      const rank = m.id && m.id === selected ? 0 : m.kind === 'rover' ? 1 : m.kind === 'lander' ? 2 : faint ? 3 : 1.5;
+      const rank = m.id && m.id === selected ? 0 : m.kind === 'event' ? 0.5 : m.kind === 'rover' ? 1 : m.kind === 'lander' ? 2 : faint ? 3 : 1.5;
       m.el.classList.toggle('marker--selected', rank === 0);
       shown.push({ m, x: (this.tmpV.x * 0.5 + 0.5) * w, y: (-this.tmpV.y * 0.5 + 0.5) * h, rank });
       if (!m.w && !faint) {
@@ -2117,7 +2164,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       const profile = this.acs.current();
       return profile && { key: `acs:${profile.utc}`, aim: [this.latitude(profile.lat, 62), profile.lon, null] };
     }
-    return shot?.centre ? { key: `${meta.folder}#${this.state.frameIndex()}`, aim: [this.latitude(shot.centre[0], 45), shot.centre[1], null] } : null;
+    return shot?.centre ? { key: `${meta.folder}#${this.state.frameIndex()}`, aim: [this.latitude(shot.centre[0], 45), shot.centre[1], null], calm: meta.id === 'exi-2025' } : null;
   }
 
   /** The camera stays off the poles, so the planet keeps its usual bearing. */

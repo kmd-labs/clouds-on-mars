@@ -2,7 +2,40 @@ import { ExtraDict } from './extra.types';
 
 export const EXTRA_EN: ExtraDict = {
   madeWith: 'The code was written with the help of AI. The data come from public mission archives, and the sources and limits are described for each dataset.',
-  legendFold: { show: 'Show the legend and coverage', hide: 'Hide the legend and coverage' },
+  dataTimeline: {
+    title: 'When each dataset has data',
+    kinds: { map: 'Maps with numbers', picture: 'Pictures', profile: 'Single profiles' },
+    twilight: 'Twilight clouds',
+    shapes: 'Cloud shape statistics',
+    nDays: '{n} days',
+    days: 'Data on {days} of {span} days',
+    profiles: 'Profiles: {n}',
+    legendShown: 'Shown on this page',
+    legendArchive: 'Available in the archive',
+    shown: 'Shown',
+    archiveShort: 'Archive {years}',
+    sourceShort: '{source} data {years}',
+    inArchive: 'In the archive: {from} to {to}',
+    sourceData: 'Source data ({source}): {from} to {to}',
+    growing: 'still growing',
+    parts: 'Made here: a day needs only one of {a} and {b}',
+    caption: 'One time scale for all. The thin faint bar is what the public archive holds; an arrow marks an archive still growing. On it, the bright bar runs from the first to the last day shown here. Gaps under two weeks are not drawn, and bright bars too short to see are drawn 3 px wide, longer than they really are. Wind is not shown: it comes from a model of the same season in Mars Year 33, not from these dates.'
+  },
+  events: {
+    toggle: 'Events',
+    about: 'Dust storms, clouds, impacts and other events: small marks under the timeline and places on the planet. Tap a mark to read about it.',
+    blocked: 'Hidden over a seasonal average and over the map of cloud shapes: those are not one day.',
+    kinds: { storm: 'Dust storm', cloud: 'Clouds', sky: 'In the sky', ground: 'On the ground', mission: 'Mission', season: 'Season' },
+    count: 'Events: {n}',
+    nearest: 'The map shows {date}, the nearest day with data.',
+    seasonDates: 'this time from about {from} to {to}',
+    show: 'Show on the planet',
+    more: 'Read more',
+    back: 'Back to the list',
+    close: 'Close the event',
+    sources: 'Sources',
+    chartNote: 'The years 2001, 2007 and 2018 mark dust storms that covered the whole planet. None of them falls on days we have data for.'
+  },
   weather: {
     title: 'Weather at Curiosity',
     min: 'Air temperature, lowest',
@@ -11,7 +44,7 @@ export const EXTRA_EN: ExtraDict = {
     sunrise: 'Sunrise (local time)',
     sunset: 'Sunset (local time)',
     daysAgo: { one: '{n} day ago', few: '{n} days ago', other: '{n} days ago' },
-    credit: 'REMS: NASA/JPL-Caltech/CAB (CSIC-INTA). For outreach only.'
+    credit: 'REMS: NASA/JPL-Caltech/CAB (CSIC-INTA). For outreach only. No uncertainty is given.'
   },
   notes: {
     title: 'What to see',
@@ -22,11 +55,11 @@ export const EXTRA_EN: ExtraDict = {
     items: {
       'tes-belt': 'Along its tracks of this day TES measured about four times more water ice between 10° S and 30° N than at 30–60° N. This is the season of the low-latitude cloud belt [@clancy1996].',
       'moc-volcanoes': 'Bluish-white cloud covers the western slopes of Olympus Mons and Elysium Mons in this MOC colour map. The bright oval in the far south is the Hellas basin, where white can also be frost.',
-      'marci-belt': 'Late northern spring (Ls 68°): MARCI’s mean water-ice optical depth is 0.14 between 10° S and 30° N, and 0.02 at 30–60° N. The low-latitude cloud belt forms in this season [@clancy1996].',
+      'marci-belt': 'Late northern spring (Ls 68°): MARCI’s mean water-ice optical depth is 0.14 between 10° S and 30° N, and 0.02 at 30–60° N, less than MARCI’s typical uncertainty of about 0.03. The low-latitude cloud belt forms in this season [@clancy1996].',
       elysium: 'A compact cloud sits on Elysium Mons in the Hope and MAVEN maps of this day. The Mars Express photo taken at 20:34 UTC shows a pale patch there too, close to the edge of what the camera saw.',
-      'acs-south': 'At 32.6° S, 286.5° E, ACS looked at the Sun through the atmosphere and found water ice as high as 52 km. It is one profile at one place, not a map of the cloud.',
-      twilight: 'On 1–3 December MAVEN saw six clouds beyond the day side still lit by the Sun, at least 28–50 km high. AI picked them out by eye; no scientist has checked them.',
-      'acs-highest': 'The highest of the nine ACS profiles in the app: water ice up to 54.5 km, at 48.5° S, 318.9° E.'
+      'acs-south': 'At 32.6° S, 286.5° E, ACS looked at the Sun through the atmosphere and detected water ice high up, still near the top of what it measured. It is one profile at one place, not a map of the cloud.',
+      twilight: 'On 1–3 December MAVEN saw six clouds beyond the day side still lit by the Sun, at least 28–50 km high (44–64 km if the lowest 20 km of air also block the ultraviolet). AI picked them out by eye; no scientist has checked them.',
+      'acs-highest': 'At 48.5° S, 318.9° E, ACS detected very faint water ice near the top of what it measured, far thinner than the haze below. Where the detection stops is not the top or the peak of a cloud.'
     }
   },
   share: { label: 'Share this view', copied: 'Link copied', failed: 'Could not copy the link' },
@@ -45,8 +78,14 @@ export const EXTRA_EN: ExtraDict = {
     near: 'Nearest named place',
     levels: { veryLow: 'Very low', low: 'Low', moderate: 'Moderate', high: 'High', top: 'At or above the top' },
     onScale: '{level} on the colour scale (0–{max})',
-    relative: 'A relative index, not an optical depth.',
-    co2: 'Conditions for CO₂ ice, not an observed cloud.',
+    relative: 'A relative index, not an optical depth: no uncertainty is given.',
+    co2: 'Conditions for CO₂ ice, not an observed cloud. No uncertainty is given.',
+    plusMinus: '± is the typical uncertainty of one retrieval here, as given by the source.',
+    typicalError: '± is the published typical value for the method, not for this cell (particle size effects not counted).',
+    withinError: 'The value is smaller than the ±: it could be zero.',
+    noUncertainty: 'No uncertainty is given.',
+    uncertaintyFailed: 'The uncertainty could not be read.',
+    atTop: '≥: the map stores no larger value.',
     pictureNote: 'This is a picture: it has no numbers to read.',
     pointsNote: 'Single profiles: there is no map value here. Open a ring’s profile instead.',
     noDataNote: 'Nothing was measured in this map cell.',

@@ -6,21 +6,23 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
-import { CACHE, OUT, H, W } from './vmc-io.mjs';
-import { RAD, RM, dot, unit, sun, observer, projector, loadElevation, loadAlbedo } from './vmc-geom.mjs';
+import { CACHE, OUT, H, W, readJson } from './vmc-io.mjs';
+import { RAD, RM, dot, unit, sun, spiceView, loadElevation, loadAlbedo } from './vmc-geom.mjs';
 import { LANDMARKS, KM_DEG, loadFrame, highPass, samples, correlate } from './vmc-match.mjs';
 import { dayValues } from './vmc-overlap.mjs';
 
 const DIR = path.join(CACHE, 'sheets');
 const text = (w, s, size = 14, color = '#ff0') => Buffer.from(`<svg width="${w}" height="${size + 6}"><text x="3" y="${size + 1}" font-family="monospace" font-size="${size}" fill="${color}">${s}</text></svg>`);
-const poseOf = i => ({ px: i.registration.centrePx[0], py: i.registration.centrePx[1], f: i.registration.focalPx, k1: i.registration.radialK1, roll: i.registration.rollDeg, mirror: false });
+const viewOf = img => {
+  const { model, poses } = readJson('spice-poses.json');
+  return spiceView(poses[img.productId], model);
+};
 
 /** Offset (km) of the image around each landmark; volcanoes were excluded from the fit. */
 function landmarkCheck(img, frame, elev, albedo) {
-  const p = { utc: img.utc.slice(0, 19), lat: img.subSpacecraft.lat, lon: img.subSpacecraft.lonE, dist: img.distanceKm };
-  const obs = observer(p), s = sun(p.utc), proj = projector(obs, poseOf(img));
-  const reg = JSON.parse(fs.readFileSync(path.join(CACHE, `reg-${img.productId}.json`), 'utf8'));
-  const hp = highPass(frame, reg.limb);
+  const p = { utc: img.utc.slice(0, 19) };
+  const { obs, proj, limb } = viewOf(img), s = sun(p.utc);
+  const hp = highPass(frame, limb);
   const all = samples(p, obs, s, elev, albedo, { step: 0.2, maxE: 80, maxI: 80 });
   const out = [];
   for (const [name, lat, lon] of LANDMARKS) {
@@ -116,8 +118,7 @@ export default async function () {
   for (const img of index.images) {
     const check = landmarkCheck(img, loadFrame(img.productId), elev, albedo);
     const view = await sharp(path.join(OUT, img.view.file)).removeAlpha().raw().toBuffer();
-    const p = { lat: img.subSpacecraft.lat, lon: img.subSpacecraft.lonE, dist: img.distanceKm };
-    const proj = projector(observer(p), poseOf(img)), q = [0, 0];
+    const { proj } = viewOf(img), q = [0, 0];
     // the frame itself, mapped around the landmark (beyond the 65 deg limit of the shipped map)
     const frameAt = (la, lo) => {
       const n = unit(la, lo), r = elev(la, lo);
@@ -197,7 +198,7 @@ export default async function () {
     };
     const o = img.overlap;
     rows.push({
-      label: `${img.utc.slice(0, 16)} Ls ${img.ls}  box lon ${Math.round(lon0)}+-85, lat ${Math.round(top - spanLat)}..${Math.round(top)}  |  res ${img.registration.residualKm}/${img.registration.heldOutKm} km  |  same day: EXI ${o.exi?.footprintShare ?? '-'}  IUVS ${o.iuvs?.footprintShare ?? '-'}`,
+      label: `${img.utc.slice(0, 16)} Ls ${img.ls}  box lon ${Math.round(lon0)}+-85, lat ${Math.round(top - spanLat)}..${Math.round(top)}  |  surface ${img.registration.residualKm ?? '-'} km, limb ${img.registration.limbOffsetKm ?? '-'} km  |  same day: EXI ${o.exi?.footprintShare ?? '-'}  IUVS ${o.iuvs?.footprintShare ?? '-'}`,
       panels: [await sharp(path.join(OUT, img.view.file)).resize(453, 340).png().toBuffer(), await panel('vmc'), exi ? await panel('exi', exi) : null, iuvs ? await panel('iuvs', iuvs) : null]
     });
   }

@@ -507,7 +507,8 @@ $label-col: 72px; // two 28 px step buttons + the slider's margin + its 8 px ins
 
 .dock__quality {
   display: flex;
-  flex: none;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
   gap: 4px;
   margin-left: auto;
 }
@@ -608,33 +609,6 @@ $label-col: 72px; // two 28 px step buttons + the slider's margin + its 8 px ins
 
 .dock__range {
   font-size: 11px;
-}
-
-.dock__legend--compact {
-  gap: var(--s-1);
-}
-
-.dock__mini-name {
-  display: block;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.3;
-  color: color("text-main");
-}
-
-.dock__mini-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  line-height: 14px;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-
-  .dock__ramp {
-    flex: 1;
-    min-width: 40px;
-  }
 }
 
 // ---- coverage of the day
@@ -794,63 +768,97 @@ $label-col: 72px; // two 28 px step buttons + the slider's margin + its 8 px ins
   font-family: var(--font-family-mono);
 }
 
-// ---------------------------------------------------------------- short screens (ScreenService.short)
-// The planet first: tighter rows, and the legend and coverage folded to one strip
-.dock__strip {
-  display: flex;
+// ---------------------------------------------------------------- "Values and scales"
+.dock__scales {
+  display: inline-flex;
+  flex: none;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--s-3);
-  width: 100%;
-  min-height: 30px;
-  padding: 0;
-  border: 0;
+  gap: 6px;
+  height: 24px;
+  padding: 0 var(--s-2);
+  border: 1px solid color("line-strong");
+  border-radius: var(--hud-radius-sm);
   font: inherit;
-  font-size: 11px;
-  text-align: left;
-  color: color("text-dim");
-  background: transparent;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: color("text-main");
+  background: var(--hud-inset);
   cursor: pointer;
+  transition: background transition("fast");
 
-  lucide-icon {
-    display: inline-flex;
-    flex: none;
-    color: var(--hud-ice);
+  &:hover {
+    background: color("btn-hover");
   }
 
   &:focus-visible {
     outline: 2px solid var(--hud-ice);
-    outline-offset: 1px;
+    outline-offset: 2px;
+  }
+
+  lucide-icon {
+    display: inline-flex;
+    color: var(--hud-ice);
   }
 }
 
-// One line each: name, then the bar with its end labels
-.dock__strip-legend {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: var(--s-3);
-  min-width: 0;
-
-  .dock__mini-name {
-    flex: 0 1 auto;
-    min-width: 0;
-  }
-
-  .dock__mini-row {
-    flex: 1;
-  }
+// A hint of the colours on the planet while the scales are folded
+.dock__scales-ramp {
+  width: 28px;
+  height: 6px;
 }
 
-.dock__strip-text {
-  flex: 1;
+.dock__flag {
+  padding: 0 var(--s-2);
+  border: 1px dashed color("line-strong");
+  border-radius: var(--hud-radius-sm);
+  font-size: 11px;
+  line-height: 18px;
+  white-space: nowrap;
   color: color("text-main");
-  font-weight: 600;
+  cursor: help;
 }
 
-.dock__strip-pct {
-  color: color("text-bright");
-  font-size: 12px;
+.dock__flags {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+// The block glides: its row grows from nothing, and the globe follows the dock's height (app.component)
+.dock__fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  margin-top: calc(-1 * var(--s-2)); // folded, it must not leave the gap between rows behind
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.22s ease-out,
+    margin-top 0.22s ease-out,
+    visibility 0s 0.22s;
+
+  &--open {
+    grid-template-rows: 1fr;
+    margin-top: 0;
+    visibility: visible;
+    transition:
+      grid-template-rows 0.22s ease-out,
+      margin-top 0.22s ease-out;
+  }
+
+  &--still {
+    transition: none;
+  }
+}
+
+.dock__fold-in {
+  min-height: 0;
+  overflow: clip;
+  overflow-clip-margin: 4px; // focus rings at the edges
+
+  .dock__fold:not(.dock__fold--open) & {
+    overflow-clip-margin: 0px;
+  }
 }
 
 .dock--short {
@@ -870,21 +878,25 @@ $label-col: 72px; // two 28 px step buttons + the slider's margin + its 8 px ins
     padding-top: var(--s-2);
   }
 
-  &.dock--legend-open {
+  &.dock--scales {
     max-height: calc(100dvh - 72px);
     padding-top: 10px; // the eye's hit area stays inside the scrolling box
     overflow-y: auto;
     @include custom-scrollbar;
+  }
 
-    .dock__strip {
-      min-height: 40px;
+  .dock__fold {
+    margin-top: calc(-1 * var(--s-1));
+
+    &--open {
+      margin-top: 0;
     }
   }
 }
 
 // ---------------------------------------------------------------- touch
 @include touch.on {
-  .dock__strip,
+  .dock__scales,
   .dock__covp-head,
   .dock__legend-info,
   .dock__chip,
@@ -928,45 +940,6 @@ $label-col: 72px; // two 28 px step buttons + the slider's margin + its 8 px ins
 
 // ---------------------------------------------------------------- responsive
 @include respond-to("tablet") {
-  // Short and narrow (a phone on its side): the strip shares a row with the Earth date
-  .dock--short {
-    flex-flow: row wrap;
-    column-gap: var(--s-4);
-
-    > * {
-      flex: 1 1 100%;
-      min-width: 0;
-    }
-
-    > .dock__loadbar {
-      flex: none;
-    }
-
-    // As wide as its words: with a photo's time and two switches the strip goes under it
-    > .dock__earth {
-      flex: 1 0 auto;
-    }
-
-    > .dock__strip {
-      flex: 1 1 260px;
-      width: auto;
-
-      .dock__mini-name {
-        display: none;
-      }
-    }
-
-    // Two scales, or a photo's time in the row above: a row of its own (clear of the switches), with names
-    > .dock__strip--two {
-      flex-basis: 100%;
-      margin-top: var(--s-2);
-
-      .dock__mini-name {
-        display: block;
-      }
-    }
-  }
-
   .dock__legend-head .dock__quality {
     margin-left: 0;
   }
@@ -985,9 +958,10 @@ $label-col: 72px; // two 28 px step buttons + the slider's margin + its 8 px ins
 @include respond-to("mobile") {
   .dock {
     padding: var(--s-3);
-    overflow-x: hidden;
+    overflow-x: clip; // not hidden: that would make the box scroll for the switches’ finger area
 
-    &--open {
+    &--open,
+    &--scales {
       max-height: min(74dvh, 640px);
       overflow-y: auto;
       @include custom-scrollbar;
@@ -1021,6 +995,19 @@ $label-col: 72px; // two 28 px step buttons + the slider's margin + its 8 px ins
     flex-wrap: wrap;
     row-gap: var(--s-2);
     height: auto;
+  }
+
+  // The button has the left end; the switches keep the right one and go under it when the three do not fit
+  .dock__toggles {
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: var(--s-3);
+    min-width: 0;
+  }
+
+  .dock__scales {
+    margin-right: auto;
   }
 
   // The date and the photo's time take two lines
@@ -1125,7 +1112,10 @@ $label-col: 72px; // two 28 px step buttons + the slider's margin + its 8 px ins
   .dock__covbar-seg,
   .dock__covrows,
   .dock__covp-pct,
-  .dock__chip {
+  .dock__chip,
+  .dock__scales,
+  .dock__fold,
+  .dock__fold--open {
     animation: none;
     transition: none;
   }

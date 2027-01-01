@@ -1,28 +1,29 @@
 @let t = i18n.t();
 @let g = t.landing;
 @let l = lang();
+@let how = route.page();
 
 <div
   #scroller
   class="landing"
   [class.landing--leaving]="leaving()"
-  [class.landing--scrolled]="scrolled()"
+  [class.landing--scrolled]="scrolled() || how"
   role="dialog"
   aria-modal="true"
   tabindex="-1"
   [attr.aria-label]="g.appName"
   (scroll)="onScroll()">
   <header class="bar">
-    <button type="button" class="bar__name" (click)="scrollTo('top')">{{ g.appName }}</button>
+    <button type="button" class="bar__name" (click)="goSection('top')">{{ g.appName }}</button>
     <nav class="bar__nav" [attr.aria-label]="g.navLabel">
       @for (s of sections(); track s.id) {
         <button
           type="button"
           class="bar__link"
-          [class.bar__link--on]="(activeSection() ?? 'top') === s.id"
+          [class.bar__link--on]="!how && (activeSection() ?? 'top') === s.id"
           [attr.data-id]="s.id"
-          [attr.aria-current]="(activeSection() ?? 'top') === s.id ? 'true' : null"
-          (click)="scrollTo(s.id)">
+          [attr.aria-current]="!how && (activeSection() ?? 'top') === s.id ? 'true' : null"
+          (click)="goSection(s.id)">
           {{ s.label }}
         </button>
       }
@@ -41,6 +42,19 @@
     </div>
   </header>
 
+  <!-- A subpage ("How we made it") takes the introduction's place under the same bar -->
+  @if (how) {
+    @defer (on immediate) {
+      <app-how-page [id]="how"></app-how-page>
+    } @loading (after 150ms) {
+      <p class="how-wait" role="status">{{ i18n.t().splashStatus.intro }}</p>
+    } @error {
+      <p class="how-wait error" role="alert">{{ i18n.t().mapDownload.page }}</p>
+    }
+  }
+
+  <!-- The introduction stays in the page while a subpage is open -->
+  <div [hidden]="!!how">
   <!-- Hero: the picture of the globe beside (or above) the text -->
   <section id="top" class="hero">
     <div class="hero__text">
@@ -58,32 +72,19 @@
       <!-- Narrow screens: the picture's caption comes after the actions, so the title and the button are seen first -->
       <p id="hero-cap" class="hero__cap hero__cap--inline"><b>{{ g.figure }} 1.</b> <app-cited [text]="heroCaption()"></app-cited></p>
 
-      <figure class="today">
-        <svg class="orbit" viewBox="-6 -24 290 268" role="img" [attr.aria-label]="g.today.orbit">
-          <ellipse class="orbit__path" [attr.cx]="orbit.cx" [attr.cy]="orbit.cy" [attr.rx]="orbit.rx" [attr.ry]="orbit.ry" />
-          @for (s of orbit.spokes; track s.ls) {
-            <line class="orbit__spoke" [attr.x1]="orbit.sun.x" [attr.y1]="orbit.sun.y" [attr.x2]="s.x2" [attr.y2]="s.y2" />
-            <text class="orbit__lsmark" [attr.x]="s.label.x" [attr.y]="s.label.y + 3" text-anchor="middle">{{ s.ls }}°</text>
+      <nav class="how" aria-labelledby="h-how">
+        <h2 id="h-how" class="how__title">{{ t.how.heading }}</h2>
+        <ul class="how__list">
+          @for (id of howIds; track id) {
+            <li>
+              <a class="how__link" [attr.data-how]="id" [href]="howHref + id" (click)="openHow($event, id)">
+                <span>{{ t.how.titles[id] }}</span>
+                <lucide-icon [img]="icons.ArrowRight" [size]="13" aria-hidden="true"></lucide-icon>
+              </a>
+            </li>
           }
-          @for (name of orbitSeasons; track name; let i = $index) {
-            <text class="orbit__season" [attr.x]="orbit.seasons[i].x" [attr.y]="orbit.seasons[i].y + 4" text-anchor="middle">{{ t.seasons[name] }} {{ t.northernShort }}</text>
-          }
-          <!-- perihelion / aphelion, labelled below the orbit on dotted leaders -->
-          <circle class="orbit__mark" [attr.cx]="orbit.peri.x" [attr.cy]="orbit.peri.y" r="2.6" />
-          <circle class="orbit__mark" [attr.cx]="orbit.aph.x" [attr.cy]="orbit.aph.y" r="2.6" />
-          <line class="orbit__leader" [attr.x1]="orbit.peri.x" [attr.y1]="orbit.peri.y + 5" [attr.x2]="orbit.peri.x" y2="224" />
-          <line class="orbit__leader" [attr.x1]="orbit.aph.x" [attr.y1]="orbit.aph.y + 5" [attr.x2]="orbit.aph.x" y2="224" />
-          <text class="orbit__apsis" x="-4" y="238" text-anchor="start">{{ g.today.perihelion }}</text>
-          <text class="orbit__apsis" x="280" y="238" text-anchor="end">{{ g.today.aphelion }}</text>
-          <circle class="orbit__sun" [attr.cx]="orbit.sun.x" [attr.cy]="orbit.sun.y" r="6" />
-          <circle class="orbit__mars" [attr.cx]="orbit.mars.x" [attr.cy]="orbit.mars.y" r="6" />
-        </svg>
-        <figcaption class="today__cap">
-          <b>{{ g.figure }} 2.</b> {{ g.today.title }}:
-          <span class="mono">{{ g.today.lsName }} {{ now().ls }}</span>. {{ now().line }}.
-          <app-cited [text]="g.today.note"></app-cited>
-        </figcaption>
-      </figure>
+        </ul>
+      </nav>
     </div>
     <figure class="hero__figure">
       <!-- width/height reserve the square before the file arrives -->
@@ -139,7 +140,7 @@
           </span>
           <span class="scale__blank"><i class="hatch" aria-hidden="true"></i>{{ g.cycle.blank }}</span>
         </div>
-        <figcaption><b>{{ g.figure }} 3.</b> <app-cited [text]="g.cycle.caption"></app-cited></figcaption>
+        <figcaption><b>{{ g.figure }} 2.</b> <app-cited [text]="g.cycle.caption"></app-cited></figcaption>
       </figure>
       @for (topic of [topics.high]; track topic.title.en) {
         <h3>{{ topic.title[l] }}</h3>
@@ -213,7 +214,7 @@
             }
           </div>
         </div>
-        <figcaption><b>{{ g.figure }} 4.</b> {{ g.earth.heightsCaption }}</figcaption>
+        <figcaption><b>{{ g.figure }} 3.</b> {{ g.earth.heightsCaption }}</figcaption>
         <button type="button" class="textlink" (click)="openCloudHeights()">{{ g.earth.heightsCta }}</button>
       </figure>
 
@@ -276,7 +277,7 @@
             </div>
           }
         </div>
-        <figcaption><b>{{ g.figure }} 5.</b> <app-cited [text]="g.earth.airCaption"></app-cited></figcaption>
+        <figcaption><b>{{ g.figure }} 4.</b> <app-cited [text]="g.earth.airCaption"></app-cited></figcaption>
       </figure>
       @for (p of circulation; track p.en) {
         <p class="prose"><app-cited [text]="p[l]"></app-cited></p>
@@ -287,6 +288,7 @@
     <section id="data" class="section" aria-labelledby="h-data">
       <h2 id="h-data">{{ g.data.title }}</h2>
       <p class="prose">{{ g.data.lead }}</p>
+      <app-data-timeline></app-data-timeline>
       @if (statsStatus() === 'loading') {
         <p class="prose" role="status">{{ g.data.loading }}</p>
       } @else if (statsStatus() === 'error') {
@@ -343,122 +345,16 @@
           </span>
           <span class="scale__blank"><i class="blank" aria-hidden="true"></i>{{ g.day.blank }}</span>
         </div>
-        <figcaption><b>{{ g.figure }} 6.</b> <app-cited [text]="g.day.caption"></app-cited></figcaption>
+        <figcaption><b>{{ g.figure }} 5.</b> <app-cited [text]="g.day.caption"></app-cited></figcaption>
       </figure>
 
-      <h3>{{ g.data.instrumentsTitle }}</h3>
-      <div class="notes">
-      @for (ins of instruments; track ins.id) {
-        <article class="entry">
-          <h4>{{ ins.name[l] }}</h4>
-          <dl class="defs">
-            <dt>{{ g.data.measures }}</dt>
-            <dd><app-cited [text]="ins.measures[l]"></app-cited></dd>
-            <dt>{{ g.data.limitation }}</dt>
-            <dd><app-cited [text]="ins.limitation[l]"></app-cited></dd>
-            <dt>{{ g.data.source }}</dt>
-            <dd>
-              <app-cited [text]="ins.sources[l]"></app-cited>
-              <a class="ext" [href]="ins.archive" target="_blank" rel="noopener">{{ g.data.archive }} <lucide-icon [img]="icons.ExternalLink" [size]="12" aria-hidden="true"></lucide-icon></a>
-            </dd>
-          </dl>
-          <details class="steps">
-            <summary>{{ g.data.processing }}</summary>
-            <ol>
-              @for (s of ins.steps; track s.en) {
-                <li><app-cited [text]="s[l]"></app-cited></li>
-              }
-            </ol>
-            @if (countLine(ins); as line) {
-              <p>{{ line }}</p>
-            }
-          </details>
-        </article>
-      }
-      </div>
 
-      <h3>{{ g.data.productsTitle }}</h3>
-      <div class="notes notes--three">
-      @for (pr of products; track pr.name.en) {
-        <article class="entry">
-          <h4>{{ pr.name[l] }}</h4>
-          <dl class="defs">
-            <dt>{{ g.data.limitation }}</dt>
-            <dd>{{ pr.limitation[l] }}</dd>
-          </dl>
-          <details class="steps">
-            <summary>{{ g.data.processing }}</summary>
-            <ol>
-              @for (s of pr.steps; track s.en) {
-                <li><app-cited [text]="s[l]"></app-cited></li>
-              }
-            </ol>
-          </details>
-        </article>
-      }
-      </div>
-
-      <h3>{{ g.data.pipelineTitle }}</h3>
+      <h3>{{ t.how.heading }}</h3>
       <ul class="list list--cols">
-        @for (p of pipeline; track p.en) {
-          <li><app-cited [text]="p[l]"></app-cited></li>
+        @for (id of howIds; track id) {
+          <li><a [href]="howHref + id" (click)="openHow($event, id)">{{ t.how.titles[id] }}</a></li>
         }
       </ul>
-
-      <h3>{{ g.data.layersTitle }}</h3>
-      <table class="table table--stack">
-        <thead>
-          <tr>
-            <th scope="col">{{ g.data.layer }}</th>
-            <th scope="col">{{ g.data.shownAs }}</th>
-            <th scope="col">{{ g.data.from }}</th>
-            <th scope="col">{{ g.data.reading }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (ly of layers; track ly.id) {
-            <tr>
-              <th scope="row">{{ ly.name[l] }}</th>
-              <td [attr.data-label]="g.data.shownAs"><app-cited [text]="ly.shown[l]"></app-cited></td>
-              <td [attr.data-label]="g.data.from">{{ ly.sources[l] }}</td>
-              <td [attr.data-label]="g.data.reading"><app-cited [text]="ly.reading[l]"></app-cited></td>
-            </tr>
-          }
-        </tbody>
-      </table>
-
-      <h3>{{ g.data.qualityTitle }}</h3>
-      <dl class="defs">
-        @for (q of quality; track q.name.en) {
-          <dt>{{ q.name[l] }}</dt>
-          <dd>{{ q.text[l] }}</dd>
-        }
-      </dl>
-
-      <h3>{{ g.data.gapsTitle }}</h3>
-      <p class="prose">{{ g.data.gapsLead }}</p>
-      <table class="table table--stack">
-        <thead>
-          <tr>
-            <th scope="col">{{ g.data.mode }}</th>
-            <th scope="col">{{ g.data.fills }}</th>
-            <th scope="col">{{ g.data.effect }}</th>
-            <th scope="col">{{ g.data.layers }}</th>
-            <th scope="col">{{ g.data.marked }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (m of gapModes; track m.id) {
-            <tr>
-              <th scope="row">{{ m.name[l] }}</th>
-              <td [attr.data-label]="g.data.fills"><app-cited [text]="m.fills[l]"></app-cited></td>
-              <td [attr.data-label]="g.data.effect">{{ m.note[l] }}</td>
-              <td [attr.data-label]="g.data.layers">{{ m.layers[l] }}</td>
-              <td [attr.data-label]="g.data.marked">{{ m.marked[l] }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
     </section>
 
     <!-- Limitations and references -->
@@ -486,7 +382,8 @@
       <p class="footnote">{{ g.refs.listNote }}</p>
       <ol class="biblio">
         @for (r of refs; track r.id) {
-          <li [id]="'ref-' + r.id" tabindex="-1">
+          <!-- A subpage has its own list: one element per id -->
+          <li [id]="how ? '' : 'ref-' + r.id" tabindex="-1">
             {{ r.authors }}@if (r.year) { ({{ r.year }}).} @else if (!r.authors.endsWith('.')) {.} {{ r.title }}{{ r.title.endsWith('?') ? '' : '.' }} <i>{{ r.source }}</i>.
             <a [href]="r.url" target="_blank" rel="noopener">{{ r.url.includes('doi.org/') ? g.refs.doi : g.refs.link }}</a>
             @if (followed()?.id === r.id) {
@@ -503,5 +400,6 @@
         <button type="button" class="textlink textlink--action" (click)="explore()">{{ g.toMap }}</button>
       </footer>
     </section>
+  </div>
   </div>
 </div>

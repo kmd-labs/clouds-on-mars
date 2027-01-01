@@ -23,7 +23,8 @@ const bundle = await esbuild.build({
     contents: `export { EN } from './core/i18n/en';
       export { PL } from './core/i18n/pl';
       export { reference } from './core/constants/references';
-      export { HERO_IMAGE } from './core/constants/hero';`,
+      export { HERO_IMAGE } from './core/constants/hero';
+      export { HOW_IDS, HOW_PREFIX } from './core/constants/how-pages';`,
     resolveDir: join(ROOT, APP),
     loader: 'ts'
   },
@@ -32,7 +33,7 @@ const bundle = await esbuild.build({
   write: false,
   logLevel: 'silent'
 });
-const { EN, PL, reference, HERO_IMAGE } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString('base64')}`);
+const { EN, PL, reference, HERO_IMAGE, HOW_IDS, HOW_PREFIX } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString('base64')}`);
 
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (m, k) => String(values[k] ?? m));
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -85,8 +86,8 @@ function texts(dict) {
     lead: cited(fill(g.lead, p)),
     read: esc(g.read),
     byline: esc(p.last ? fill(g.byline, { date: date(p.last) }) : 'KMD Labs'),
-    // Mars's date changes daily; only its length matters here
-    today: `<b>${esc(g.figure)} 2.</b> ${esc(g.today.title)}: <span class="mono">${esc(g.today.lsName)} 000°</span>. ${esc(fill(g.today.line, { my: 38, season: dict.seasonsNorthern.summer, sol: 300 }))}. ${cited(g.today.note)}`,
+    howTitle: esc(dict.how.heading),
+    how: HOW_IDS.map(id => `<li><span class="how__link"><span>${esc(dict.how.titles[id])}</span><i class="b-ico"></i></span></li>`).join(''),
     cap: `<b>${esc(g.figure)} 1.</b> ${cited(fill(g.heroCaption, { date: date(HERO_IMAGE.date), my: HERO_IMAGE.marsYear, ls: HERO_IMAGE.ls }))}`,
     intro: esc(dict.splashStatus.intro),
     data: esc(dict.splashStatus.data),
@@ -130,7 +131,7 @@ function filter(css, select) {
     .join('');
 }
 
-const HERO = /^(\.landing(?![-\w])|\.bar|\.seg|\.hero|\.today|\.orbit(?![-\w_])|\.cta(?![-\w])|\.textlink(?![-\w])|\.mono)/;
+const HERO = /^(\.landing(?![-\w])|\.bar|\.seg|\.hero|\.how(?![-\w])|\.cta(?![-\w])|\.textlink(?![-\w])|\.mono)/;
 const scoped = s => (/:(hover|focus|has)|::-webkit|--leaving|--scrolled/.test(s) ? null : `#boot ${s}`);
 const entryCss = filter(compile(`${APP}/components/entry/entry.component.scss`), s => (HERO.test(s) ? scoped(s) : null));
 const splashCss = filter(compile('src/design-system/ui/splash/splash.component.scss'), s => (s.startsWith('.splash') ? `#boot ${s}` : null));
@@ -157,6 +158,7 @@ body{margin:0;background:#080d16}
 #boot .bar__map,#boot .cta{display:inline-flex}
 #boot .b-ico{display:inline-block;width:15px;height:15px}
 #boot .cta .b-ico{width:16px;height:16px}
+#boot .how__link .b-ico{width:13px;height:13px;flex:none}
 #boot div.hero__img{position:relative;aspect-ratio:1;mask-image:none}
 #boot .splash{position:absolute;inset:0;z-index:auto;background:radial-gradient(circle at 50% 42%,var(--color-accent-glow-soft),transparent 34%);visibility:visible;padding:0}
 #boot .hero__img .splash{inset:-10%}
@@ -206,7 +208,7 @@ const markup = `<div id="boot">
 <div class="landing">
 <div class="bar">${t('span', 'bar__name', 'name')}${t('div', 'bar__nav', 'nav')}<div class="bar__tools"><div class="seg"><span class="seg__btn">EN</span><span class="seg__btn">PL</span></div><span class="bar__map">${t('span', 'bar__map-text', 'map')}${t('span', 'bar__map-short', 'mapShort')}<i class="b-ico"></i></span></div></div>
 <div class="hero">
-<div class="hero__text">${t('div', 'hero__title', 'name')}${t('p', 'hero__lead', 'lead')}<div class="hero__actions"><span class="cta">${t('span', '', 'map')}<i class="b-ico"></i></span>${t('span', 'textlink', 'read')}</div>${t('p', 'hero__byline', 'byline')}${t('p', 'hero__cap hero__cap--inline', 'cap')}<div class="today" style="margin:28px 0 0"><svg class="orbit" viewBox="-6 -24 290 268"></svg>${t('div', 'today__cap', 'today')}</div></div>
+<div class="hero__text">${t('div', 'hero__title', 'name')}${t('p', 'hero__lead', 'lead')}<div class="hero__actions"><span class="cta">${t('span', '', 'map')}<i class="b-ico"></i></span>${t('span', 'textlink', 'read')}</div>${t('p', 'hero__byline', 'byline')}${t('p', 'hero__cap hero__cap--inline', 'cap')}<div class="how">${t('div', 'how__title', 'howTitle')}${t('ul', 'how__list', 'how')}</div></div>
 <div class="hero__figure" style="margin:0"><div class="hero__img">${sign('intro')}</div>${t('div', 'hero__cap', 'cap')}</div>
 </div>
 </div>
@@ -221,10 +223,13 @@ try{stored=localStorage.getItem('mars-clouds.lang')}catch(e){}
 lang=T.hasOwnProperty(stored)?stored:[].concat(navigator.languages||[],navigator.language||[]).map(function(l){return String(l).slice(0,2).toLowerCase()}).filter(function(l){return T.hasOwnProperty(l)})[0]||'en';
 document.documentElement.lang=lang;
 if(location.hash)boot.classList.add('boot--link');
+// The address of a subpage of the introduction: the plain loading sign, but it is the introduction that loads
+var sub=location.hash.indexOf(${JSON.stringify(HOW_PREFIX)})===0;
 // Where the title sits depends on the text around it, so it shows once the (preloaded) fonts are in: no jump
 var shown=function(){boot.classList.add('boot--fonts')},fonts=document.fonts;
 if(fonts&&fonts.load){Promise.all(['400 16px Inter','600 16px Inter','700 40px "Chakra Petch"'].map(function(f){return fonts.load(f,lang==='pl'?'Aą':'A')})).then(shown,shown);setTimeout(shown,1500)}else shown();
 Object.keys(T[lang]).forEach(function(key){boot.querySelectorAll('[data-b="'+key+'"]').forEach(function(el){el.innerHTML=T[lang][key]})});
+if(sub)boot.querySelector('[data-b="data"]').textContent=boot.querySelector('[data-b="intro"]').textContent;
 addEventListener('error',function(e){
 if(!e.target||e.target.tagName!=='SCRIPT'||!boot.isConnected)return;
 var again=false;try{again=!sessionStorage.getItem('mars-clouds.retried');sessionStorage.setItem('mars-clouds.retried','1')}catch(x){}

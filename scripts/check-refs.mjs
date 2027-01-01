@@ -16,10 +16,11 @@ for (const f of files) {
       cited.set(id, [...(cited.get(id) ?? []), f]);
     }
 }
-// The source catalogue cites through its `refs` lists, one for both languages
-const catalogue = 'src/app/core/constants/sources.ts';
-for (const m of readFileSync(catalogue, 'utf8').matchAll(/\brefs: \[([^\]]*)\]/g))
-  for (const [, id] of m[1].matchAll(/'([^']+)'/g)) cited.set(id, [...(cited.get(id) ?? []), catalogue, catalogue]);
+// The source and event catalogues cite through their `refs` lists, one for both languages
+for (const catalogue of ['src/app/core/constants/sources.ts', 'src/app/core/constants/events.ts']) {
+  for (const m of readFileSync(catalogue, 'utf8').matchAll(/\brefs: \[([^\]]*)\]/g))
+    for (const [, id] of m[1].matchAll(/'([^']+)'/g)) cited.set(id, [...(cited.get(id) ?? []), catalogue, catalogue]);
+}
 const unknown = [...cited].filter(([id]) => !known.has(id));
 const unused = [...known].filter(id => !cited.has(id));
 const odd = [...cited].filter(([, fs]) => fs.length % 2);

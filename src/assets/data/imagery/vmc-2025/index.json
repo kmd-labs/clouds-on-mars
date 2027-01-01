@@ -2,9 +2,9 @@
  "id": "vmc-2025",
  "title": "Mars Express VMC · photos · Nov–Dec 2025",
  "source": "vmc",
- "generated": "2026-12-29T22:56:53.425Z",
- "width": 1440,
- "height": 720,
+ "generated": "2027-01-01T20:56:31.933Z",
+ "width": 2880,
+ "height": 1440,
  "lonWest": -180,
  "latNorth": 90,
  "rowOrder": "north-first",
@@ -18,8 +18,8 @@
    "ls": 167.5,
    "my": 38,
    "file": "2025-11-06.webp",
-   "images": 1,
-   "coverage": 0.079
+   "images": 2,
+   "coverage": 0.091
   },
   {
    "date": "2025-11-09",
@@ -75,15 +75,15 @@
    "my": 38,
    "file": "2025-11-17.webp",
    "images": 1,
-   "coverage": 0.079
+   "coverage": 0.08
   },
   {
    "date": "2025-11-18",
-   "ls": 173.9,
+   "ls": 173.8,
    "my": 38,
    "file": "2025-11-18.webp",
-   "images": 1,
-   "coverage": 0.08
+   "images": 2,
+   "coverage": 0.095
   },
   {
    "date": "2025-11-19",
@@ -103,11 +103,11 @@
   },
   {
    "date": "2025-11-25",
-   "ls": 177.7,
+   "ls": 177.8,
    "my": 38,
    "file": "2025-11-25.webp",
-   "images": 1,
-   "coverage": 0.081
+   "images": 2,
+   "coverage": 0.09
   },
   {
    "date": "2025-11-26",

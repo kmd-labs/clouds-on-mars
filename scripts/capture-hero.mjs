@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
 
-const URL_ = (process.env.HERO_URL ?? 'http://localhost:4200/') + '#d=marci-my36&t=2021-08-08&v=globe&s=h2o&m=base&g=raw&c=natural&b=briefing';
+const URL_ = (process.env.HERO_URL ?? 'http://localhost:4200/') + '#d=marci-my36&t=2021-08-08&v=globe&s=h2o&m=base&g=raw&c=natural&b=briefing-mars';
 const OUT = 'src/assets/figures';
 /** The page background behind the picture (the dark theme's --color-bg-deep). */
 const BACKGROUND = '#080d16';
@@ -95,7 +95,18 @@ try {
     // Contour lines as wide as on a screen where the picture is about 1100 px across
     c.marsMat.uniforms.uPx.value = ${LINE_SCALE};
     c.marsMat.uniforms.uSmooth.value = 0.6;
-    c.marsMat.uniforms.uFine.value = 0;
+    // The fine lines (every 1 km) in full, as close up on the map
+    c.marsMat.uniforms.uFine.value = 1;
+    // A picture can carry more than a working background: clearer lines and a warm glow, as on the social preview
+    const restyle = (mat, pairs) => {
+      for (const [from, to] of pairs) {
+        if (!mat.fragmentShader.includes(from)) throw new Error('capture-hero: the shader no longer has ' + from);
+        mat.fragmentShader = mat.fragmentShader.replace(from, to);
+      }
+      mat.needsUpdate = true;
+    };
+    restyle(c.marsMat, [['contour(h / 5.0, 1.0).x * 0.22', 'contour(h / 5.0, 1.2).x * 0.46'], ['vec3(0.15, 0.06, 0.05) * pow(1.0 - ndv, 5.0)', 'vec3(0.50, 0.13, 0.06) * pow(1.0 - ndv, 6.0)']]);
+    restyle(c.atmoMat, [['vec3(0.58, 0.36, 0.31), uOxide', 'vec3(0.80, 0.22, 0.11), uOxide'], ['a * (1.0 - 0.25 * uOxide)', 'glow * 0.5']]);
     c.trackGroup.visible = false;
     c.scene.background.set('${BACKGROUND}');
     const cam = c.camera;

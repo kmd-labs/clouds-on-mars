@@ -24,19 +24,11 @@ svg {
   fill: color("text-desc");
 }
 
-.title,
-.top-label {
+.title {
   font-family: var(--font-display);
   font-size: 11px;
   letter-spacing: 0.03em;
   fill: color("text-desc");
-}
-
-.top-label {
-  fill: var(--hud-ice);
-  stroke: #040914;
-  stroke-width: 3px;
-  paint-order: stroke;
 }
 
 .grid {
@@ -47,12 +39,6 @@ svg {
 .axis {
   fill: none;
   stroke: color("line-strong");
-}
-
-.top {
-  stroke: var(--hud-ice);
-  stroke-dasharray: 3 3;
-  opacity: 0.8;
 }
 
 .line {

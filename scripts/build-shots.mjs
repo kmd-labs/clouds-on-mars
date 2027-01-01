@@ -4,7 +4,7 @@
  *
  *   datasets/iuvs-2025-shots/    UV cloud index, every scan of iuvs-2025
  *   imagery/iuvs-color-shots/    the same scans as UV-colour pictures
- *   datasets/exi-2025-shots/     UV cloud index, every image of the days with >= 24 images, 2025-11-06 .. 12-05
+ *   datasets/exi-2025-shots/     UV cloud index, every image of every day of exi-2025 (2025-11-06 .. 12-25)
  *
  * and a "shots" note on the daily entry of datasets/index.json and imagery/index.json.
  *
@@ -22,7 +22,7 @@
  * (cos incidence, cos emission) bin, 10 x 10. That reference is a staircase and draws concentric arcs in a single image
  * (neighbouring cells across a bin border differ by 5-6%, against 1.5% inside a bin). Here the same bin medians are
  * interpolated bilinearly between bin centres, over the valid bins only; the same pixels are used (a pixel whose own bin
- * has too few samples is still dropped, so footprints and their scalloped rim are unchanged) and nothing else is
+ * has too few samples is still dropped) and nothing else is
  * filtered. A shot value therefore no longer equals the daily value on cells that only one image saw: there
  * |shot - daily| is 0.005 index units in the median and 0.075 at the 95th percentile. The daily map still has the
  * staircase, averaged over its images.
@@ -48,10 +48,9 @@ const TMP = path.join(CACHE, 'shots');
 const JOBS = Math.max(1, Math.min(4, Number(arg('jobs', 4))));
 const ONLY = arg('only', 'iuvs,color,exi').split(',');
 
-const EXI_FROM = '2025-11-06';
-const EXI_TO = '2025-12-05';
-const EXI_MIN_IMAGES = 24;
 const EXI_MIN_WSUM = 0.05; // as fetch-exi.mjs
+/** An image that shows less of the planet than this is not offered as a shot (a day keeps its best one even so). */
+const EXI_MIN_COVERAGE = 0.03;
 const MAX_CHUNK_BYTES = 300_000;
 
 const json = f => JSON.parse(fs.readFileSync(f, 'utf8'));
@@ -117,6 +116,152 @@ function smoothRef(ref, a, b) {
 }
 `;
 
+/** Chamfer distance, in pixels, to the nearest pixel where `on` is set. */
+function distanceTo(on, w, h) {
+  const d = new Float32Array(w * h);
+  for (let i = 0; i < d.length; i++) d[i] = on[i] ? 0 : 1e9;
+  const relax = (i, j, c) => { if (d[j] + c < d[i]) d[i] = d[j] + c; };
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (x) relax(i, i - 1, 1);
+      if (!y) continue;
+      relax(i, i - w, 1);
+      if (x) relax(i, i - w - 1, Math.SQRT2);
+      if (x < w - 1) relax(i, i - w + 1, Math.SQRT2);
+    }
+  }
+  for (let y = h - 1; y >= 0; y--) {
+    for (let x = w - 1; x >= 0; x--) {
+      const i = y * w + x;
+      if (x < w - 1) relax(i, i + 1, 1);
+      if (y === h - 1) continue;
+      relax(i, i + w, 1);
+      if (x < w - 1) relax(i, i + w + 1, Math.SQRT2);
+      if (x) relax(i, i + w - 1, Math.SQRT2);
+    }
+  }
+  return d;
+}
+
+/** Morphological opening with a disc of radius R: what is left of `mask` without its parts thinner than about 2R. */
+function opened(mask, w, h, R) {
+  const edge = distanceTo(Uint8Array.from(mask, v => (v ? 0 : 1)), w, h);
+  const fromCore = distanceTo(Uint8Array.from(edge, d => (d > R ? 1 : 0)), w, h);
+  return Uint8Array.from(mask, (v, i) => (v && fromCore[i] <= R + 1 ? 1 : 0));
+}
+
+/** 4-connected regions of the pixels where `on` is set: a label per pixel (0: off) and each label's size. */
+function regions(on, w) {
+  const label = new Int32Array(on.length);
+  const queue = new Int32Array(on.length);
+  const size = [0];
+  const onEdge = [false];
+  for (let start = 0; start < on.length; start++) {
+    if (!on[start] || label[start]) continue;
+    const id = size.length;
+    let head = 0;
+    let tail = 0;
+    let edge = false;
+    const take = i => {
+      if (on[i] && !label[i]) {
+        label[i] = id;
+        queue[tail++] = i;
+      }
+    };
+    take(start);
+    while (head < tail) {
+      const i = queue[head++];
+      const x = i % w;
+      if (x) take(i - 1);
+      else edge = true;
+      if (x < w - 1) take(i + 1);
+      else edge = true;
+      if (i >= w) take(i - w);
+      else edge = true;
+      if (i + w < on.length) take(i + w);
+      else edge = true;
+    }
+    size.push(tail);
+    onEdge.push(edge);
+  }
+  return { label, size, onEdge };
+}
+
+/**
+ * Arcs of a single image. Near the limb the pixels cross, again and again, the edge of the geometry bins that the
+ * low-latitude disk never fills (no reference, dropped), so long empty arcs alternate with bands that have a value.
+ * This marks, in the image's own pixels, everything kept beyond the contiguous part of the image:
+ * - pieces that an arc cuts off from the largest one;
+ * - bands that still hang on at their ends: pixels thin (under 2R across) only because of the arcs (the whole
+ *   footprint is not thin there, so a narrow crescent stays), within 2R of one.
+ * Only dropped regions at least a sixteenth of the image long are arcs; smaller ones (holes, notches of the rim) are
+ * left as they are and cost nothing around them. Nothing is filled and no value changes: marked pixels become "no data".
+ */
+function arcPixels(kept, dropped, w, h) {
+  const R = Math.round(w / 64);
+  const drops = regions(dropped, w);
+  const box = drops.size.map(() => [w, 0, h, 0]);
+  for (let i = 0; i < dropped.length; i++) {
+    if (!drops.label[i]) continue;
+    const b = box[drops.label[i]];
+    const x = i % w;
+    const y = (i - x) / w;
+    b[0] = Math.min(b[0], x);
+    b[1] = Math.max(b[1], x);
+    b[2] = Math.min(b[2], y);
+    b[3] = Math.max(b[3], y);
+  }
+  const long = box.map(b => Math.hypot(b[1] - b[0], b[3] - b[2]) >= w / 16);
+  const arcs = Uint8Array.from(dropped, (v, i) => (v && long[drops.label[i]] ? 1 : 0));
+  // the footprint without its arcs, small holes and notches included
+  const rest = Uint8Array.from(kept, (k, i) => (k || (dropped[i] && !arcs[i]) ? 1 : 0));
+  const whole = opened(Uint8Array.from(kept, (k, i) => (k || dropped[i] ? 1 : 0)), w, h, R);
+  const core = opened(rest, w, h, R);
+  const pieces = regions(rest, w);
+  const largest = pieces.size.reduce((best, n, i) => (n > pieces.size[best] ? i : best), 0);
+  const near = distanceTo(arcs, w, h);
+  const any = arcs.includes(1);
+  return Uint8Array.from(kept, (k, i) => (any && k && (pieces.label[i] !== largest || (!core[i] && whole[i] && near[i] <= 2 * R)) ? 1 : 0));
+}
+
+/** The grid cells a shot loses to arcPixels: those whose weight comes half or more from such pixels. */
+function arcCells({ kept, dropped, cell, weight, width }) {
+  const cut = arcPixels(kept, dropped, width, kept.length / width);
+  const all = new Float64Array(N);
+  const lost = new Float64Array(N);
+  for (let i = 0; i < kept.length; i++) {
+    if (!cell[i]) continue;
+    all[cell[i] - 1] += weight[i];
+    if (cut[i]) lost[cell[i] - 1] += weight[i];
+  }
+  return Uint8Array.from(lost, (v, i) => (v > 0 && v >= all[i] / 2 ? 1 : 0));
+}
+
+/**
+ * Automatic arc test of a value plane: the number of meridians (or parallels, whichever is more) that cross a gap of
+ * 2 to 8 cells with data on both sides. One cell gaps are the sampling grid at the limb.
+ */
+function arcLines(v) {
+  const along = (lines, length, at) => {
+    let hit = 0;
+    for (let a = 0; a < lines; a++) {
+      for (let b = 0, last = -1; b < length; b++) {
+        if (v[at(a, b)] === 255) continue;
+        if (last >= 0 && b - last > 2 && b - last <= 9) {
+          hit++;
+          break;
+        }
+        last = b;
+      }
+    }
+    return hit;
+  };
+  return Math.max(along(W, H, (x, r) => r * W + x), along(H, W, (r, x) => r * W + x));
+}
+/** From this many lines on an image counts as showing arcs. */
+const ARC_LINES = 10;
+
 /** projectImage(gz) as fetch-exi.mjs has it; projectImage.smooth(gz) with the interpolated reference. */
 const exiLib = async () => {
   const s = source('fetch-exi.mjs');
@@ -129,7 +274,17 @@ const exiLib = async () => {
     .slice(body.indexOf('function projectImage'))
     .replace('function projectImage', 'function projectSmooth')
     .replace(line, line.replace('const r', 'let r'))
-    .replace(skip, `${skip}\n    r = smoothRef(ref, mui[i], mue[i]);`);
+    // which pixels have a reference and where they land, for the removal of arcs (arcPixels)
+    .replace(skip, 'if (!Number.isFinite(r)) { dropped[i] = 1; continue; }\n    kept[i] = 1;\n    r = smoothRef(ref, mui[i], mue[i]);')
+    .replace('const sum = new Float64Array(N);', `const kept = new Uint8Array(n);
+  const dropped = new Uint8Array(n);
+  const cell = new Int32Array(n);
+  const weight = new Float32Array(n);
+  const width = Number(hdu(hdus, 'SCI').cards.NAXIS1);
+  const sum = new Float64Array(N);`)
+    .replace('wsum[c] += w;', 'wsum[c] += w;\n    cell[i] = c + 1;\n    weight[i] = w;')
+    .replace('return { sum, wsum,', 'return { kept, dropped, cell, weight, width, sum, wsum,');
+  if (!smooth.includes('weight[i] = w;') || !smooth.includes('return { kept,') || !smooth.includes('const width =')) throw new Error('fetch-exi.mjs changed, update build-shots.mjs');
   return moduleOf('exi', `${s.cut(null, 'const emm = await createClient')}\n${body}\n${smooth}\n${SMOOTH_REF}\nexport { projectImage, projectSmooth };\n`);
 };
 
@@ -163,18 +318,20 @@ function iuvsOrbits() {
   return new Map([...days].sort().map(([day, o]) => [day, [...o].sort((a, b) => a[0] - b[0]).map(([orbit, files]) => ({ orbit, files }))]));
 }
 
-/** day -> [file] of the EXI days that get shots. */
+/** day -> [file] of the EXI days of the daily dataset: every day of it gets shots, also one with a single image. */
 function exiImages() {
+  const wanted = new Set(json(path.join(DATA, 'datasets/exi-2025/meta.json')).frames.map(f => f.date.slice(0, 10)));
   const days = new Map();
   for (const name of fs.readdirSync(path.join(CACHE, 'exi')).sort()) {
     const m = /^emm_exi_l2a_(\d{4})(\d\d)(\d\d)T\d{6}_.*_f320_.*\.fits\.gz$/.exec(name);
     if (!m) continue;
     const day = `${m[1]}-${m[2]}-${m[3]}`;
-    if (day < EXI_FROM || day > EXI_TO) continue;
+    if (!wanted.has(day)) continue;
     if (!days.has(day)) days.set(day, []);
     days.get(day).push(name);
   }
-  return new Map([...days].filter(([, f]) => f.length >= EXI_MIN_IMAGES).sort());
+  if (days.size !== wanted.size) throw new Error(`EXI: ${wanted.size - days.size} days of exi-2025 have no cached image`);
+  return new Map([...days].sort());
 }
 
 const saveF64 = (file, a) => fs.writeFileSync(file, Buffer.from(a.buffer, a.byteOffset, a.byteLength));
@@ -233,6 +390,7 @@ const WORK = {
         saveF64(path.join(TMP, `${j.key}.sum`), p.sum);
         saveF64(path.join(TMP, `${j.key}.wsum`), p.wsum);
         saveF64(path.join(TMP, `${j.key}.smooth`), smooth.sum);
+        fs.writeFileSync(path.join(TMP, `${j.key}.arc`), arcCells(smooth));
       }
       fs.writeFileSync(path.join(TMP, `${j.key}.json`), JSON.stringify({ used: p ? 1 : 0, ls: p ? [p.ls] : [], time: Date.parse(head['DATE-OBS'] + 'Z') }));
     }
@@ -513,6 +671,7 @@ async function exi() {
   const t = tally();
   let badTimes = 0;
   const flicker = { pairs: [], gains: [] };
+  const cuts = [];
   const arcs = { one: [], cloud: [], cloudV1: [], cloudDaily: [] };
   for (const day of days.keys()) {
     const d = base.planes.get(day);
@@ -529,6 +688,16 @@ async function exi() {
       s.uv = Float32Array.from(smooth, (v, i) => (s.wsum[i] > EXI_MIN_WSUM ? v / s.wsum[i] : NaN));
       s.floats = s.uv.map(exiIndex);
       s.value = encode(s.floats, scale);
+      const arc = fs.readFileSync(path.join(TMP, `${s.key}.arc`));
+      const before = arcLines(s.value);
+      let removed = 0;
+      for (let i = 0; i < N; i++) {
+        if (!arc[i] || s.value[i] === 255) continue;
+        s.value[i] = 255;
+        s.floats[i] = NaN;
+        removed++;
+      }
+      cuts.push({ removed, before, after: arcLines(s.value), id: iso(s.time).slice(0, 16), cover: s.value.reduce((n, v) => n + (v !== 255), 0) / N });
       for (let i = 0; i < N; i++) {
         const v = s.value[i];
         if (v === 255) continue;
@@ -542,15 +711,25 @@ async function exi() {
     }
     compare(t, items, seenBy, d.value);
     flickerStats(flicker, items, uv);
-    items.forEach((s, k) => {
+    // The day composite above is made of every image; as shots only those that show enough of the planet
+    for (const s of items) s.seen = s.value.reduce((n, v) => n + (v !== 255), 0);
+    let offered = items.filter(s => s.seen >= EXI_MIN_COVERAGE * N);
+    if (!offered.length) offered = [items.reduce((a, b) => (b.seen > a.seen ? b : a))];
+    offered.forEach((s, k) => {
       if (!moments[day]?.includes(iso(s.time))) badTimes++;
-      const frame = frameOf(day, k, items.length, s.value, s.floats, s.time, s.ls, {});
+      const frame = frameOf(day, k, offered.length, s.value, s.floats, s.time, s.ls, {});
       if (frame.date.slice(0, 10) !== day) frame.otherDay = true;
       shots.push({ frame, planes: [s.value, d.caps] });
-      s.sum = s.wsum = s.uv = s.floats = null;
     });
+    for (const s of items) s.sum = s.wsum = s.uv = s.floats = null;
   }
-  console.log(`EXI: ${shots.length} shots on ${days.size} days (${jobs.length} images, ${jobs.length - shots.length} unusable)`);
+  console.log(`EXI: ${shots.length} shots on ${new Set(shots.map(s => s.frame.date.slice(0, 10))).size} of ${days.size} days (${jobs.length} files: ${jobs.length - cuts.length} unreadable or unusable, ${cuts.length - shots.length} under ${EXI_MIN_COVERAGE * 100}% of the planet)`);
+  const cut = cuts.map(c => c.removed);
+  console.log(`  arcs: ${cut.reduce((a, b) => a + b, 0)} cells removed of all images; per image median ${quantile(cut, 0.5)}, max ${Math.max(...cut)}; images touched ${cut.filter(Boolean).length}`);
+  const flagged = (key, list) => list.filter(c => c[key] >= ARC_LINES);
+  const offeredCuts = cuts.filter(c => shots.some(s => s.frame.id === c.id));
+  console.log(`  arc test (>= ${ARC_LINES} lines): all images ${flagged('before', cuts).length} before, ${flagged('after', cuts).length} after; shots ${flagged('before', offeredCuts).length} before, ${flagged('after', offeredCuts).length} after`);
+  console.log(`  left: ${flagged('after', offeredCuts).sort((a, b) => b.after - a.after).map(c => `${c.id} ${c.after}`).join(', ')}`);
   report(t, scale);
   const q = a => `median ${quantile(a, 0.5).toFixed(3)}, p5 ${quantile(a, 0.05).toFixed(3)}, p25 ${quantile(a, 0.25).toFixed(3)}, p75 ${quantile(a, 0.75).toFixed(3)}, p95 ${quantile(a, 0.95).toFixed(3)}`;
   console.log('  (the two "shot != daily" counts above are expected: shots use the smooth reference)');

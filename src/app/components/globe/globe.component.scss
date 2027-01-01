@@ -264,6 +264,71 @@
     }
   }
 
+  // Places of events: violet, never the rovers' orange. A small solid disc where the place is known, a dashed ring
+  // round the point where it is rough
+  ::ng-deep .marker--event {
+    --pin: #d6b4ff;
+    --pin-glow: rgba(190, 140, 255, 0.55);
+
+    .marker__dot {
+      left: -5px;
+      top: -5px;
+      width: 10px;
+      height: 10px;
+      border: 1.5px solid #fff;
+      border-radius: 50%;
+      background: var(--pin);
+      transform: none;
+    }
+
+    .marker__name {
+      color: #ead9ff;
+      letter-spacing: 0.06em;
+    }
+  }
+
+  ::ng-deep .marker--approx {
+    .marker__dot {
+      left: -11px;
+      top: -11px;
+      width: 22px;
+      height: 22px;
+      border: 2px dashed var(--pin);
+      background: rgba(190, 140, 255, 0.14);
+      box-shadow: 0 0 6px rgba(3, 8, 18, 0.9);
+    }
+
+    .marker__stem {
+      bottom: 11px;
+      height: calc(var(--stem) - 11px);
+    }
+
+    &.marker--below .marker__stem {
+      bottom: auto;
+      top: 11px;
+    }
+  }
+
+  // A ring round the rover that stands there
+  ::ng-deep .marker--around .marker__dot {
+    left: -10px;
+    top: -10px;
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--pin);
+    background: transparent;
+  }
+
+  ::ng-deep .marker--open:not(.marker--approx) .marker__dot {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+
+  // A rough place keeps its dashes when its card is open
+  ::ng-deep .marker--open.marker--approx .marker__dot {
+    border-color: #fff;
+  }
+
   // The selected object: a thin glowing ring round its base
   ::ng-deep .marker--selected::before {
     content: "";

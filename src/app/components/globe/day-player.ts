@@ -11,6 +11,10 @@ import { BLEND_DAYS, Crossfade, FADE_REDUCED_S, FADE_SETTLE_S, FADE_STEP_S, FADE
 const PERSIST_DAYS = 3;
 /** Composed days kept: up to BLEND_DAYS on screen and the ones prepared ahead. */
 const SLOTS = 9;
+/** Large pictures (about 40 MB a day in memory): fewer days kept, and fewer decoded copies. */
+const LARGE_WIDTH = 2400;
+const LARGE_SLOTS = 6;
+const LARGE_DECODED = 3;
 const MAX_LOADING = 2;
 const RETRY_MS = 5000;
 
@@ -195,9 +199,12 @@ export class DayPlayer {
 
   /** Compose the days needed now and next, most urgent first. */
   private prepare(s: Settings, i: number, n: number, playing: boolean, reduced: boolean): void {
-    const offsets = !playing ? [0] : reduced ? [0, 1, 2] : [0, 1, -1, 2, 3];
+    const large = Math.max(s.meta.imagery?.width ?? 0, s.compare?.imagery?.width ?? 0) >= LARGE_WIDTH;
+    const limit = large ? LARGE_SLOTS : SLOTS;
+    const offsets = !playing ? [0] : reduced ? [0, 1, 2] : large ? [0, 1, -1, 2] : [0, 1, -1, 2, 3];
     const wanted = offsets.map(o => (o < 0 ? Math.max(0, i + o) : (i + o) % n));
     const keys = new Set(wanted.map(k => `${s.id}#${k}`));
+    this.trim(limit, keys);
     for (const k of wanted) {
       const old = this.slot(s, k);
       if (old) {
@@ -205,13 +212,23 @@ export class DayPlayer {
         continue;
       }
       if (this.slots.filter(x => x.loading).length >= MAX_LOADING) break;
-      let free = this.slots.length < SLOTS ? undefined : this.slots.find(x => !x.loading && !keys.has(x.key) && !this.fade.uses(x));
+      let free = this.slots.length < limit ? undefined : this.slots.find(x => !x.loading && !keys.has(x.key) && !this.fade.uses(x));
       if (!free) {
-        if (this.slots.length >= SLOTS) break;
+        if (this.slots.length >= limit) break;
         free = this.newSlot();
         this.slots.push(free);
       }
       void this.load(free, s, k);
+    }
+  }
+
+  /** Let go of the days above the limit that are neither on screen nor needed next. */
+  private trim(limit: number, keys: Set<string>): void {
+    for (let k = this.slots.length - 1; k >= 0 && this.slots.length > limit; k--) {
+      const s = this.slots[k];
+      if (s.loading || s === this.published || keys.has(s.key) || this.fade.uses(s)) continue;
+      for (const t of [s.tex, s.cap, s.comp]) t.dispose();
+      this.slots.splice(k, 1);
     }
   }
 
@@ -437,7 +454,7 @@ export class DayPlayer {
       })();
       p.catch(() => this.images.delete(file));
       this.images.set(file, p);
-      while (this.images.size > 6) this.images.delete(this.images.keys().next().value!);
+      while (this.images.size > (im.width >= LARGE_WIDTH ? LARGE_DECODED : 6)) this.images.delete(this.images.keys().next().value!);
     }
     return p;
   }

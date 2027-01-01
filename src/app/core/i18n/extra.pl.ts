@@ -2,7 +2,40 @@ import { ExtraDict } from './extra.types';
 
 export const EXTRA_PL: ExtraDict = {
   madeWith: 'Kod powstał z pomocą AI. Dane pochodzą z archiwów misji, a źródła i ograniczenia są opisane przy każdym zbiorze.',
-  legendFold: { show: 'Pokaż legendę i pokrycie', hide: 'Ukryj legendę i pokrycie' },
+  dataTimeline: {
+    title: 'Z jakich dni są dane',
+    kinds: { map: 'Mapy z wartościami', picture: 'Obrazy', profile: 'Pojedyncze profile' },
+    twilight: 'Chmury zmierzchowe',
+    shapes: 'Statystyki kształtów chmur',
+    nDays: '{n} dni',
+    days: 'Dane z {days} z {span} dni',
+    profiles: 'Liczba profili: {n}',
+    legendShown: 'Pokazane na stronie',
+    legendArchive: 'Dostępne w archiwum',
+    shown: 'Na stronie',
+    archiveShort: 'Archiwum {years}',
+    sourceShort: 'Dane {source} {years}',
+    inArchive: 'W archiwum: od {from} do {to}',
+    sourceData: 'Dane źródłowe ({source}): od {from} do {to}',
+    growing: 'nadal rośnie',
+    parts: 'Nasze połączenie: dzień wymaga tylko jednego ze zbiorów {a} i {b}',
+    caption: 'Jedna skala czasu dla wszystkich. Cienki, przygaszony pasek to zasoby publicznego archiwum, a strzałka oznacza, że archiwum nadal rośnie. Na nim jasny pasek biegnie od pierwszego do ostatniego dnia pokazanego na stronie. Przerw krótszych niż dwa tygodnie nie rysujemy, a jasne paski zbyt krótkie, by je zobaczyć, mają 3 px szerokości, czyli więcej niż naprawdę. Wiatru tu nie ma: pochodzi z modelu dla tej samej pory roku w roku marsjańskim 33, a nie z tych dat.'
+  },
+  events: {
+    toggle: 'Wydarzenia',
+    about: 'Burze pyłowe, chmury, uderzenia i inne wydarzenia: małe znaki pod osią czasu i miejsca na planecie. Dotknij znaku, aby przeczytać więcej.',
+    blocked: 'Ukryte na średniej sezonowej i na mapie kształtów chmur: to nie jest jeden dzień.',
+    kinds: { storm: 'Burza pyłowa', cloud: 'Chmury', sky: 'Na niebie', ground: 'Na powierzchni', mission: 'Misja', season: 'Pora roku' },
+    count: 'Wydarzenia: {n}',
+    nearest: 'Mapa pokazuje {date}, najbliższy dzień z danymi.',
+    seasonDates: 'tym razem mniej więcej od {from} do {to}',
+    show: 'Pokaż na planecie',
+    more: 'Czytaj więcej',
+    back: 'Wróć do listy',
+    close: 'Zamknij wydarzenie',
+    sources: 'Źródła',
+    chartNote: 'Lata 2001, 2007 i 2018 to burze pyłowe, które objęły całą planetę. Żadna z nich nie przypada na dni, z których mamy dane.'
+  },
   weather: {
     title: 'Pogoda przy Curiosity',
     min: 'Temperatura powietrza, najniższa',
@@ -11,7 +44,7 @@ export const EXTRA_PL: ExtraDict = {
     sunrise: 'Wschód Słońca (czas lokalny)',
     sunset: 'Zachód Słońca (czas lokalny)',
     daysAgo: { one: '{n} dzień temu', few: '{n} dni temu', other: '{n} dni temu' },
-    credit: 'REMS: NASA/JPL-Caltech/CAB (CSIC-INTA). Tylko do popularyzacji.'
+    credit: 'REMS: NASA/JPL-Caltech/CAB (CSIC-INTA). Tylko do popularyzacji. Niepewności nie podano.'
   },
   notes: {
     title: 'Co zobaczyć',
@@ -22,11 +55,11 @@ export const EXTRA_PL: ExtraDict = {
     items: {
       'tes-belt': 'Na swoich śladach z tego dnia TES zmierzył około cztery razy więcej lodu wodnego między 10° S a 30° N niż na 30–60° N. To pora pasa chmur na niskich szerokościach [@clancy1996].',
       'moc-volcanoes': 'Na tej barwnej mapie MOC niebieskobiała chmura okrywa zachodnie stoki Olympus Mons i Elysium Mons. Jasny owal daleko na południu to basen Hellas, gdzie biel może też być szronem.',
-      'marci-belt': 'Późna północna wiosna (Ls 68°): średnia grubość optyczna lodu wodnego z MARCI wynosi 0,14 między 10° S a 30° N i 0,02 na 30–60° N. W tej porze powstaje pas chmur na niskich szerokościach [@clancy1996].',
+      'marci-belt': 'Późna północna wiosna (Ls 68°): średnia grubość optyczna lodu wodnego z MARCI wynosi 0,14 między 10° S a 30° N i 0,02 na 30–60° N, mniej niż typowa niepewność MARCI, około 0,03. W tej porze powstaje pas chmur na niskich szerokościach [@clancy1996].',
       elysium: 'Na mapach Hope i MAVEN z tego dnia na Elysium Mons leży zwarta chmura. Zdjęcie Mars Express z 20:34 UTC też pokazuje tam jasną plamę, blisko krawędzi obszaru widzianego przez kamerę.',
-      'acs-south': 'W punkcie 32,6° S, 286,5° E instrument ACS patrzył na Słońce przez atmosferę i wykrył lód wodny aż do 52 km. To jeden profil z jednego miejsca, nie mapa chmury.',
-      twilight: 'Od 1 do 3 grudnia MAVEN widział za dzienną stroną sześć chmur wciąż oświetlonych przez Słońce, na wysokości co najmniej 28–50 km. Wybrała je na oko AI; żaden naukowiec ich nie sprawdził.',
-      'acs-highest': 'Najwyższy z dziewięciu profili ACS w aplikacji: lód wodny do 54,5 km, w punkcie 48,5° S, 318,9° E.'
+      'acs-south': 'W punkcie 32,6° S, 286,5° E instrument ACS patrzył na Słońce przez atmosferę i wykrył lód wodny wysoko, jeszcze blisko górnej granicy pomiaru. To jeden profil z jednego miejsca, nie mapa chmury.',
+      twilight: 'Od 1 do 3 grudnia MAVEN widział za dzienną stroną sześć chmur wciąż oświetlonych przez Słońce, na wysokości co najmniej 28–50 km (44–64 km, jeśli najniższe 20 km powietrza też zatrzymuje ultrafiolet). Wybrała je na oko AI; żaden naukowiec ich nie sprawdził.',
+      'acs-highest': 'W punkcie 48,5° S, 318,9° E ACS wykrył bardzo słaby ślad lodu wodnego blisko górnej granicy pomiaru, znacznie rzadszy niż mgła poniżej. Koniec wykrycia to nie szczyt chmury ani jej najgęstsze miejsce.'
     }
   },
   share: { label: 'Udostępnij ten widok', copied: 'Skopiowano link', failed: 'Nie udało się skopiować linku' },
@@ -45,8 +78,14 @@ export const EXTRA_PL: ExtraDict = {
     near: 'Najbliższe nazwane miejsce',
     levels: { veryLow: 'Bardzo niska', low: 'Niska', moderate: 'Umiarkowana', high: 'Wysoka', top: 'Na szczycie skali lub powyżej' },
     onScale: '{level} na skali barw (0–{max})',
-    relative: 'Wskaźnik względny, nie grubość optyczna.',
-    co2: 'Warunki dla lodu CO₂, a nie zaobserwowana chmura.',
+    relative: 'Wskaźnik względny, nie grubość optyczna: niepewności nie podano.',
+    co2: 'Warunki dla lodu CO₂, a nie zaobserwowana chmura. Niepewności nie podano.',
+    plusMinus: '± to typowa niepewność jednego pomiaru w tym miejscu, według źródła.',
+    typicalError: '± to opublikowana typowa wartość dla metody, nie dla tej komórki (bez wpływu wielkości cząstek).',
+    withinError: 'Wartość jest mniejsza niż ±: może wynosić zero.',
+    noUncertainty: 'Niepewności nie podano.',
+    uncertaintyFailed: 'Nie udało się odczytać niepewności.',
+    atTop: '≥: mapa nie zapisuje większych wartości.',
     pictureNote: 'To jest obraz: nie ma w nim liczb do odczytania.',
     pointsNote: 'Pojedyncze profile: tu nie ma wartości na mapie. Otwórz profil z któregoś okręgu.',
     noDataNote: 'W tej komórce mapy nic nie zmierzono.',

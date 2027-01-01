@@ -78,6 +78,7 @@ export const EN: Dict = {
       'acs-2025': {
         title: 'ACS profiles: where they were measured',
         body: 'Each ring is one place where ACS watched the Sun through the atmosphere and measured one vertical profile. It says nothing about its surroundings, and nothing is filled in between the rings. The PROFILE window shows the shown day’s profile.',
+        see: 'Each ring is one place where the air was measured from bottom to top, at sunrise or sunset. Not a map.',
         note: 'Single points, not coverage: 9 profiles, 24 Nov – 5 Dec 2025, often near the poles. A. Stcherbinine & G. Petzold (2026), TGO/ACS MIR; converted and subset by KMD Labs, CC BY-SA 4.0.',
         about: 'Solar occultation at the terminator by the mid-infrared channel of ACS on ESA’s ExoMars Trace Gas Orbiter: extinction by dust and ice together at 3.2 µm, and the levels where water ice was detected. Few points, often polar.',
         layer: 'Single profiles: there is no map layer to choose',
@@ -91,6 +92,8 @@ export const EN: Dict = {
       'iuvs-color-2025': {
         title: 'UV colour image',
         body: 'False colour from three mid-UV bands (red {r} nm, green {g} nm, blue {b} nm), stretched separately for each orbit; colour weights, the tan tint and the white limb are chosen for the look. Bright, bluish-white patches are usually ice cloud or haze; the tan background is the surface. Colour fades to grey toward the terminator and poles. Gaps between scans up to ~3.5° wide are interpolated.',
+        see: 'A picture in false colour, not a measurement: bright bluish white is usually cloud or haze. One day, about 9:30–15:30 local time. Bare planet: no scan.',
+        seeShot: 'A picture in false colour, not a measurement: bright bluish white is usually cloud or haze. One scan, up to an hour. Bare planet: not scanned.',
         note: 'Display imagery, not a measurement. Style inspired by Cloudspotting on Mars: Shapes (Zooniverse).',
         about: 'Brightness here is contrast-stretched for each orbit. It does not show the amount of cloud. The white rim is mostly viewing geometry.',
         layer: 'The UV colour pictures are a single layer',
@@ -101,6 +104,7 @@ export const EN: Dict = {
       'moc-my25': {
         title: 'MOC daily colour maps',
         body: 'From the two wide-angle filters of MGS MOC, red (575–625 nm) and blue (400–450 nm); green is made from them (1/3 red + 2/3 blue), with the authors’ own stretch. Water-ice cloud looks white to bluish-violet; white can also be frost or a polar cap. Gaps between orbits stay empty, as does the far south in polar night. Daytime, about 14:00 local time.',
+        see: 'A picture, not a measurement: white can be cloud, haze or frost. About 14:00 local time. Empty: gaps between orbits and polar night.',
         note: 'Display imagery, not a measurement. The brightness step at 60° latitude comes from the authors’ separate stretch of the polar maps. H. Wang and A. P. Ingersoll, MGS MOC Mars Daily Global Maps, CC0.',
         about: 'Published daily global maps made from MOC wide-angle swaths; their brightness does not show an amount of cloud. The maps give Ls and no date: day N of the month is shown as N January 2001 (Ls agrees within 0.23°). 31 January has no north polar part (that file is broken in the archive).',
         layer: 'The MOC colour maps are a single picture layer',
@@ -110,9 +114,10 @@ export const EN: Dict = {
       },
       'vmc-2025': {
         title: 'VMC photographs',
-        body: 'Visible-light photographs from the Visual Monitoring Camera on ESA’s Mars Express, in the camera’s colour balance, laid on the map. White can be cloud or haze, but also frost or a polar cap. Almost only the northern hemisphere, about 6–16% of the map cells a day, on 19 days from 6 November to 5 December 2025; days without a picture are not filled.',
+        body: 'Visible-light photographs from the Visual Monitoring Camera on ESA’s Mars Express, in the camera’s colour balance, laid on the map. White can be cloud or haze, but also frost or a polar cap. Mostly the northern hemisphere, about 6–16% of the map cells a day, on 19 days from 6 November to 5 December 2025; days without a picture are not filled.',
+        see: 'Photographs, not a measurement: white can be cloud, haze or frost. The IMAGE window gives each time. Bare planet: no picture that day.',
         note: 'Display imagery, not a measurement: brightness evened for the Sun’s height, some haze taken off near the edge. ESA, A. Sánchez-Lavega, CC BY-NC 3.0 IGO.',
-        about: 'KMD Labs solved where each picture lies: median error 10–30 km for 20 of 21 pictures, 67 km for 26 Nov 2025, more near the edge. High clouds may appear shifted by tens of km. Where two pictures of a day overlap, the one that saw the place more from above is shown; the IMAGE window has each picture as the camera saw it, with its time.',
+        about: 'Each picture is placed with ESA’s SPICE pointing data; against surface markings the median offset is about 13 km (61 km for 26 Nov 2025). The map has 8 cells per degree (7 km at the equator); a camera pixel is about 11 km, 6.6 km on 29 Nov. High clouds may appear shifted by tens of km. Where two pictures of a day overlap, the one that saw the place more from above is shown; the IMAGE window has each picture as the camera saw it, with its time.',
         layer: 'The VMC photographs are a single picture layer',
         noBaseline: 'Not available for the VMC photographs',
         gapOff: 'Gap modes do not apply to photographs: nothing is filled',
@@ -122,6 +127,42 @@ export const EN: Dict = {
         gapLabel: '{n} days without a picture'
       }
     },
+    see: {
+      colour: {
+        tau: 'Further along the bar: thicker ice cloud.',
+        tauIr: 'Further along the bar: thicker ice cloud.',
+        index: 'Further along the bar: more ice cloud.',
+        co2: 'Further along the bar: more surely cold enough for CO₂ ice. Not a seen cloud.',
+        dust: 'Further along the bar: more dust in the air.'
+      },
+      when: {
+        marci: 'Daylight, about 14:30–16:30 local time.',
+        mcs: 'Measured along the orbit, about 17–19 h local time.',
+        co2: 'From MCS air temperatures, night and late afternoon.',
+        tes: 'Narrow tracks at about 14:00 local time, drawn wider than seen.',
+        exi: 'Hope pictures of one day, about 9–16 h local time.',
+        iuvs: 'MAVEN scans of one day, about 9:30–15:30 local time.',
+        exiShot: 'One Hope picture, one moment; local time varies across the disk.',
+        iuvsShot: 'One MAVEN scan, taking up to an hour.',
+        mix: 'Hope (9–16 h) and MCS (17–19 h local time): read patterns, not values.',
+        mixUv: 'Hope and MAVEN, about 9–16 h local time: read patterns, not values.',
+        split: 'The two sides may differ in local time: compare patterns, not values.',
+        base: 'Usual for this season: an average of many days, not one day.'
+      },
+      empty: {
+        day: '{shade}: not seen that day.',
+        scan: '{shade}: not seen in this scan.',
+        image: '{shade}: not seen in this picture.',
+        track: '{shade}: not measured.',
+        base: '{shade}: no observations.',
+        filled: 'Faded or dotted: only estimated. {shade}: no value.'
+      },
+      shaded: 'Greyed',
+      hatched: 'Hatched'
+    },
+    scales: 'Values and scales',
+    flags: { estimated: 'Includes estimates', derived: 'Derived, not a detection', base: 'Seasonal average', wind: 'Wind: 2016 model' },
+    sideView: 'Side view, from pole to pole and up from the ground, averaged around the planet.',
     layerText: {
       'tes-my25': {
         h2o: {
@@ -156,6 +197,7 @@ export const EN: Dict = {
     cloudScale: 'Cloud scale',
     cloudScaleHint: 'The index value at which the colour is strongest. A lower value shows thin clouds better, but thick ones then look alike and the edges of the scans show more. The data do not change.'
   },
+  opacity: { title: 'Opacity', hint: 'Lower it to see the planet below. The colours on the scale hold at 100%.', maps: 'Cloud maps', photos: 'Photos' },
   shapes: {
     toggle: 'Cloud shapes',
     toggleHint: 'Outlines the shapes of the selected day: solid for disk clouds, dashed for gravity-wave fields, dotted for twilight clouds (MAVEN, few days).',
@@ -189,8 +231,8 @@ export const EN: Dict = {
       show: 'Show',
       infoLabel: 'About these twilight clouds',
       noDisks: 'No disk clouds detected on this day',
-      info: 'Twilight clouds, {date}, {time} UTC, before sunrise (morning side). Size along × across the day–night boundary: {sizes}. At least {km} km high. Solar zenith angle {sza}°.',
-      caveat: 'A list checked by eye, not complete; assessed by AI, not checked by a scientist. Heights are lower limits from sunlight geometry. Ultraviolet data cannot tell water ice from dust or CO₂ ice. Drawn where the line of sight meets the ground; the cloud itself lies towards the spacecraft, roughly 50–200 km away or more.'
+      info: 'Twilight clouds, {date}, {time} UTC, before sunrise (morning side). Size along × across the day–night boundary (no uncertainty given): {sizes}. Heights are lower limits: at least {km} km, or at least {screened} km if the lowest 20 km of air also block the ultraviolet. Solar zenith angle {sza}°.',
+      caveat: 'A list checked by eye, not complete; assessed by AI, not checked by a scientist. The limits come from sunlight geometry. Ultraviolet data cannot tell water ice from dust or CO₂ ice. Drawn where the line of sight meets the ground; the cloud itself lies towards the spacecraft, roughly 50–200 km away or more.'
     },
     legendName: { disk: 'How often: disk clouds', wave: 'How often: gravity waves' },
     legendInterp: 'Share of analysable days with this shape detected here',
@@ -220,14 +262,14 @@ export const EN: Dict = {
       marci: 'This map was put together through a whole day, at nearly the same local time everywhere (about 15:00), so it has no single day-night boundary.',
       tes: 'This map was put together through a whole day, at nearly the same local time everywhere (about 14:00), so it has no single day-night boundary.',
       moc: 'This map was put together through a whole day, at nearly the same local time everywhere (about 14:00), so it has no single day-night boundary.',
-      mcs: 'This map was put together through a whole day, at nearly the same local times everywhere (about 15:00; CO₂ also uses 03:00), so it has no single day-night boundary.'
+      mcs: 'This map was put together through a whole day, at nearly the same local times everywhere (about 17:00–18:30; CO₂ also uses the night, about 2:00), so it has no single day-night boundary.'
     }
   },
   vmc: {
     window: 'IMAGE',
     toggle: 'VMC photos',
     about:
-      'Visible-light photos from the Visual Monitoring Camera on ESA’s Mars Express, in the IMAGE window; a thin line on the planet marks where each was taken. To see the photo on the globe itself, choose Mars Express VMC in Dataset. KMD Labs solved where each one lies from the planet’s edge and surface markings: median error 10–30 km for 20 of 21 pictures, 67 km for 26 Nov 2025, more near the edge. That holds for the surface; high clouds may appear shifted by tens of km. The photos show visible light, the cloud maps mostly ultraviolet: the two do not always show the same clouds.',
+      'Visible-light photos from the Visual Monitoring Camera on ESA’s Mars Express, in the IMAGE window; a thin line on the planet marks where each was taken. To see the photo on the globe itself, choose Mars Express VMC in Dataset. Each is placed with ESA’s SPICE pointing data and checked against surface markings: median offset about 13 km over 22 pictures, 61 km for 26 Nov 2025; two thin crescents could only be checked against the planet’s edge. That holds for the surface; high clouds may appear shifted by tens of km. The photos show visible light, the cloud maps mostly ultraviolet: the two do not always show the same clouds.',
     blocked: {
       heights: 'VMC photos are shown on the globe and the 2D map only.',
       baseline: 'VMC photos belong to single days: not shown with the seasonal baseline.',
@@ -237,7 +279,7 @@ export const EN: Dict = {
     sameDay: 'Same day as the cloud map, not the same moment.',
     exiLater: 'Nearest EXI image in time: {t} later.',
     exiEarlier: 'Nearest EXI image in time: {t} earlier.',
-    accuracy: 'Placed to about {km} km on the surface; worse near the edge.',
+    accuracy: 'Placed with ESA’s SPICE data; checked on this picture to about {km} km on the surface, worse near the edge.',
     wide: 'Its southern strip is seen very obliquely: placement is less exact there.',
     light: 'Visible light: clouds can differ from the map.',
     source: 'Source file (PDS)',
@@ -256,7 +298,7 @@ export const EN: Dict = {
     loading: 'Loading photos…',
     error: 'Could not load the VMC photos. Switch them off and on to try again.',
     aboutDataset:
-      'Visible-light photos from the Visual Monitoring Camera on ESA’s Mars Express. KMD Labs solved where each one lies from the planet’s edge and surface markings: median error 10–30 km for 20 of 21 pictures, 67 km for 26 Nov 2025, more near the edge. That holds for the surface; high clouds may appear shifted by tens of km.',
+      'Visible-light photos from the Visual Monitoring Camera on ESA’s Mars Express. Each is placed with ESA’s SPICE pointing data and checked against surface markings: median offset about 13 km over 22 pictures, 61 km for 26 Nov 2025; two thin crescents could only be checked against the planet’s edge. That holds for the surface; high clouds may appear shifted by tens of km.',
     dataset: 'The camera’s own view of the picture on the map.',
     toggleDataset: 'Already shown: the chosen dataset is these photos.',
     viewerNote: 'The camera’s own view, before projection onto the map. Calibrated colour, brightness adjusted for display.'
@@ -293,15 +335,14 @@ export const EN: Dict = {
     axisAltitude: 'km above the surface',
     axisAltitudeShort: 'km above surface',
     axisExtinction: 'extinction at 3.2 µm (km⁻¹)',
-    iceTop: 'ice up to {km} km',
     keyIce: 'ice detected',
     keyNoIce: 'not detected',
     keyError: 'uncertainty',
     radius: 'ice particle radius',
-    chartSummary: 'Aerosol extinction against altitude: {n} levels from {from} to {to} km; water ice detected up to {top} km',
-    marker: 'ACS {km} km',
-    markerTitle: 'ACS profile, {date}, {time} UTC: water ice detected up to {km} km',
-    keyDay: 'Shown day, with the highest level with ice',
+    chartSummary: 'Aerosol extinction against altitude: {n} levels from {from} to {to} km',
+    marker: 'ACS',
+    markerTitle: 'ACS profile, {date}, {time} UTC',
+    keyDay: 'Shown day',
     keyOther: 'Another day: click to go there',
     noLayer: 'The profiles are single points: this dataset has no map layer.',
     noCompare: 'Not for the profiles: there is no map to set beside another.'
@@ -395,7 +436,7 @@ export const EN: Dict = {
     },
     data: {
       title: 'Data and method',
-      lead: 'Periods, numbers of daily maps and coverage are computed from the files this page loads.',
+      lead: 'Periods, numbers of daily maps and coverage are computed from the files this page loads. How each product is made, and what it cannot tell, is on the pages listed below.',
       datasetsCaption: 'Datasets on the map',
       dataset: 'Dataset',
       quantity: 'Quantity mapped',
@@ -404,28 +445,7 @@ export const EN: Dict = {
       coverage: 'Mean daily coverage',
       coverageNote: 'Coverage is the mean share of 0.5° grid cells observed per day. It counts cells, not area.',
       loading: 'Reading the data files…',
-      error: 'The data files could not be read, so periods and counts are unavailable.',
-      instrumentsTitle: 'Instruments and processing',
-      measures: 'Measures',
-      processing: 'Processing steps',
-      limitation: 'Main limitation',
-      source: 'References',
-      archive: 'Data archive',
-      productsTitle: 'Combined products and pictures',
-      pipelineTitle: 'Common steps',
-      layersTitle: 'Layers',
-      layer: 'Layer',
-      shownAs: 'Shown as',
-      from: 'From',
-      reading: 'How to read it',
-      qualityTitle: 'Measured, derived, estimated',
-      gapsTitle: 'Gaps',
-      gapsLead: 'Gaps between orbits can be left empty or filled in one of four ways. Filled values are marked as estimates. The exceptions are the 1–2 cell seams between IUVS scans and, in the UV colour pictures, gaps of up to about 3.5°: both are mended during processing and shown as observed.',
-      mode: 'Mode',
-      fills: 'Empty cells take',
-      effect: 'Effect',
-      layers: 'Layers',
-      marked: 'Marking'
+      error: 'The data files could not be read, so periods and counts are unavailable.'
     },
     refs: {
       title: 'Limitations and references',
@@ -443,6 +463,19 @@ export const EN: Dict = {
       corrections: 'Corrections are welcome:',
       source: 'Source code',
       affiliation: 'An independent project by KMD Labs, inspired by Cloudspotting on Mars. Not an official product of NASA, the Emirates Mars Mission or the Cloudspotting on Mars team.'
+    }
+  },
+  how: {
+    heading: 'How we made it',
+    titles: {
+      maps: 'From pictures to cloud maps',
+      twilight: 'Twilight clouds',
+      photos: 'Mars Express photos',
+      shapes: 'Cloud shapes',
+      heights: 'Heights and profiles',
+      wind: 'Wind',
+      gaps: 'Gaps and uncertainty',
+      time: 'Seasons and day-night line'
     }
   },
   compare: 'Compare',
@@ -504,8 +537,8 @@ export const EN: Dict = {
     timeLabel: 'Local time',
     day: 'Day',
     night: 'Night',
-    dayHint: 'Daytime profiles, local time 9:00–19:00 (mostly about 3 pm, the afternoon side of the orbit)',
-    nightHint: 'Night-side profiles (mostly about 3 am; near the poles also evening profiles)',
+    dayHint: 'Daytime profiles, local time 9:00–19:00 (mostly about 5–6 pm, the afternoon side of the orbit)',
+    nightHint: 'Night-side profiles (mostly about 2 am; near the poles also evening profiles)',
     axisLat: 'Latitude',
     axisHeight: 'Height above the surface (km)',
     north: 'N',
@@ -531,6 +564,10 @@ export const EN: Dict = {
     source: 'MRO/MCS DDR v6 (PDS Atmospheres) [@mcs-ddr,@kleinbohl2009], zonal mean of {n} profiles on {date}',
     marginRow: 'Margin above the CO₂ frost point',
     profilesRow: 'profiles in this latitude band',
+    averagedRow: 'profiles averaged here',
+    plusMinus: '± is the typical uncertainty of one retrieval, as given by the source.',
+    withinError: 'The value is smaller than the ±: it could be zero.',
+    marginNoError: 'No uncertainty is given for the margin.',
     emptyTitle: 'No MCS profiles for this day',
     emptyBody: 'Vertical profiles exist only for the MRO MCS period in this app (Nov–Dec 2025).',
     emptyButton: 'Jump to the MCS period',
@@ -607,7 +644,7 @@ export const EN: Dict = {
   shots: {
     about: {
       scan: 'A MAVEN shot is one scan from one orbit. It takes about an hour to sweep across the planet, so the picture is not a single instant; the time shown runs from its start to its end.',
-      image: 'A Hope EXI shot is one image. Single images are here for 10 days only; the other days are in Day by day.'
+      image: 'A Hope EXI shot is one picture of the whole visible disk, taken at one moment. Its cloud index compares each place with the rest of that same picture. Places in low sun or near the edge of the disk are left blank, so some pictures show only a small part. Pictures that show less than 3% of the planet are left out.'
     },
     of: { scan: (n, of) => `scan ${n} of ${of}`, image: (n, of) => `image ${n} of ${of}` },
     previous: { scan: 'Previous scan', image: 'Previous image' },
@@ -622,7 +659,7 @@ export const EN: Dict = {
     coverageTitle: 'Coverage of this photo',
     coverageNote: 'What this one photo saw; nothing is filled or estimated',
     empty: 'No {layer} observations in this photo',
-    dayNotice: 'No single photos on {asked}; showing {shown}',
+    dayNotice: 'No photos on {asked}; showing {shown}',
     pinPrevious: 'Pinned: previous photo',
     pinNext: 'Pinned: next photo',
     wholeDay: 'whole day',
@@ -711,7 +748,7 @@ export const EN: Dict = {
     loading: 'Loading the wind model…',
     error: 'Could not load the wind model',
     legendTitle: 'Wind (model)',
-    legendNote: 'No public reanalysis reaches 2025, so each day shows the wind at the same season (Ls) of Mars Year 33 (2016) from OpenMARS: a Mars climate model fed with temperatures and dust measured by Mars Climate Sounder. Weather differs from year to year. It is an average over a Martian day: at a given hour the wind can be much stronger and blow another way. The animation is sped up.',
+    legendNote: 'No public reanalysis reaches 2025, so each day shows the wind at the same season (Ls) of Mars Year 33 (2016) from OpenMARS: a Mars climate model fed with temperatures and dust measured by Mars Climate Sounder. Weather differs from year to year. It is an average over a Martian day: at a given hour the wind can be much stronger and blow another way. The source gives no uncertainty. The animation is sped up.',
     notice: 'Wind: model, same season in Mars Year 33 (2016), not measured on this day',
     blocked: {
       baseline: 'Off on the seasonal baseline: the wind belongs to single days.',

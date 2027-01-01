@@ -9,7 +9,7 @@ let nextId = 0;
 
 /**
  * One profile: altitude (km above the surface) upwards, total aerosol extinction at 3.2 um across, with the
- * source's uncertainties; levels where the source detected water ice stand out, and the highest one is marked.
+ * source's uncertainties; levels where the source detected water ice stand out.
  * Values are drawn as they are (negative ones are noise around zero). Data and chart: CC BY-SA 4.0.
  */
 @Component({
@@ -42,10 +42,6 @@ let nextId = 0;
               </g>
             }
           </g>
-          @if (g.top; as top) {
-            <line class="top" [attr.x1]="g.x0" [attr.x2]="g.x1" [attr.y1]="top.at" [attr.y2]="top.at" />
-            <text class="top-label" [attr.x]="g.x1" [attr.y]="top.at - 3" text-anchor="end">{{ top.label }}</text>
-          }
           <text class="title" [attr.transform]="'translate(9 ' + (g.y0 + g.y1) / 2 + ') rotate(-90)'" text-anchor="middle">{{ g.short ? t.axisAltitudeShort : t.axisAltitude }}</text>
           <text class="title" [attr.x]="(g.x0 + g.x1) / 2" [attr.y]="g.h - 3" text-anchor="middle">{{ t.axisExtinction }}</text>
         </svg>
@@ -111,14 +107,12 @@ export class AcsChartComponent {
       title: `${r.alt} km · ${r.v} ± ${r.e} km⁻¹` + (r.r !== null ? ` · ${t.radius} ${r.r}${r.re !== null ? ' ± ' + r.re : ''} µm` : '')
     }));
 
-    const top = p.iceTop === null ? null : { at: y(p.iceTop), label: t.iceTop.replace('{km}', String(p.iceTop)) };
     const summary = t.chartSummary
       .replace('{n}', String(rows.length))
       .replace('{from}', String(rows[0]?.alt))
-      .replace('{to}', String(rows[rows.length - 1]?.alt))
-      .replace('{top}', String(p.iceTop ?? '–'));
+      .replace('{to}', String(rows[rows.length - 1]?.alt));
     // A very low window: the axis title has to be shorter than the axis
     const short = h < 135;
-    return { w, h, short, x0, x1, y0, y1, xTicks, yTicks, points, top, summary, line: points.map((q, i) => `${i ? 'L' : 'M'}${q.x} ${q.y}`).join('') };
+    return { w, h, short, x0, x1, y0, y1, xTicks, yTicks, points, summary, line: points.map((q, i) => `${i ? 'L' : 'M'}${q.x} ${q.y}`).join('') };
   });
 }

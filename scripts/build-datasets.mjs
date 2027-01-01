@@ -22,6 +22,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, marsYear } from './lib/util.mjs';
+import { writeErrors } from './lib/errors.mjs';
 import { N, W, compositeCaps, listDayPlanes, lsBin, readClimatology, readDayPlanes, writeDataset } from './lib/grid.mjs';
 
 const OUT = path.join(ROOT, 'src/assets/data/datasets');
@@ -216,6 +217,10 @@ finish(
   },
   mcs
 );
+// Uncertainties of the columns, in their own files (the value files above do not depend on them)
+if (mcsRaw.length && mcsRaw.every(d => d.fields.ice_err)) {
+  writeErrors(path.join(OUT, 'mcs-2025'), { h2o: 0, dust: 1 }, mcsRaw.map(d => ({ date: d.date, err: [d.fields.ice_err, d.fields.dust_err] })));
+} else console.warn('mcs-2025: no error planes, run `node scripts/fetch-mcs.mjs --errors-only`');
 
 /** Sorted sample of a dataset's values over |lat| < 70 (every 5th cell). */
 function sortedValues(days, field = 'value') {

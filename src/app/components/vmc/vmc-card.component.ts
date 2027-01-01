@@ -83,9 +83,12 @@ export class VmcCardComponent {
     return (min < 0 ? t.exiEarlier : t.exiLater).replace('{t}', gap);
   });
 
+  /** The check of this picture: surface markings, else (thin crescents) the edge, no finer than a camera pixel. */
   readonly accuracy = computed(() => {
     const r = this.image()?.registration;
-    return r ? this.i18n.t().vmc.accuracy.replace('{km}', String(Math.max(r.residualKm, r.heldOutKm))) : '';
+    if (!r) return '';
+    const km = r.residualKm !== null && r.patches >= 4 ? r.residualKm : Math.max(11, Math.abs(r.limbOffsetKm ?? 0));
+    return this.i18n.t().vmc.accuracy.replace('{km}', String(km));
   });
 
   readonly wide = computed(() => (this.image()?.map.maxEmissionDeg ?? 0) > (this.vmc.index()?.projection.maxEmissionDeg ?? 90));

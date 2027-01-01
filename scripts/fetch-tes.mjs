@@ -14,13 +14,18 @@
  * Negative single retrievals are kept in the average, as the user guide advises; a negative cell mean is stored as 0.
  * Polar caps: no TES cap edge is used; the MY34-36 seasonal envelope at the same Ls (lib/grid.mjs compositeCaps).
  *
- * Usage: node scripts/fetch-tes.mjs [--from 2001-01-01] [--to 2001-01-31] [--radius 1.5]
+ * Uncertainty (err.json, err-NN.bin.gz): per cell the same-weighted root mean square of the retrievals'
+ * IR_CDOD_UNC, i.e. the typical error of one retrieval there, not divided by sqrt(n) (neighbouring retrievals share
+ * systematic errors). `--errors-only` writes only those files and leaves the maps as they are.
+ *
+ * Usage: node scripts/fetch-tes.mjs [--errors-only] [--from 2001-01-01] [--to 2001-01-31] [--radius 1.5]
  * Writes src/assets/data/datasets/tes-my25/ and adds its entry to datasets/index.json
  * (build-datasets.mjs keeps entries it did not build).
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { CACHE, ROOT, arg, cachedFile, dayRange, fetchBuf, marsYear } from './lib/util.mjs';
+import { CACHE, ROOT, arg, cachedFile, dayRange, fetchBuf, flag, marsYear } from './lib/util.mjs';
+import { writeErrors } from './lib/errors.mjs';
 import { H, N, W, STEP, compositeCaps, latOfRow, lonOfCol, lsBin, readClimatology, writeDataset } from './lib/grid.mjs';
 import { solarLongitude } from '../src/app/core/utils/mars-clock.ts';
 
@@ -65,7 +70,7 @@ for (const f of FILES) {
       continue;
     }
     if (!byDay.has(date)) byDay.set(date, []);
-    byDay.get(date).push({ lat, lon, ls, ice, dust, w: 1 / (unc * unc) });
+    byDay.get(date).push({ lat, lon, ls, ice, dust, unc, w: 1 / (unc * unc) });
   }
 }
 console.log(`${total} retrievals in ${FROM}..${TO}, ${dropped} dropped (uncertainty > ${MAX_UNC})`);
@@ -75,6 +80,7 @@ function grid(points) {
   const ice = new Float64Array(N);
   const dust = new Float64Array(N);
   const den = new Float64Array(N);
+  const var_ = new Float64Array(N);
   for (const p of points) {
     const r0 = Math.max(0, Math.floor((90 - p.lat - RADIUS) / STEP));
     const r1 = Math.min(H - 1, Math.floor((90 - p.lat + RADIUS) / STEP));
@@ -94,11 +100,13 @@ function grid(points) {
         ice[i] += w * p.ice;
         dust[i] += w * p.dust;
         den[i] += w;
+        var_[i] += w * p.unc * p.unc;
       }
     }
   }
   const mean = a => Float32Array.from(a, (v, i) => (den[i] ? Math.max(0, v / den[i]) : NaN));
-  return { value: mean(ice), dust: mean(dust) };
+  const err = Float32Array.from(var_, (v, i) => (den[i] ? Math.sqrt(v / den[i]) : NaN));
+  return { value: mean(ice), dust: mean(dust), err: [err] };
 }
 
 const days = dayRange(FROM, TO)
@@ -109,6 +117,11 @@ const days = dayRange(FROM, TO)
     return { date, ls, my: marsYear(date, ls), ...grid(pts), extra: { profiles: pts.length } };
   });
 if (!days.length) throw new Error('no TES retrievals in the date range');
+const writeTesErrors = () => writeErrors(path.join(ROOT, 'src/assets/data/datasets', ID), { h2o: 0, dust: 0 }, days);
+if (flag('errors-only')) {
+  writeTesErrors();
+  process.exit(0);
+}
 
 const caps = compositeCaps(days, () => null);
 days.forEach((d, i) => (d.cap = caps[i]));
@@ -143,6 +156,7 @@ const meta = writeDataset(
   },
   days
 );
+writeTesErrors();
 
 // ---- manifest entry (same figures as build-datasets.mjs)
 const file = path.join(ROOT, 'src/assets/data/datasets/index.json');

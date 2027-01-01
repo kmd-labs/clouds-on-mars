@@ -30,6 +30,7 @@ const FRAGMENT = `
   uniform vec3 uA[${MAX}];    // its two axes, each divided by the semi-axis (in planet radii)
   uniform vec3 uB[${MAX}];
   uniform int uCount;
+  uniform float uPhotoOpacity;
   varying vec2 vUv;
 
   void main() {
@@ -57,7 +58,7 @@ const FRAGMENT = `
     float v = s.a > 0.001 ? s.r / s.a : 0.0;
     float alpha = smoothstep(0.14, 0.7, v) * near * s.a * 0.94;
     if (alpha < 0.01) discard;
-    gl_FragColor = vec4(mix(vec3(0.45, 0.60, 0.82), vec3(0.93, 0.97, 1.0), smoothstep(0.2, 0.85, v)), alpha);
+    gl_FragColor = vec4(mix(vec3(0.45, 0.60, 0.82), vec3(0.93, 0.97, 1.0), smoothstep(0.2, 0.85, v)), alpha * uPhotoOpacity);
     #include <colorspace_fragment>
   }
 `;
@@ -83,6 +84,7 @@ export class TwilightLayer {
 
   constructor(
     radius: number,
+    opacity: THREE.IUniform<number>,
     globe: THREE.Object3D,
     map: THREE.Object3D,
     private readonly requestRender: () => void
@@ -98,7 +100,8 @@ export class TwilightLayer {
           uC: { value: vectors() },
           uA: { value: vectors() },
           uB: { value: vectors() },
-          uCount: { value: 0 }
+          uCount: { value: 0 },
+          uPhotoOpacity: opacity
         },
         vertexShader: VERTEX,
         fragmentShader: FRAGMENT,

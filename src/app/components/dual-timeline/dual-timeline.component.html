@@ -75,4 +75,25 @@
       </span>
     }
   </div>
+
+  <!-- Events: marks under the scales, clear of the slider's own grab area; seasons as quiet bars behind them -->
+  @if (eventMarks().length || seasonBars().length) {
+    <div class="dt__events" role="group" [attr.aria-label]="eventsName()">
+      @for (b of seasonBars(); track b.id) {
+        <button type="button" class="dt__season" [style.--from]="b.from" [style.--to]="b.to" [title]="b.label" [attr.aria-label]="b.label" (click)="openEvents(b.items)"></button>
+      }
+      @for (r of eventRanges(); track r.id) {
+        <span class="dt__range" [style.--from]="r.from" [style.--to]="r.to" aria-hidden="true"></span>
+      }
+      @for (m of eventMarks(); track m.items[0].id) {
+        <button type="button" class="dt__event" [style.left.px]="m.x" [title]="m.label" [attr.aria-label]="m.label" aria-haspopup="dialog" (click)="openEvents(m.items)">
+          @if (m.items.length > 1) {
+            <span class="dt__count" aria-hidden="true">{{ m.items.length }}</span>
+          } @else {
+            <i class="dt__key dt__key--{{ m.kind }}" aria-hidden="true"></i>
+          }
+        </button>
+      }
+    </div>
+  }
 </div>

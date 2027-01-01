@@ -1,0 +1,160 @@
+@use "variables" as *;
+@use "styles/touch";
+@use "styles/events";
+
+:host {
+  position: fixed;
+  top: 76px;
+  left: 16px;
+  z-index: 23;
+  width: min(340px, calc(100vw - 32px));
+  pointer-events: none;
+
+  @include respond-to("mobile") {
+    top: 64px;
+    left: 10px;
+    width: calc(100vw - 20px);
+  }
+}
+
+.ev {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  max-height: calc(100dvh - var(--dock-inset, 280px) - 90px);
+  overflow-y: auto;
+  color: color("text-main");
+  pointer-events: auto;
+  @include custom-scrollbar;
+
+  @include respond-to("mobile") {
+    max-height: 40dvh;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hud-ice);
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.ev__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ev__heading {
+  min-width: 0;
+}
+
+.ev__kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: var(--hud-caps);
+  text-transform: uppercase;
+  color: color("text-dim");
+}
+
+@include events.keys(".ev__key");
+
+.ev__title {
+  margin: 3px 0 0;
+  color: color("text-bright");
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.ev__when {
+  font-family: var(--font-family-mono);
+  font-size: 12px;
+  color: var(--hud-ice);
+}
+
+.ev__moved {
+  padding: 4px 8px;
+  border-left: 2px solid var(--hud-ice);
+  background: var(--hud-inset);
+  font-size: 12px;
+}
+
+.ev__text {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ev__note,
+.ev__refs {
+  font-size: 12px;
+  line-height: 1.45;
+  color: color("text-dim");
+}
+
+.ev__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ev__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ev__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 5px 4px;
+  border: 0;
+  border-top: 1px solid color("line");
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+
+  span {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+  }
+
+  b {
+    font-weight: 600;
+    color: color("text-bright");
+  }
+
+  small {
+    font-size: 11.5px;
+    color: color("text-dim");
+  }
+
+  &:hover {
+    background: color("btn-hover");
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hud-ice);
+    outline-offset: -2px;
+  }
+}
+
+@include touch.on {
+  .ev__head app-button {
+    @include touch.hit;
+  }
+}

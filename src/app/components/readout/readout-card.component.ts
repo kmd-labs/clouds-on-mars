@@ -4,7 +4,7 @@ import { ButtonComponent } from '@kmd/design-system';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { MarsStateService } from '../../core/services/mars-state.service';
 import { ReadoutService } from '../../core/services/readout.service';
-import { nearestPlace } from '../../core/utils/readout';
+import { CellValue, nearestPlace } from '../../core/utils/readout';
 import { layerSources } from '../../core/utils/layer-text';
 
 interface Card {
@@ -12,6 +12,17 @@ interface Card {
   kind: 'measured' | 'estimated' | 'none' | 'other';
   value: string;
   lines: string[];
+}
+
+/** Wolff et al. 2019: about 0.03 in optical depth, not counting particle size effects. */
+const MARCI_TYPICAL_ERROR = 0.03;
+
+interface Meaning {
+  value: string;
+  text: string[];
+  digits: number;
+  /** An index of ours: it has no uncertainty, and its line says so. */
+  unitless: boolean;
 }
 
 /** The pin on a tapped place and the small card with its value. */
@@ -78,19 +89,55 @@ export class ReadoutCardComponent {
       case 'occurrence':
         return v.share === null
           ? plain(t.noData, 'none', [t.noDataNote])
-          : plain(t.detected, 'estimated', [t.occurrence], `${this.number(v.share * 100, 0)}%`);
+          : plain(t.detected, 'estimated', [`${t.occurrence}. ${t.noUncertainty}`], `${this.number(v.share * 100, 0)}%`);
       default: {
-        const lines = this.meaning(v.value);
-        if (v.kind === 'measured') return plain(t.measured, 'measured', lines.text, lines.value);
+        const m = this.meaning(v.value);
+        // A relative index and the CO₂ index already say that no uncertainty is given
+        const none = (line: string) => (m.unitless ? line : `${line} ${t.noUncertainty}`);
+        if (v.kind === 'measured') {
+          const u = this.uncertainty(v, m);
+          return plain(t.measured, 'measured', [...m.text, ...u.lines], u.value);
+        }
         if (v.kind === 'average') {
-          return plain(t.average, 'measured', [...lines.text, t.lsRange.replace('{from}', String(v.lsFrom)).replace('{to}', String(v.lsTo)), t.averageDays.replace('{days}', String(v.days))], lines.value);
+          const range = t.lsRange.replace('{from}', String(v.lsFrom)).replace('{to}', String(v.lsTo));
+          return plain(t.average, 'measured', [...m.text, range, none(t.averageDays.replace('{days}', String(v.days)) + '.')], m.value);
         }
         const how =
           v.method === 'A' ? t.fromEarlier.replace('{days}', String(v.age)) : v.method === 'C' ? t.interpolated : v.method === 'D' ? t.typical : t.modelled;
-        return plain(t.estimated, 'estimated', [...lines.text, how], lines.value);
+        return plain(t.estimated, 'estimated', [...m.text, none(how)], m.value);
       }
     }
   });
+
+  /**
+   * The value with its ±, written to the same decimal place (two figures of the ±, never finer than the stored value),
+   * and one line saying where the ± comes from, or that there is none.
+   */
+  private uncertainty(v: Extract<CellValue, { kind: 'measured' }>, m: Meaning): { value: string; lines: string[] } {
+    const t = this.i18n.t().readout;
+    const top = v.atTop ? '≥ ' : '';
+    const meta = this.readout.target()!.meta;
+    let value = top + m.value;
+    let note = m.unitless ? '' : t.noUncertainty;
+    let error: number | null = null;
+    if (typeof v.uncertainty === 'number') {
+      error = v.uncertainty;
+      const digits = Math.max(0, Math.min(m.digits, 1 - Math.floor(Math.log10(error))));
+      value = `${top}${this.number(v.value, digits)} ± ${this.number(error, digits)}`;
+      note = t.plusMinus;
+    } else if (v.uncertainty === 'failed') {
+      note = t.uncertaintyFailed;
+    } else if (meta.encoding.kind === 'tau' && this.state.species() === 'h2o') {
+      // MARCI publishes no error per pixel, only a typical one for its method (Wolff et al. 2019)
+      error = MARCI_TYPICAL_ERROR;
+      value = `${top}${this.number(v.value, 2)} ± ≈${this.number(error, 2)}`;
+      note = t.typicalError;
+    }
+    if (error !== null && v.value < error) note += ` ${t.withinError}`;
+    const lines = note ? [note] : [];
+    if (v.atTop) lines.push(t.atTop);
+    return { value, lines };
+  }
 
   constructor() {
     const stop = this.readout.watch((x, y, visible) => {
@@ -118,7 +165,7 @@ export class ReadoutCardComponent {
   }
 
   /** The value in the layer's own unit, and what it means on the colour scale. */
-  private meaning(value: number): { value: string; text: string[] } {
+  private meaning(value: number): Meaning {
     const t = this.i18n.t();
     const meta = this.readout.target()!.meta;
     const species = this.state.species();
@@ -136,7 +183,7 @@ export class ReadoutCardComponent {
     const text = [name, t.readout.onScale.replace('{level}', level).replace('{max}', scale)];
     if (kind === 'index') text.push(t.readout.relative);
     if (kind === 'co2') text.push(t.readout.co2);
-    return { value: this.number(value, digits), text };
+    return { value: this.number(value, digits), text, digits, unitless: kind === 'index' || kind === 'co2' };
   }
 
   private number(v: number, digits: number): string {

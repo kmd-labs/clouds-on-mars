@@ -1,11 +1,11 @@
-import { AfterViewInit, Component, ElementRef, OnDestroy, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { LucideAngularModule, Info } from 'lucide-angular';
 import { ButtonComponent, BreakpointService, SwitcherComponent, SwitcherOption, ThemeService, TooltipDirective } from '@kmd/design-system';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { displayFont } from '../../core/utils/fonts';
 import { HEIGHTS_DATASETS, MarsStateService } from '../../core/services/mars-state.service';
 import { CitedComponent } from '../cited/cited.component';
-import { McsProfilesService, ProfileSection, decodeLog } from '../../core/services/mcs-profiles.service';
+import { McsProfilesService, ProfileSection, decodeError, decodeLog } from '../../core/services/mcs-profiles.service';
 
 type Qty = 'ice' | 'dust' | 'temp';
 type Rgb = [number, number, number];
@@ -74,7 +74,7 @@ export class HeightsComponent implements AfterViewInit, OnDestroy {
   /** 0 = day side, 1 = night side. */
   readonly time = signal<0 | 1>(0);
   readonly aboutOpen = signal(false);
-  readonly hover = signal<{ x: number; y: number; lines: { k: string; v: string }[]; title: string } | null>(null);
+  readonly hover = signal<{ x: number; y: number; lines: { k: string; v: string }[]; notes: string[]; title: string } | null>(null);
 
   readonly dayIdx = computed(() => this.profiles.dayIndex(this.state.frame()?.date));
   readonly dayInfo = computed(() => this.profiles.index()?.days[this.dayIdx()] ?? null);
@@ -132,6 +132,7 @@ export class HeightsComponent implements AfterViewInit, OnDestroy {
   private ro?: ResizeObserver;
   private raf = 0;
   private cell: { lat: number; alt: number } | null = null;
+  private tipAt = { x: 0, y: 0 };
   /** Crossfade between days: the chart as it looked, fading out over the new one. */
   private readonly previous = document.createElement('canvas');
   private drawn: ProfileSection | null = null;
@@ -155,6 +156,14 @@ export class HeightsComponent implements AfterViewInit, OnDestroy {
       this.bp.mobile();
       this.profiles.status();
       this.schedule();
+    });
+    // An open readout gets its ± when the file arrives, and new figures when the day or the quantity changes
+    effect(() => {
+      this.profiles.errorsLoaded();
+      this.i18n.t();
+      this.section();
+      this.qty();
+      untracked(() => this.showTip());
     });
   }
 
@@ -219,6 +228,18 @@ export class HeightsComponent implements AfterViewInit, OnDestroy {
     const li = Math.min(lat.n - 1, Math.floor(((x - L.left) / (L.right - L.left)) * lat.n));
     const ai = Math.min(alt.n - 1, Math.floor(((L.bottom - y) / (L.bottom - L.top)) * alt.n));
     this.cell = { lat: li, alt: ai };
+    this.tipAt = { x: e.clientX, y: e.clientY };
+    this.showTip();
+    this.schedule();
+  }
+
+  /** The box on the bin under the pointer: each value with its ±, or the words that none is given. */
+  private showTip(): void {
+    const sec = this.section();
+    const idx = this.profiles.index();
+    if (!this.cell || !sec || !idx) return;
+    const { lat, alt } = idx.bins;
+    const { lat: li, alt: ai } = this.cell;
     const t = this.i18n.t();
     const h = t.heights;
     const c = li * alt.n + ai;
@@ -227,24 +248,47 @@ export class HeightsComponent implements AfterViewInit, OnDestroy {
     const latText = `${fmtLat(lo)} … ${fmtLat(lo + lat.step)}`;
     const altText = `${ai * alt.step}–${(ai + 1) * alt.step}`;
     const q = this.qty();
+    const errors = this.profiles.errors(this.dayIdx(), this.time());
+    const error = errors ? decodeError(errors[q][c]) : null;
     const lines: { k: string; v: string }[] = [];
+    let within = false;
+    let shown = false;
     const nf = new Intl.NumberFormat(t.htmlLang, { maximumFractionDigits: 0 });
     if (q === 'temp') {
       const tq = sec.temp[c];
-      lines.push({ k: h.temp, v: tq ? `${nf.format(tq + 59 - 273.15)} °C (${nf.format(tq + 59)} K)` : h.noData });
+      // Whole degrees, as the value is stored: a smaller error is said as "under 1"
+      const pm = error === null ? '' : ` ± ${error < 1 ? '<' : ''}${nf.format(Math.max(1, error))}`;
+      shown = !!tq && error !== null;
+      lines.push({ k: h.temp, v: tq ? `${nf.format(tq + 59 - 273.15)}${pm} °C (${nf.format(tq + 59)} K)` : h.noData });
     } else {
       const v = decodeLog((q === 'ice' ? sec.ice : sec.dust)[c]);
       const words = q === 'ice' ? h.iceLevels : h.dustLevels;
       // Level word (nearest of traces / thin / thick on the log scale) plus the value as a plain decimal
       const word = (x: number) => words[Math.max(0, Math.min(2, Math.round(Math.log10(x) + 4)))]; // 1e-4 / 1e-3 / 1e-2
-      const plain = (x: number) => new Intl.NumberFormat(t.htmlLang, { maximumSignificantDigits: 2, maximumFractionDigits: 8 }).format(x);
-      lines.push({ k: q === 'ice' ? h.ice : h.dust, v: v === null ? h.noData : v === 0 || v < 1e-5 * 1.0001 ? h.belowDetection : `${word(v)} · ${plain(v)} /km` });
+      const plain = (x: number, digits?: number) =>
+        new Intl.NumberFormat(t.htmlLang, digits === undefined ? { maximumSignificantDigits: 2, maximumFractionDigits: 8 } : { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(x);
+      // Both to the same decimal place: two figures of the ±
+      const digits = error === null ? undefined : Math.min(8, Math.max(0, 1 - Math.floor(Math.log10(error))));
+      const below = v !== null && (v === 0 || v < 1e-5 * 1.0001);
+      let text = h.noData;
+      if (below) text = h.belowDetection;
+      else if (v !== null) {
+        text = `${word(v)} · ${plain(v, digits)}${error === null ? '' : `\u00a0±\u00a0${plain(error, digits)}`}\u00a0/km`;
+        shown = error !== null;
+        within = error !== null && v < error;
+      }
+      lines.push({ k: q === 'ice' ? h.ice : h.dust, v: text });
     }
     const m = sec.margin[c];
-    if (m) lines.push({ k: h.marginRow, v: `${m - 41 > 0 ? '+' : m - 41 < 0 ? '−' : ''}${Math.abs(m - 41)} °C` });
-    lines.push({ k: h.profilesRow, v: String(sec.count[li]) + (sec.count[li] >= 255 ? '+' : '') });
-    this.hover.set({ x: e.clientX, y: e.clientY, title: h.latHeight.replace('{lat}', latText).replace('{alt}', altText), lines });
-    this.schedule();
+    if (m) lines.push({ k: h.marginRow, v: `${m - 41 > 0 ? '+' : m - 41 < 0 ? '−' : ''}${Math.abs(m - 41)}\u00a0°C` });
+    const n = errors ? errors[`${q}N`][c] : null;
+    if (n) lines.push({ k: h.averagedRow, v: String(n) + (n >= 255 ? '+' : '') });
+    else lines.push({ k: h.profilesRow, v: String(sec.count[li]) + (sec.count[li] >= 255 ? '+' : '') });
+    const notes: string[] = [];
+    if (shown) notes.push(h.plusMinus);
+    if (within) notes.push(h.withinError);
+    if (m) notes.push(h.marginNoError);
+    this.hover.set({ ...this.tipAt, title: h.latHeight.replace('{lat}', latText).replace('{alt}', altText), lines, notes });
   }
 
   clearHover(): void {

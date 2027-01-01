@@ -4,16 +4,11 @@
 @let cv = cov();
 @let ig = imageryLegend();
 
-<!-- A legend in little: the name on its own line (up to two), then the colour bar with its end labels beside it -->
-<ng-template #mini let-title="title" let-from="from" let-to="to" let-ramp="ramp" let-style="style">
-  @if (title) {
-    <span class="dock__mini-name">{{ title }}</span>
+<!-- What must not go unsaid while the scales are folded: estimates on the map, an average for a day, modelled wind -->
+<ng-template #flagList>
+  @for (flag of flags(); track flag.text) {
+    <span class="dock__flag" tabindex="0" [appTooltip]="flag.full">{{ flag.text }}</span>
   }
-  <span class="dock__mini-row">
-    <span>{{ from }}</span>
-    <span [class]="'dock__ramp ' + ramp" [style.background]="style" aria-hidden="true"></span>
-    <span>{{ to }}</span>
-  </span>
 </ng-template>
 
 <!-- After the day's count: about its twilight clouds, or the way to a day that has some -->
@@ -56,7 +51,7 @@
   </div>
 }
 
-<div class="dock glass-panel" [class.dock--mobile]="bp.mobile()" [class.dock--open]="showOptions()" [class.dock--short]="screen.short()" [class.dock--legend-open]="screen.short() && legendOpen()">
+<div class="dock glass-panel" [class.dock--mobile]="bp.mobile()" [class.dock--open]="showOptions()" [class.dock--short]="screen.short()" [class.dock--scales]="scalesOpen() && !heights()">
   @switch (data.status()) {
     @case ('error') {
       <div class="dock__error" role="alert">
@@ -88,6 +83,9 @@
         @if (r) {
           <p class="dock__date dock__date--mars" aria-live="polite"><i>{{ t.mars }}</i><span class="dock__date-text">{{ r.mars }}</span></p>
           <div class="dock__meta">
+            @if (!bp.mobile()) {
+              <ng-container [ngTemplateOutlet]="flagList"></ng-container>
+            }
             <app-day-note-button [sheet]="showOptions()" />
             <!-- Wide screens: the day's count of detected shapes sits in this row, which keeps its height -->
             @if (!bp.tablet() && shapeCount(); as note) {
@@ -162,30 +160,135 @@
             <app-terminator-note [inline]="true" />
           }
           <span class="dock__toggles">
+            @if (!heights()) {
+              <button type="button" class="dock__scales" aria-controls="dock-scales" [attr.aria-expanded]="scalesOpen()" (click)="toggleScales()">
+                <span>{{ t.panel.scales }}</span>
+                @if (occLegend() || legend()) {
+                  <span [class]="'dock__ramp dock__scales-ramp ' + rampClass()" aria-hidden="true"></span>
+                }
+                <lucide-icon [img]="scalesOpen() ? icons.ChevronUp : icons.ChevronDown" [size]="14" aria-hidden="true"></lucide-icon>
+              </button>
+            }
             @if (followOffered()) {
               <app-toggle size="sm" [label]="t.follow" [tooltipText]="t.followHint" [checked]="state.follow()" (checkedChange)="state.setFollow($event)"></app-toggle>
             }
             <app-toggle class="dock__anim" size="sm" [label]="t.animation" [tooltipText]="t.animationHint" [checked]="state.animation()" (checkedChange)="state.setAnimation($event)"></app-toggle>
           </span>
+          @if (bp.mobile() && flags().length) {
+            <span class="dock__flags"><ng-container [ngTemplateOutlet]="flagList"></ng-container></span>
+          }
         </div>
       }
 
-      @if (bp.mobile() && !showOptions() && !heights() && occLegend(); as oc) {
-        <div class="dock__legend dock__legend--compact" role="group" [attr.aria-label]="t.panel.legendTitle">
-          <ng-container [ngTemplateOutlet]="mini" [ngTemplateOutletContext]="{ title: oc.name, from: '0%', to: oc.max, ramp: rampClass() }"></ng-container>
-        </div>
-      } @else if (bp.mobile() && !showOptions() && !heights() && lg) {
-        <!-- Collapsed sheet: a compact legend ramp stays visible -->
-        <div class="dock__legend dock__legend--compact" role="group" [attr.aria-label]="t.panel.legendTitle">
-          <ng-container [ngTemplateOutlet]="mini" [ngTemplateOutletContext]="{ title: lg.name, from: '0 · ' + t.legendThin, to: t.legendThick + ' · ' + lg.max + '+', ramp: rampClass() }"></ng-container>
-        </div>
-      }
+      @if (!heights()) {
+        <!-- "Values and scales": what you see, the colour scales and the coverage. Folded at the start; kept in the page
+             so that it can glide open and shut -->
+        <div id="dock-scales" class="dock__fold" [class.dock__fold--open]="scalesOpen()" [class.dock__fold--still]="!state.animation()">
+          <div class="dock__fold-in">
+          <div class="dock__panel">
+            <!-- Legend(s) on the left, the day's coverage on the right -->
+            <div class="dock__side" [class.dock__side--one]="!!occLegend() || state.isPoints()">
+              <div class="dock__legends">
+                @if (occLegend(); as oc) {
+                  <!-- The occurrence map takes the place of the day's clouds, and its legend that of theirs -->
+                  <div class="dock__legend" role="group" [attr.aria-label]="t.panel.legendTitle">
+                    <span class="dock__legend-head">
+                      <span class="dock__legend-name">{{ oc.name }}</span>
+                      <app-info-tip [label]="oc.name" [text]="oc.about"></app-info-tip>
+                    </span>
+                    <span [class]="'dock__ramp ' + rampClass()" aria-hidden="true"></span>
+                    <span class="dock__ramp-labels"><span>0%</span><span class="mono dock__range">{{ oc.period }}</span><span>{{ oc.max }}</span></span>
+                    <span class="dock__legend-interp">{{ t.shapes.legendInterp }}</span>
+                    <span class="dock__legend-foot">{{ t.shapes.legendSource }} · {{ oc.noData }}</span>
+                  </div>
+                }
 
-      @if (bp.mobile() && !showOptions() && windLg(); as wl) {
-        <!-- Streaks on screen never go unlabelled: the collapsed sheet says what they are and their scale -->
-        <div class="dock__legend dock__legend--compact" role="group" [attr.aria-label]="t.wind.legendTitle">
-          <ng-container [ngTemplateOutlet]="mini" [ngTemplateOutletContext]="{ from: '0', to: wl.top, style: windRamp }"></ng-container>
-          <span class="dock__legend-foot">{{ t.wind.notice }}</span>
+                @if (lg && !occLegend()) {
+                  <div class="dock__legend" role="group" [attr.aria-label]="t.panel.legendTitle">
+                    <span class="dock__legend-head">
+                      <span class="dock__legend-name">{{ lg.name }}</span>
+                      <span class="dock__legend-info" tabindex="0" role="img" [appTooltip]="legendKeysText()" [attr.aria-label]="t.legendKeys">
+                        <lucide-icon [img]="icons.Info" [size]="12" aria-hidden="true"></lucide-icon>
+                      </span>
+                      <span class="dock__quality">
+                        <span class="dock__q" [class.dock__q--est]="!lg.raw">{{ lg.raw ? t.panel.qualityObserved : t.panel.qualityEstimated }}</span>
+                        @if (lg.derived) {
+                          <span class="dock__q dock__q--derived">{{ t.panel.qualityDerived }}</span>
+                        }
+                      </span>
+                    </span>
+                    @if (baselineLine(); as line) {
+                      <span class="dock__legend-base mono" [appTooltip]="line">{{ line }}</span>
+                    }
+                    <span [class]="'dock__ramp ' + rampClass()" aria-hidden="true"></span>
+                    <span class="dock__ramp-labels"><span>0 · {{ t.legendThin }}</span><span class="mono dock__range">{{ lg.range }}</span><span>{{ t.legendThick }} · {{ lg.max }}+</span></span>
+                    <span class="dock__legend-interp">{{ lg.see }}</span>
+                  </div>
+                }
+
+                @if (windLg(); as wl) {
+                  <div class="dock__legend dock__legend--wind" role="group" [attr.aria-label]="t.wind.legendTitle">
+                    <span class="dock__legend-head">
+                      <span class="dock__legend-name">{{ t.wind.legendTitle }}</span>
+                      <app-info-tip [label]="t.wind.legendTitle" [text]="wl.note"></app-info-tip>
+                    </span>
+                    <span class="dock__ramp" [style.background]="windRamp" aria-hidden="true"></span>
+                    <span class="dock__ramp-labels"><span>0 · {{ t.wind.legendCalm }}</span><span class="mono dock__range">{{ wl.top }}</span><span>{{ t.wind.legendStrong }}</span></span>
+                    <span class="dock__legend-interp">{{ wl.levelLine }}</span>
+                    <span class="dock__legend-foot">{{ t.wind.notice }}</span>
+                  </div>
+                }
+
+                @if (ig && !occLegend()) {
+                  <div class="dock__legend dock__legend--imagery" role="group" [attr.aria-label]="t.panel.legendTitle">
+                    <span class="dock__legend-head">
+                      <span class="dock__legend-name">{{ ig.title }}</span>
+                      <app-info-tip [label]="ig.title" [text]="ig.about"></app-info-tip>
+                    </span>
+                    <span class="dock__legend-interp">{{ ig.see }}</span>
+                    @if (state.isPoints()) {
+                      <span class="dock__points">
+                        <span><i class="dock__point" aria-hidden="true"></i>{{ t.acs.keyDay }}</span>
+                        <span><i class="dock__point dock__point--faint" aria-hidden="true"></i>{{ t.acs.keyOther }}</span>
+                      </span>
+                    }
+                    <span class="dock__legend-foot">{{ ig.note }} <app-cited [text]="ig.refs" mode="author" /></span>
+                  </div>
+                }
+              </div>
+
+              <!-- Coverage of this day: observed / estimated / missing cells -->
+              @if (!occLegend() && !state.isPoints()) {
+              <div class="dock__covp" role="group" [attr.aria-label]="cv?.title ?? t.panel.coverageTitle" [class.dock__covp--stale]="cv?.stale">
+                <button type="button" class="dock__covp-head" [attr.aria-expanded]="covOpen()" [attr.aria-label]="covOpen() ? t.panel.covHideDetail : t.panel.covShowDetail" [appTooltip]="cv ? cv.hint + (cv.note ? '. ' + cv.note : '') : t.coverageHint" (click)="covOpen.set(!covOpen())">
+                  <span class="dock__legend-name">{{ cv?.title ?? t.panel.coverageTitle }}</span>
+                  <b class="mono dock__covp-pct">{{ cv ? cv.observedPct : '—' }}</b>
+                  <lucide-icon [img]="covOpen() ? icons.ChevronUp : icons.ChevronDown" [size]="13" aria-hidden="true"></lucide-icon>
+                </button>
+                <span class="dock__covbar" role="img" [attr.aria-label]="cv ? cv.summary : t.loadingDay">
+                  @if (cv) {
+                    <span class="dock__covbar-seg dock__covbar-seg--observed" [style.flex-grow]="cv.rows[0].pct"></span>
+                    <span class="dock__covbar-seg dock__covbar-seg--estimated" [style.flex-grow]="cv.rows[1].pct"></span>
+                    <span class="dock__covbar-seg dock__covbar-seg--missing" [style.flex-grow]="cv.rows[2].pct"></span>
+                  }
+                </span>
+                @if (covOpen()) {
+                  <ul class="dock__covrows">
+                    @for (row of cv?.rows ?? []; track row.key) {
+                      <li>
+                        <span class="dock__swatch" [class]="'dock__swatch dock__swatch--' + row.key" aria-hidden="true"></span>
+                        <span class="dock__covrow-label">{{ row.label }}</span>
+                        <b class="mono">{{ row.count }}</b>
+                        <span class="mono dock__covrow-pct">{{ row.pctText }}</span>
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
+              }
+            </div>
+          </div>
+          </div>
         </div>
       }
 
@@ -209,142 +312,6 @@
         </div>
       }
 
-      @if (!heights() && screen.short()) {
-        <!-- Short screens: the legend and the coverage are folded to the colour bar; the whole strip opens them -->
-        <button type="button" class="dock__strip" [class.dock__strip--two]="(!!windLg() || !!r?.shot) && !legendOpen()" [attr.aria-expanded]="legendOpen()" [attr.aria-label]="stripLabel()" (click)="legendOpen.set(!legendOpen())">
-          @if (legendOpen()) {
-            <span class="dock__strip-text">{{ t.legendFold.hide }}</span>
-          } @else {
-            @if (occLegend(); as oc) {
-              <span class="dock__strip-legend">
-                <ng-container [ngTemplateOutlet]="mini" [ngTemplateOutletContext]="{ title: oc.name, from: '0%', to: oc.max, ramp: rampClass() }"></ng-container>
-              </span>
-            } @else if (lg) {
-              <span class="dock__strip-legend">
-                <ng-container [ngTemplateOutlet]="mini" [ngTemplateOutletContext]="{ title: lg.name, from: '0 · ' + t.legendThin, to: t.legendThick + ' · ' + lg.max + '+', ramp: rampClass() }"></ng-container>
-              </span>
-            } @else if (ig) {
-              <span class="dock__strip-text">{{ ig.title }}</span>
-            }
-            @if (windLg(); as wl) {
-              <!-- Streaks on screen never go unlabelled -->
-              <span class="dock__strip-legend">
-                <ng-container [ngTemplateOutlet]="mini" [ngTemplateOutletContext]="{ title: t.wind.legendTitle, from: '0', to: wl.top, style: windRamp }"></ng-container>
-              </span>
-            }
-            @if (!occLegend() && !state.isPoints() && cv) {
-              <b class="mono dock__strip-pct" [title]="cv.title">{{ cv.observedPct }}</b>
-            }
-          }
-          <lucide-icon [img]="legendOpen() ? icons.ChevronDown : icons.ChevronUp" [size]="14" aria-hidden="true"></lucide-icon>
-        </button>
-      }
-
-      @if (!heights() && (bp.mobile() ? showOptions() : !screen.short() || legendOpen())) {
-        <div class="dock__panel">
-          <!-- Legend(s) on the left, the day's coverage on the right -->
-          <div class="dock__side" [class.dock__side--one]="!!occLegend() || state.isPoints()">
-            <div class="dock__legends">
-              @if (occLegend(); as oc) {
-                <!-- The occurrence map takes the place of the day's clouds, and its legend that of theirs -->
-                <div class="dock__legend" role="group" [attr.aria-label]="t.panel.legendTitle">
-                  <span class="dock__legend-head">
-                    <span class="dock__legend-name">{{ oc.name }}</span>
-                    <app-info-tip [label]="oc.name" [text]="oc.about"></app-info-tip>
-                  </span>
-                  <span [class]="'dock__ramp ' + rampClass()" aria-hidden="true"></span>
-                  <span class="dock__ramp-labels"><span>0%</span><span class="mono dock__range">{{ oc.period }}</span><span>{{ oc.max }}</span></span>
-                  <span class="dock__legend-interp">{{ t.shapes.legendInterp }}</span>
-                  <span class="dock__legend-foot">{{ t.shapes.legendSource }} · {{ oc.noData }}</span>
-                </div>
-              }
-
-              @if (lg && !occLegend()) {
-                <div class="dock__legend" role="group" [attr.aria-label]="t.panel.legendTitle">
-                  <span class="dock__legend-head">
-                    <span class="dock__legend-name">{{ lg.name }}</span>
-                    <span class="dock__legend-info" tabindex="0" role="img" [appTooltip]="legendKeysText()" [attr.aria-label]="t.legendKeys">
-                      <lucide-icon [img]="icons.Info" [size]="12" aria-hidden="true"></lucide-icon>
-                    </span>
-                    <span class="dock__quality">
-                      <span class="dock__q" [class.dock__q--est]="!lg.raw">{{ lg.raw ? t.panel.qualityObserved : t.panel.qualityEstimated }}</span>
-                      @if (lg.derived) {
-                        <span class="dock__q dock__q--derived">{{ t.panel.qualityDerived }}</span>
-                      }
-                    </span>
-                  </span>
-                  @if (baselineLine(); as line) {
-                    <span class="dock__legend-base mono" [appTooltip]="line">{{ line }}</span>
-                  }
-                  <span [class]="'dock__ramp ' + rampClass()" aria-hidden="true"></span>
-                  <span class="dock__ramp-labels"><span>0 · {{ t.legendThin }}</span><span class="mono dock__range">{{ lg.range }}</span><span>{{ t.legendThick }} · {{ lg.max }}+</span></span>
-                  <span class="dock__legend-interp">{{ lg.interp }}</span>
-                </div>
-              }
-
-              @if (windLg(); as wl) {
-                <div class="dock__legend dock__legend--wind" role="group" [attr.aria-label]="t.wind.legendTitle">
-                  <span class="dock__legend-head">
-                    <span class="dock__legend-name">{{ t.wind.legendTitle }}</span>
-                    <app-info-tip [label]="t.wind.legendTitle" [text]="wl.note"></app-info-tip>
-                  </span>
-                  <span class="dock__ramp" [style.background]="windRamp" aria-hidden="true"></span>
-                  <span class="dock__ramp-labels"><span>0 · {{ t.wind.legendCalm }}</span><span class="mono dock__range">{{ wl.top }}</span><span>{{ t.wind.legendStrong }}</span></span>
-                  <span class="dock__legend-interp">{{ wl.levelLine }}</span>
-                  <span class="dock__legend-foot">{{ t.wind.notice }}</span>
-                </div>
-              }
-
-              @if (ig && !occLegend()) {
-                <div class="dock__legend dock__legend--imagery" role="group" [attr.aria-label]="t.panel.legendTitle">
-                  <span class="dock__legend-head">
-                    <span class="dock__legend-name">{{ ig.title }}</span>
-                    <app-info-tip [label]="ig.title" [text]="ig.about"></app-info-tip>
-                  </span>
-                  <span class="dock__legend-interp">{{ ig.body }}</span>
-                  @if (state.isPoints()) {
-                    <span class="dock__points">
-                      <span><i class="dock__point" aria-hidden="true"></i>{{ t.acs.keyDay }}</span>
-                      <span><i class="dock__point dock__point--faint" aria-hidden="true"></i>{{ t.acs.keyOther }}</span>
-                    </span>
-                  }
-                  <span class="dock__legend-foot">{{ ig.note }} <app-cited [text]="ig.refs" mode="author" /></span>
-                </div>
-              }
-            </div>
-
-            <!-- Coverage of this day: observed / estimated / missing cells -->
-            @if (!occLegend() && !state.isPoints()) {
-            <div class="dock__covp" role="group" [attr.aria-label]="cv?.title ?? t.panel.coverageTitle" [class.dock__covp--stale]="cv?.stale">
-              <button type="button" class="dock__covp-head" [attr.aria-expanded]="covOpen()" [attr.aria-label]="covOpen() ? t.panel.covHideDetail : t.panel.covShowDetail" [appTooltip]="cv ? cv.hint + (cv.note ? '. ' + cv.note : '') : t.coverageHint" (click)="covOpen.set(!covOpen())">
-                <span class="dock__legend-name">{{ cv?.title ?? t.panel.coverageTitle }}</span>
-                <b class="mono dock__covp-pct">{{ cv ? cv.observedPct : '—' }}</b>
-                <lucide-icon [img]="covOpen() ? icons.ChevronUp : icons.ChevronDown" [size]="13" aria-hidden="true"></lucide-icon>
-              </button>
-              <span class="dock__covbar" role="img" [attr.aria-label]="cv ? cv.summary : t.loadingDay">
-                @if (cv) {
-                  <span class="dock__covbar-seg dock__covbar-seg--observed" [style.flex-grow]="cv.rows[0].pct"></span>
-                  <span class="dock__covbar-seg dock__covbar-seg--estimated" [style.flex-grow]="cv.rows[1].pct"></span>
-                  <span class="dock__covbar-seg dock__covbar-seg--missing" [style.flex-grow]="cv.rows[2].pct"></span>
-                }
-              </span>
-              @if (covOpen()) {
-                <ul class="dock__covrows">
-                  @for (row of cv?.rows ?? []; track row.key) {
-                    <li>
-                      <span class="dock__swatch" [class]="'dock__swatch dock__swatch--' + row.key" aria-hidden="true"></span>
-                      <span class="dock__covrow-label">{{ row.label }}</span>
-                      <b class="mono">{{ row.count }}</b>
-                      <span class="mono dock__covrow-pct">{{ row.pctText }}</span>
-                    </li>
-                  }
-                </ul>
-              }
-            </div>
-            }
-          </div>
-        </div>
-      }
     }
     @default {
       <p class="dock__status" role="status">

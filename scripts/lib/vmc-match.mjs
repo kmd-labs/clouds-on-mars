@@ -47,11 +47,13 @@ function blurMasked(v, ok, r) {
 
 /** Image detail (red channel over its local mean); NaN outside the usable disc. */
 function highPass(frame, limb) {
+  // a fitted circle { px, py, r }, or the limb cone of a SPICE view
+  const onDisc = limb.inside ? (x, y) => limb.inside(x, y, 0.975) : (x, y) => Math.hypot(x - limb.px, y - limb.py) < limb.r * 0.975;
   const peak = [...frame.lum.filter((_, i) => i % 11 === 0)].sort((a, b) => a - b)[Math.floor((W * H) / 11 * 0.99)];
   const ok = new Uint8Array(W * H);
   for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
     const i = y * W + x;
-    ok[i] = frame.red[i] > 0.1 * peak && Math.hypot(x - limb.px, y - limb.py) < limb.r * 0.975 ? 1 : 0;
+    ok[i] = frame.red[i] > 0.1 * peak && onDisc(x, y) ? 1 : 0;
   }
   const bg = blurMasked(frame.red, ok, 9);
   return Float32Array.from(frame.red, (x, i) => (ok[i] && bg[i] > 0 ? Math.max(-0.2, Math.min(0.2, x / bg[i] - 1)) : NaN));
@@ -142,7 +144,19 @@ export function patchOffsets(pts, hp, proj, size = 14) {
       if (c > best[0]) best = [c, dy, dx];
     }
     if (best[0] < 0.4 || Math.abs(best[1]) >= 240 || Math.abs(best[2]) >= 240) continue;
-    out.push({ lat: g[0].lat, lon: g[0].lon, c: best[0], dy: best[1], dx: best[2], km: Math.hypot(best[1], best[2]) });
+    // below the 10 km search step: vertex of a parabola through the peak and its neighbours
+    const [, by, bx] = best;
+    const sub = at => {
+      const m = at(-10), p = at(10), d = m - 2 * best[0] + p;
+      return d < 0 ? Math.max(-5, Math.min(5, (5 * (m - p)) / d)) : 0;
+    };
+    const dy = by + sub(s => correlate(g, hp, proj, [by + s, bx])), dx = bx + sub(s => correlate(g, hp, proj, [by, bx + s]));
+    const c = g.reduce((a, p) => [a[0] + p.n[0], a[1] + p.n[1], a[2] + p.n[2]], [0, 0, 0]);
+    out.push({
+      lat: g[0].lat, lon: g[0].lon, c: best[0], dy, dx, km: Math.hypot(dy, dx),
+      // patch centre and mean surface radius, for the camera calibration
+      centre: { lat: Math.atan2(c[2], Math.hypot(c[0], c[1])) / RAD, lon: Math.atan2(c[1], c[0]) / RAD, r: g.reduce((a, p) => a + p.r, 0) / g.length }
+    });
   }
   return out;
 }

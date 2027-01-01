@@ -11,7 +11,7 @@ const MAX_CHUNKS = 24;
 const MAX_BASELINES = 6;
 
 /** gunzip unless the server already inflated it (GitHub Pages serves .gz as-is; dev servers may not). */
-async function fetchBytes(url: string): Promise<Uint8Array> {
+export async function fetchBytes(url: string): Promise<Uint8Array> {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
   const raw = new Uint8Array(await r.arrayBuffer());

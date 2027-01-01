@@ -32,6 +32,7 @@
     @if (legendTech()) {
       <span class="heights__legend-tech">{{ legendTech() }}</span>
     }
+    @if (!bp.mobile()) { <span class="heights__legend-tech heights__side">{{ t.panel.sideView }}</span> }
   </div>
   @if (note()) {
     <p class="heights__note">{{ h.switchedNote }}</p>
@@ -50,10 +51,13 @@
 </div>
 
 @if (hover(); as hv) {
-  <div class="heights__tip glass-panel" [style.left.px]="hv.x" [style.top.px]="hv.y" role="status">
+  <div class="heights__tip glass-panel" [style.--tip-x.px]="hv.x" [style.top.px]="hv.y" role="status">
     <b>{{ hv.title }}</b>
     @for (l of hv.lines; track l.k) {
       <span><i>{{ l.k }}</i><span class="mono">{{ l.v }}</span></span>
+    }
+    @for (n of hv.notes; track n) {
+      <small>{{ n }}</small>
     }
   </div>
 }

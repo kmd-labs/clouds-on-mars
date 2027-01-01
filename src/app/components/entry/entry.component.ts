@@ -1,7 +1,7 @@
-import { Component, ElementRef, HostListener, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, afterNextRender, afterRenderEffect, computed, inject, signal, untracked, viewChild } from '@angular/core';
 import { SplashService } from '@kmd/design-system';
 import { HERO_IMAGE } from '../../core/constants/hero';
-import { LucideAngularModule, ArrowRight, X, ExternalLink } from 'lucide-angular';
+import { LucideAngularModule, ArrowRight, X } from 'lucide-angular';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { Lang } from '../../core/i18n/i18n.types';
 import { marsClock } from '../../core/utils/mars-clock';
@@ -10,11 +10,14 @@ import { MarsStateService } from '../../core/services/mars-state.service';
 import { CloudsDataService } from '../../core/services/clouds-data.service';
 import { MapCodeService } from '../../core/services/map-code.service';
 import { ANALOGUES, CIRCULATION, GLANCE, HEIGHTS } from '../../core/constants/earth-mars';
-import { CREDITS, DATASET_ROWS, GAP_MODES, INSTRUMENT_NOTES, InstrumentNote, LAYERS, LIMITATIONS, PIPELINE, PRODUCT_NOTES, QUALITY, SHAPES, TOPICS } from '../../core/constants/science';
+import { CREDITS, DATASET_ROWS, LIMITATIONS, SHAPES, TOPICS } from '../../core/constants/science';
+import { HOW_IDS, HOW_PREFIX, HowId } from '../../core/constants/how-pages';
+import { HowPageComponent } from '../how/how-page.component';
+import { HowRoute } from '../how/how-route';
 import { REFERENCES } from '../../core/constants/references';
-import { WIND_LAYER_READY } from '../../core/services/wind.service';
 import { COLOUR_SCALE, CYCLE, DAY_PANELS } from '../../core/constants/figures-data';
 import { CitedComponent, followedCite } from '../cited/cited.component';
+import { DataTimelineComponent } from '../data-timeline/data-timeline.component';
 
 /** The landing slides up to reveal the map (ms; the SCSS uses the same). */
 const EXPLORE_MS = 700;
@@ -49,47 +52,6 @@ const LS_APHELION = 71;
 
 const fill = (text: string, values: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (m, k) => String(values[k] ?? m));
 
-/** Ls of perihelion (closest to the Sun); aphelion is 180° later (Ls ≈ 71°). */
-const LS_PERIHELION = 251;
-/** Orbit diagram (viewBox 260 × 200): semi-major axis, and the eccentricity drawn (real: 0.093; exaggerated for legibility). */
-const ORB = { cx: 130, cy: 100, a: 100, e: 0.2 };
-
-const f1 = (n: number) => +n.toFixed(1);
-
-/**
- * Geometry of the orbit diagram, seen from above the north pole (counter-clockwise motion), with perihelion on the left.
- * Position at Ls: true anomaly = Ls - 251°, radius from the Sun r = p / (1 + e cos(anomaly)).
- */
-function buildOrbit(todayLs: number) {
-  const { cx, cy, a, e } = ORB;
-  const b = a * Math.sqrt(1 - e * e);
-  const p = a * (1 - e * e);
-  const sx = cx - a * e; // the Sun sits at a focus, on the perihelion side
-  const at = (ls: number, scale = 1) => {
-    const nu = ((ls - LS_PERIHELION) * Math.PI) / 180;
-    const phi = Math.PI + nu;
-    const r = (p / (1 + e * Math.cos(nu))) * scale;
-    return { x: f1(sx + r * Math.cos(phi)), y: f1(cy - r * Math.sin(phi)) };
-  };
-  const spoke = (ls: number) => {
-    const end = at(ls, 1.13);
-    return { ls, x2: end.x, y2: end.y, label: at(ls, 1.27) };
-  };
-  return {
-    rx: f1(a),
-    ry: f1(b),
-    cx,
-    cy,
-    sun: { x: f1(sx), y: cy },
-    peri: { x: f1(cx - a), y: cy },
-    aph: { x: f1(cx + a), y: cy },
-    mars: at(todayLs),
-    spokes: [0, 90, 180, 270].map(spoke),
-    /** Season names at the middle of each quarter of the orbit (Ls 45, 135, 225, 315). */
-    seasons: [45, 135, 225, 315].map(ls => at(ls, 0.5))
-  };
-}
-
 interface DatasetRow {
   id: string;
   quantity: { en: string; pl: string };
@@ -108,7 +70,7 @@ interface DatasetRow {
 @Component({
   selector: 'app-entry',
   standalone: true,
-  imports: [LucideAngularModule, CitedComponent],
+  imports: [LucideAngularModule, CitedComponent, HowPageComponent, DataTimelineComponent],
   templateUrl: './entry.component.html',
   styleUrl: './entry.component.scss'
 })
@@ -118,7 +80,10 @@ export class EntryComponent {
   private readonly data = inject(CloudsDataService);
   private readonly splash = inject(SplashService);
   private readonly mapCode = inject(MapCodeService);
-  readonly icons = { ArrowRight, X, ExternalLink };
+  readonly icons = { ArrowRight, X };
+  readonly route = inject(HowRoute);
+  readonly howIds = HOW_IDS;
+  readonly howHref = HOW_PREFIX;
 
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
 
@@ -129,12 +94,6 @@ export class EntryComponent {
   readonly heightTicks = [0, 20, 40, 60, 80, 100];
   readonly analogues = ANALOGUES;
   readonly circulation = CIRCULATION;
-  readonly instruments = INSTRUMENT_NOTES;
-  readonly products = PRODUCT_NOTES;
-  readonly pipeline = PIPELINE.filter(p => WIND_LAYER_READY || !p.wind);
-  readonly layers = LAYERS;
-  readonly quality = QUALITY;
-  readonly gapModes = GAP_MODES;
   readonly limitations = LIMITATIONS;
   readonly credits = CREDITS;
   readonly refs = REFERENCES;
@@ -160,21 +119,6 @@ export class EntryComponent {
   monthYear(iso: string): string {
     return new Intl.DateTimeFormat(this.i18n.t().htmlLang, { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso));
   }
-
-  /** Mars's date today (read once when the landing opens). */
-  private readonly clock = marsClock(Date.now());
-  /** "Mars today": Ls, Martian Year, northern season and sol of the year. */
-  readonly now = computed(() => {
-    const t = this.i18n.t();
-    const c = this.clock;
-    return {
-      ls: `${Math.floor(c.ls)}°`,
-      line: fill(t.landing.today.line, { my: c.my, season: t.seasonsNorthern[northernSeason(c.ls)], sol: c.solOfYear })
-    };
-  });
-  /** Orbit diagram geometry (the same for every language). */
-  readonly orbit = buildOrbit(this.clock.ls);
-  readonly orbitSeasons = ['spring', 'summer', 'autumn', 'winter'] as const;
 
   readonly lang = computed(() => (this.i18n.lang() === 'pl' ? 'pl' : 'en'));
   readonly leaving = signal(false);
@@ -250,9 +194,41 @@ export class EntryComponent {
   constructor() {
     const stats = this.loadStats();
     afterNextRender(() => {
-      this.scroller()?.nativeElement.focus({ preventScroll: true });
+      // A subpage takes the focus itself (its title)
+      if (!this.route.page()) this.scroller()?.nativeElement.focus({ preventScroll: true });
       void this.reportReady(stats);
     });
+    // Back from a subpage: the introduction where it was left, or the section asked for in the bar
+    let left: HowId | null = this.route.page();
+    afterRenderEffect(() => {
+      const page = this.route.page();
+      untracked(() => {
+        const el = this.scroller()?.nativeElement;
+        if (page || !left || !el) {
+          left = page ?? left;
+          return;
+        }
+        const section = this.route.section;
+        this.route.section = null;
+        el.querySelector<HTMLElement>(`[data-how="${left}"]`)?.focus({ preventScroll: true });
+        if (section) this.scrollTo(section, true);
+        else el.scrollTop = this.route.scrollY;
+        left = null;
+      });
+    });
+  }
+
+  openHow(e: MouseEvent, id: HowId): void {
+    // Modified clicks keep the browser's behaviour (a new tab)
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    this.route.open(id, this.scroller()?.nativeElement.scrollTop ?? 0);
+  }
+
+  /** A link of the top bar: to a section of the introduction, leaving a subpage if one is open. */
+  goSection(id: string): void {
+    if (this.route.page()) this.route.back(id);
+    else this.scrollTo(id);
   }
 
   /** Tell the loading screen when the hero can be shown whole: picture decoded, font loaded, figures read. */
@@ -295,18 +271,11 @@ export class EntryComponent {
     return new Intl.DateTimeFormat(this.i18n.t().htmlLang, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso));
   }
 
-  /** "Images used in this period: 620." (from the dataset's statistics; empty until they are loaded). */
-  countLine(note: InstrumentNote): string {
-    const c = note.count;
-    const n = c && this.data.index()?.datasets.find(d => d.id === c.dataset)?.stats?.[c.key];
-    return c && n ? fill(c.text[this.lang()], { n: this.num(n) }) : '';
-  }
-
   onScroll(): void {
     const el = this.scroller()?.nativeElement;
     if (el) {
       this.scrolled.set(el.scrollTop > el.clientHeight * 0.6);
-      this.trackSection(el);
+      if (!this.route.page()) this.trackSection(el);
     }
   }
 
@@ -336,13 +305,13 @@ export class EntryComponent {
     else if (right > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = right - nav.clientWidth + 16;
   }
 
-  scrollTo(id: string): void {
+  scrollTo(id: string, atOnce = false): void {
     const el = this.scroller()?.nativeElement;
     const target = el?.querySelector<HTMLElement>(`#${id}`);
     if (!el || !target) return;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const top = id === 'top' ? 0 : target.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop - this.barHeight(el);
-    el.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
+    el.scrollTo({ top, behavior: atOnce || reduce ? 'auto' : 'smooth' });
   }
 
   readonly followed = followedCite;
@@ -396,6 +365,7 @@ export class EntryComponent {
   }
 
   private close(): void {
+    if (this.route.page()) this.route.leftForMap(this.scroller()?.nativeElement.scrollTop ?? 0);
     this.state.entryDone.set(true);
     this.state.entry.set(null);
     this.leaving.set(false);

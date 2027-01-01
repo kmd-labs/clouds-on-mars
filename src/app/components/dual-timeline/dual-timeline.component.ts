@@ -3,6 +3,10 @@ import { MarsStateService } from '../../core/services/mars-state.service';
 import { FrameInfo } from '../../core/models/clouds.model';
 import { northernSeason } from '../../core/utils/mars-season';
 import { timePositions } from '../../core/utils/shots';
+import { EVENTS, MarsEvent } from '../../core/constants/events';
+import { EventItem, EventsService } from '../../core/services/events.service';
+import { dayMs, eventSpan, seasonSpans } from '../../core/utils/events';
+import { I18nService } from '../../core/i18n/i18n.service';
 
 interface Tick {
   /** 0..1 along the track. */
@@ -32,6 +36,23 @@ export interface DualTimelineLabels {
   ariaLabel: string;
   /** Template for hover text inside a gap, `{n}` = missing days, e.g. "{n} days without observations". */
   gapLabel?: string;
+}
+
+/** One mark of the events lane: one event, or several that stand too close to tell apart. */
+interface EventMark {
+  /** Centre, px from the left edge. */
+  x: number;
+  kind: string;
+  items: EventItem[];
+  label: string;
+}
+
+interface SeasonBar {
+  id: string;
+  from: number;
+  to: number;
+  items: EventItem[];
+  label: string;
 }
 
 interface Gap {
@@ -224,6 +245,91 @@ export class DualTimelineComponent {
     }
     return this.fit(out);
   });
+
+  // ---- events (EventsService): marks and season bands in a lane of their own, under the Earth scale
+
+  private readonly events = inject(EventsService);
+  private readonly i18n = inject(I18nService);
+
+  /** First and last day of the frames. */
+  private readonly days = computed(() => {
+    const fr = this.frames();
+    return fr.length < 2 ? null : { first: fr[0].date.slice(0, 10), last: fr[fr.length - 1].date.slice(0, 10) };
+  });
+
+  /** 0..1 along the track of an instant, between the frames round it. */
+  private posOfTime(t: number): number {
+    const fr = this.frames();
+    let k = 0;
+    while (k < fr.length - 2 && Date.parse(fr[k + 1].date) <= t) k++;
+    const a = Date.parse(fr[k].date);
+    const b = Date.parse(fr[k + 1].date);
+    return this.pos(k + Math.max(0, Math.min(1, (t - a) / Math.max(1, b - a))));
+  }
+
+  private readonly inRange = computed<{ e: MarsEvent; from: string; to: string }[]>(() => {
+    const d = this.days();
+    if (!d || !this.events.marksOn()) return [];
+    return EVENTS.filter(e => !e.global && !e.season)
+      .map(e => ({ e, ...eventSpan(e) }))
+      .filter(s => s.to >= d.first && s.from <= d.last)
+      .sort((a, b) => a.from.localeCompare(b.from));
+  });
+
+  readonly eventMarks = computed<EventMark[]>(() => {
+    const w = this.width();
+    const lang = this.i18n.lang() === 'pl' ? 'pl' : 'en';
+    const format = new Intl.DateTimeFormat(this.labels().lang, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    const out: { x: number; list: { e: MarsEvent; from: string; to: string; x: number }[] }[] = [];
+    for (const s of this.inRange()) {
+      const x = 8 + this.posOfTime(dayMs(s.e.day ?? s.from) + 432e5) * (w - 16);
+      out.push({ x, list: [{ ...s, x }] });
+      // Marks keep a finger's width apart: nearer ones become one with a count
+      while (out.length > 1 && out[out.length - 1].x - out[out.length - 2].x < 26) {
+        const b = out.pop()!;
+        const a = out[out.length - 1];
+        a.list.push(...b.list);
+        a.x = a.list.reduce((sum, i) => sum + i.x, 0) / a.list.length;
+      }
+    }
+    return out.map(({ x, list }) => ({
+      x: Math.max(12, Math.min(w - 12, x)),
+      kind: list[0].e.kind,
+      items: list.map(({ e, from, to }) => ({ id: e.id, span: { from, to } })),
+      label: list.length === 1
+        ? `${list[0].e.title[lang]}, ${format.format(new Date(list[0].e.day ?? list[0].from))}`
+        : `${this.i18n.t().events.count.replace('{n}', String(list.length))}: ${list.map(i => i.e.title[lang]).join(', ')}`
+    }));
+  });
+
+  /** Thin lines under the marks for events that lasted days. */
+  readonly eventRanges = computed(() =>
+    this.inRange()
+      .filter(s => s.to > s.from)
+      .map(s => ({ id: s.e.id, from: this.posOfTime(dayMs(s.from)), to: this.posOfTime(dayMs(s.to) + 864e5) }))
+  );
+
+  readonly seasonBars = computed<SeasonBar[]>(() => {
+    const d = this.days();
+    if (!d || !this.events.mapOn()) return [];
+    const lang = this.i18n.lang() === 'pl' ? 'pl' : 'en';
+    return EVENTS.filter(e => e.season).flatMap(e =>
+      seasonSpans(e, d.first, d.last).map(span => ({
+        id: e.id + span.from,
+        from: this.posOfTime(dayMs(span.from)),
+        to: this.posOfTime(dayMs(span.to) + 864e5),
+        items: [{ id: e.id, span }],
+        label: e.title[lang]
+      }))
+    // A sliver at an end of the line cannot be seen or tapped
+    ).filter(b => (b.to - b.from) * this.width() >= 10);
+  });
+
+  readonly eventsName = computed(() => this.i18n.t().events.toggle);
+
+  openEvents(items: EventItem[]): void {
+    this.events.openMarks(items);
+  }
 
   /** Calendar holes: consecutive frames more than one UTC day apart. */
   readonly gaps = computed<Gap[]>(() => {

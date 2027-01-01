@@ -1,0 +1,499 @@
+@use "variables" as *;
+@use "../entry/sheet";
+
+@include sheet.sheet;
+
+:host {
+  display: block;
+  padding-bottom: 64px;
+}
+
+// The page's own column: a narrower measure than the introduction's tables
+.how-page {
+  max-width: 900px;
+  padding-top: 16px;
+
+  h1 {
+    margin: 4px 0 12px;
+    font-size: clamp(28px, 4vw, 40px);
+    font-weight: 700;
+    line-height: 1.12;
+    color: color("text-bright");
+    outline: none;
+  }
+
+  h2 {
+    margin-top: 36px;
+    font-size: clamp(21px, 2.4vw, 25px);
+  }
+}
+
+// Two columns need no repeated heading on phones: the value stands under its name
+.table td:not([data-label]) {
+  @include respond-to("mobile") {
+    display: block;
+
+    &::before {
+      content: none;
+    }
+  }
+}
+
+.back {
+  margin: 0 0 8px;
+
+  .textlink {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    text-decoration: none;
+  }
+}
+
+.answer {
+  max-width: 62ch;
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.method {
+  margin: 0 0 14px;
+  padding-left: 22px;
+
+  > li {
+    margin-bottom: 14px;
+
+    &::marker {
+      font-family: var(--font-family-mono);
+      color: color("text-dim");
+    }
+  }
+
+  h4 {
+    margin-bottom: 4px;
+  }
+}
+
+.links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    padding: 2px 0;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    overflow-wrap: anywhere;
+
+    @include respond-to("tablet") {
+      min-height: 40px;
+    }
+  }
+
+  .mono {
+    font-size: 13px;
+  }
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 40px;
+  padding-top: 16px;
+  border-top: 1px solid color("line-strong");
+  font-family: var(--font-display);
+
+  &__link {
+    display: flex;
+    flex-direction: column;
+    min-height: 44px;
+
+    small {
+      font-family: var(--font-family);
+      font-size: 12px;
+      color: color("text-dim");
+    }
+
+    &--next {
+      margin-left: auto;
+      text-align: right;
+    }
+  }
+}
+
+figure {
+  margin: 12px 0 16px;
+
+  figcaption {
+    max-width: sheet.$measure;
+    margin: 8px 0 0;
+    font-size: 13px;
+    line-height: 1.55;
+    color: color("text-desc");
+
+    b {
+      margin-right: 4px;
+    }
+  }
+}
+
+// ---- the worked example: four pictures of the same cut, at most their own size
+.cut {
+  &__row {
+    display: flex;
+    gap: 14px;
+
+    > div {
+      flex: 0 1 265px;
+      min-width: 0;
+    }
+  }
+
+  &__name {
+    margin: 0 0 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: color("text-bright");
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid color("line-strong");
+    background: #2a303c;
+    image-rendering: pixelated;
+  }
+}
+
+.bar-km {
+  display: block;
+  margin-top: 5px;
+  padding-top: 2px;
+  border-top: 2px solid color("text-desc");
+  font-family: var(--font-family-mono);
+  font-size: 11px;
+  color: color("text-desc");
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px 20px;
+  max-width: sheet.$measure;
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: color("text-desc");
+
+  &__grey {
+    display: block;
+    width: 265px;
+    max-width: 100%;
+
+    i {
+      display: block;
+      height: 10px;
+      background: linear-gradient(90deg, #000, #fff);
+      border: 1px solid color("line-strong");
+    }
+  }
+
+  // The scale is a square root: 500 of 2000 kR lies half way
+  &__ticks {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-family-mono);
+    font-size: 11px;
+  }
+
+  &__mid {
+    transform: translateX(-30%);
+  }
+}
+
+// ---- why a cloud is lit: a schematic
+.geo svg {
+  display: block;
+  width: 100%;
+  max-width: 600px;
+  height: auto;
+
+  text {
+    font-family: var(--font-family);
+    font-size: 12.5px;
+    fill: color("text-main");
+  }
+}
+
+.geo {
+  &__day {
+    fill: color("surface-muted");
+    stroke: color("line-strong");
+  }
+
+  &__night {
+    fill: rgba(0, 0, 0, 0.55);
+  }
+
+  &__shadow {
+    fill: rgba(0, 0, 0, 0.45);
+  }
+
+  &__edge,
+  &__terminator {
+    stroke: color("line-strong");
+    stroke-dasharray: 2 4;
+  }
+
+  &__ray {
+    stroke: #ffd25e;
+    stroke-width: 1.2;
+  }
+
+  &__head {
+    fill: #ffd25e;
+  }
+
+  &__sight {
+    stroke: var(--hud-ice);
+    stroke-dasharray: 5 4;
+  }
+
+  &__h {
+    stroke: var(--hud-ice);
+    stroke-width: 2.5;
+  }
+
+  &__ground,
+  &__cloud,
+  &__craft {
+    fill: var(--hud-ice);
+  }
+}
+
+// ---- one row of the grid, as a chart
+.chart svg {
+  display: block;
+  width: 100%;
+  max-width: 600px;
+  height: auto;
+
+  text {
+    font-family: var(--font-family-mono);
+    font-size: 11.5px;
+    fill: color("text-desc");
+  }
+
+  path {
+    fill: none;
+  }
+}
+
+.chart {
+  &__cloud {
+    fill: var(--hud-ice-soft);
+  }
+
+  &__grid {
+    stroke: color("line");
+  }
+
+  &__axis {
+    stroke: color("line-strong");
+  }
+
+  &__measured {
+    stroke: var(--hud-ice);
+    stroke-width: 2;
+  }
+
+  &__glow {
+    stroke: color("info");
+    stroke-width: 1.6;
+    stroke-dasharray: 6 4;
+  }
+
+  &__limit {
+    stroke: color("text-dim");
+    stroke-width: 1.4;
+    stroke-dasharray: 1.5 3;
+  }
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: color("text-desc");
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  i {
+    width: 20px;
+    border-top: 2px solid var(--hud-ice);
+  }
+
+  &__glow {
+    border-top: 2px dashed color("info") !important;
+  }
+
+  &__limit {
+    border-top: 2px dotted color("text-dim") !important;
+  }
+
+  &__cloud {
+    height: 10px;
+    border: 0 !important;
+    background: var(--hud-ice-soft);
+  }
+}
+
+// ---- "Mars today": the orbit and its caption (moved here from the first screen)
+.today {
+  display: grid;
+  grid-template-columns: 210px 1fr;
+  gap: 18px;
+  align-items: center;
+  margin: 28px 0 0;
+  padding: 16px 0 0;
+  border-top: 1px solid color("line");
+
+  &__cap {
+    font-size: 12px;
+    line-height: 1.55;
+    color: color("text-desc");
+
+    .mono {
+      font-size: 13px;
+      color: color("text-bright");
+    }
+  }
+
+  @include respond-to("mobile") {
+    grid-template-columns: 1fr;
+
+    .orbit {
+      max-width: 260px;
+    }
+  }
+}
+
+.orbit {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+
+  &__path {
+    fill: none;
+    stroke: color("line-strong");
+    stroke-width: 1.4;
+  }
+
+  &__spoke {
+    stroke: color("line-strong");
+    stroke-dasharray: 2 4;
+  }
+
+  &__lsmark {
+    font-family: var(--font-family-mono);
+    font-size: 14px;
+    fill: color("text-desc");
+  }
+
+  &__season {
+    font-size: 14px;
+    fill: color("text-desc");
+    paint-order: stroke;
+    stroke: color("bg-deep");
+    stroke-width: 4px;
+    stroke-linejoin: round;
+  }
+
+  &__mark {
+    fill: color("bg-deep");
+    stroke: color("text-dim");
+    stroke-width: 1.4;
+  }
+
+  &__leader {
+    stroke: color("text-dim");
+    stroke-dasharray: 1 3;
+    opacity: 0.7;
+  }
+
+  &__apsis {
+    font-size: 14px;
+    fill: color("text-dim");
+  }
+
+  &__sun {
+    fill: #ffd25e;
+  }
+
+  &__mars {
+    fill: color("accent");
+    stroke: #fff;
+    stroke-width: 1;
+  }
+}
+
+// Instrument and product notes: columns of labelled paragraphs
+.notes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 40px;
+
+  &--three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @include respond-to("tablet") {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .entry {
+    border-top: 1px solid color("line-strong");
+    padding-top: 12px;
+  }
+
+  .defs {
+    display: block;
+    font-size: 13.5px;
+
+    dt {
+      padding: 8px 0 0;
+      border: 0;
+      font-size: 12px;
+      color: color("text-dim");
+    }
+
+    dd {
+      padding: 0;
+      border: 0;
+    }
+  }
+}
+
+.ext {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 12px;
+}

@@ -38,17 +38,17 @@ const ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 const base=Buffer.alloc(W*H*3),glow=Buffer.alloc(W*H*3);const mix=(p,q,t)=>p.map((v,i)=>v+(q[i]-v)*t);
 const line=(v,step,gx,gy,w)=>{const g=Math.hypot(gx,gy)/step;const f=Math.abs(v/step-Math.round(v/step));return (1-ss(w*.5,w*.5+1,f/Math.max(g,1e-9)))*(1-ss(.22,.5,g))};
 for(let j=0;j<H;j++)for(let i=0;i<W;i++){const k=j*W+i;const dist=Math.hypot(i+.5-CX,j+.5-CY)/R;let c=[4,7,14],gl=[0,0,0];
- // stage: a slight blue depth behind the planet
- const amb=Math.exp(-Math.max(0,dist-1)*2.4);c=[4+7*amb,7+15*amb,14+34*amb];
- if(dist>=1){const h=Math.exp(-(dist-1)*26);c=[c[0]+60*h*.55,c[1]+125*h*.55,c[2]+215*h*.55]}
- else{const e=E[k],t=ss(-6000,14000,e);c=mix([5,13,31],[30,58,104],t);const sh=.38+Hs[k]*1.02;c=c.map(v=>v*sh);
+ // stage: a slight warm depth behind the planet
+ const amb=Math.exp(-Math.max(0,dist-1)*2.4);c=[6+24*amb,8+8*amb,14+6*amb];
+ if(dist>=1){const h=Math.exp(-(dist-1)*26);c=[c[0]+205*h*.55,c[1]+98*h*.55,c[2]+64*h*.55]}
+ else{const e=E[k],t=ss(-6000,14000,e);c=mix([46,17,13],[124,50,33],t);const sh=.42+Hs[k]*.96;c=c.map(v=>v*sh);
   const kx=i>0&&i<W-1&&!isNaN(E[k-1])&&!isNaN(E[k+1])?(E[k+1]-E[k-1])/2:1e6,ky=j>0&&j<H-1&&!isNaN(E[k-W])&&!isNaN(E[k+W])?(E[k+W]-E[k-W])/2:1e6;
-  const limb=ss(.08,.45,Z[k]);let L=Math.max(line(e,1000,kx,ky,.9)*.42,line(e,5000,kx,ky,1.7)*.85)*limb;
-  const gla=line(La[k],30,(La[k]-(La[k-1]||La[k])),(La[k]-(La[k-W]||La[k])),1.1)*.16*limb;
-  const lc=[126,180,255];c=mix(c,lc,Math.max(L*.95,gla));gl=lc.map(v=>v*L*.3);
-  const x=Cl[k]/.62,al=Math.pow(ss(.06,.95,x),.8)*.93;const cc=mix([88,146,238],[248,252,255],ss(.2,1.05,x));const shade=.86+.2*Math.min(1,Math.max(0,Hs[k]));
+  const limb=ss(.08,.45,Z[k]);let L=Math.max(line(e,1000,kx,ky,.9)*.17,line(e,5000,kx,ky,1.5)*.5)*limb;
+  const gla=line(La[k],30,(La[k]-(La[k-1]||La[k])),(La[k]-(La[k-W]||La[k])),1.1)*.1*limb;
+  const lc=[246,186,146];c=mix(c,lc,Math.max(L*.95,gla));gl=lc.map(v=>v*L*.3);
+  const x=Cl[k]/.62,al=Math.pow(ss(.06,.95,x),.8)*.93;const cc=mix([214,160,146],[255,252,249],ss(.2,1.05,x));const shade=.86+.2*Math.min(1,Math.max(0,Hs[k]));
   c=mix(c,cc.map(v=>Math.min(255,v*shade)),al);gl=gl.map((v,q)=>v*(1-al)+cc[q]*al*al*.42);
-  const rim=Math.pow(1-Z[k],3.2);c=[c[0]+105*rim,c[1]+165*rim,c[2]+240*rim];gl=[gl[0]+50*rim,gl[1]+95*rim,gl[2]+160*rim];
+  const rim=Math.pow(1-Z[k],3.2);c=[c[0]+205*rim,c[1]+104*rim,c[2]+70*rim];gl=[gl[0]+130*rim,gl[1]+56*rim,gl[2]+32*rim];
   const nx=(i-CX)/R,ny=(j-CY)/R;const lit=.52+.55*ss(-.75,.7,-nx*.62-ny*.5+Z[k]*.55);c=c.map(v=>v*lit)}
  for(let q=0;q<3;q++){base[k*3+q]=Math.min(255,Math.max(0,c[q]+Math.random()*1.4-.7));glow[k*3+q]=Math.min(255,gl[q])}}
 const R3={raw:{width:W,height:H,channels:3}};const g1=await sharp(glow,R3).blur(6).raw().toBuffer(),g2=await sharp(glow,R3).blur(34).raw().toBuffer();

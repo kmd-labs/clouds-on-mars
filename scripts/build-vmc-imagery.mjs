@@ -1,31 +1,36 @@
 #!/usr/bin/env node
 /**
- * The map-projected Mars Express VMC pictures already shipped in src/assets/data/vmc/ (scripts/fetch-vmc.mjs) as a
- * picture dataset: one transparent lon/lat image per day, the format of imagery/iuvs-color. Offline, no downloads.
+ * The Mars Express VMC pictures listed in src/assets/data/vmc/ (scripts/fetch-vmc.mjs) as a picture dataset: one
+ * transparent lon/lat image per day, the format of imagery/iuvs-color. Offline, but needs that script's cache.
  *
- * DISPLAY IMAGERY, NOT A MEASUREMENT. Pixels are resampled (bilinear) from the 5 px/deg maps to 0.25 deg; nothing is
- * filled or stretched. Where two pictures of one day overlap, the one that saw the point at the lower emission angle
- * wins (computed from the sub-spacecraft point and distance, spherical Mars). Days without a picture are absent.
+ * DISPLAY IMAGERY, NOT A MEASUREMENT. Each camera frame is projected straight onto the grid written here (one cubic
+ * interpolation, held within the neighbouring pixels); nothing is filled or sharpened. Where two pictures of one day
+ * overlap, the one that saw the point at the lower emission angle wins. Days without a picture are absent.
  * Licence of the pictures: CC BY-NC 3.0 IGO, credit "ESA, A. Sanchez-Lavega" (non-commercial).
  *
- * Usage: node scripts/build-vmc-imagery.mjs [--quality 85]
+ * Usage: node scripts/build-vmc-imagery.mjs [--ppd 8] [--quality 100]
  * Writes src/assets/data/imagery/vmc-2025/<date>.webp and index.json.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 import { ROOT, arg, marsYear, upsertImagery } from './lib/util.mjs';
+import { readJson } from './lib/vmc-io.mjs';
+import { RAD, RM, dot, unit, loadElevation, spiceView } from './lib/vmc-geom.mjs';
+import { cleanFrame, projectFrame } from './lib/vmc-project.mjs';
 
 const SRC = path.join(ROOT, 'src/assets/data/vmc');
 const OUT = path.join(ROOT, 'src/assets/data/imagery/vmc-2025');
-const QUALITY = Number(arg('quality', 85));
-const W = 1440;
-const H = 720;
-const STEP = 0.25;
-const RM = 3389.5; // km
-const RAD = Math.PI / 180;
+const QUALITY = Number(arg('quality', 100));
+// 8 px/deg = 7.4 km at the equator, against 11 km image pixels (6.6 km on 29 Nov); the app holds several days in memory
+const PPD = Number(arg('ppd', 8));
+const W = 360 * PPD;
+const H = 180 * PPD;
 
 const src = JSON.parse(fs.readFileSync(path.join(SRC, 'index.json'), 'utf8'));
+const { model, poses } = readJson('spice-poses.json');
+const picks = new Map(readJson('picks.json').map(p => [p.id, p]));
+const elev = await loadElevation();
 const byDay = new Map();
 for (const im of src.images) {
   const d = im.utc.slice(0, 10);
@@ -41,49 +46,26 @@ for (const [date, images] of [...byDay].sort(([a], [b]) => a.localeCompare(b))) 
   const out = Buffer.alloc(W * H * 4);
   const best = new Float32Array(W * H).fill(Infinity); // emission angle of the picture that owns the cell
   for (const im of images) {
-    const { data, info } = await sharp(path.join(SRC, im.map.file)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-    const { west, east, north, south } = im.map.extent;
-    const sx = info.width / (east - west);
-    const sy = info.height / (north - south);
-    const sLat = im.subSpacecraft.lat * RAD;
-    const sLon = im.subSpacecraft.lonE * RAD;
-    for (let row = 0; row < H; row++) {
-      const lat = 90 - (row + 0.5) * STEP;
-      if (lat > north || lat < south) continue;
-      const fy = Math.max(0, Math.min(info.height - 1, (north - lat) * sy - 0.5));
-      for (let col = 0; col < W; col++) {
-        const lon = -180 + (col + 0.5) * STEP;
-        const dl = (((lon - west) % 360) + 360) % 360; // degrees east of the map's west edge (handles the antimeridian)
-        if (dl > east - west) continue;
-        const fx = Math.max(0, Math.min(info.width - 1, dl * sx - 0.5));
-        const x0 = Math.floor(fx);
-        const y0 = Math.floor(fy);
-        const tx = fx - x0;
-        const ty = fy - y0;
-        const acc = [0, 0, 0];
-        let alpha = 0;
-        for (const [x, y, w] of [[x0, y0, (1 - tx) * (1 - ty)], [x0 + 1, y0, tx * (1 - ty)], [x0, y0 + 1, (1 - tx) * ty], [x0 + 1, y0 + 1, tx * ty]]) {
-          const i = (Math.min(y, info.height - 1) * info.width + Math.min(x, info.width - 1)) * 4;
-          const a = (w * data[i + 3]) / 255;
-          alpha += a;
-          for (let c = 0; c < 3; c++) acc[c] += a * data[i + c];
-        }
-        if (alpha < 0.5) continue;
-        // emission angle: angle at the surface point between its normal and the direction to the spacecraft
-        const cg = Math.sin(lat * RAD) * Math.sin(sLat) + Math.cos(lat * RAD) * Math.cos(sLat) * Math.cos(lon * RAD - sLon);
-        const emission = Math.atan2(Math.sqrt(Math.max(0, 1 - cg * cg)), cg - RM / im.distanceKm) / RAD;
-        const k = row * W + col;
-        if (emission >= best[k]) continue;
-        best[k] = emission;
-        for (let c = 0; c < 3; c++) out[k * 4 + c] = Math.round(acc[c] / alpha);
-        out[k * 4 + 3] = 255;
-      }
+    const p = picks.get(im.productId), view = spiceView(poses[im.productId], model);
+    const m = projectFrame(p, view, cleanFrame(p, view).v, elev, { maxEmission: im.map.maxEmissionDeg, ppd: PPD });
+    const left = Math.round((m.extent.west + 180) * PPD), top = Math.round((90 - m.extent.north) * PPD);
+    for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) {
+      const i = (y * m.width + x) * 4;
+      if (m.data[i + 3] < 128) continue;
+      const lat = 90 - (top + y + 0.5) / PPD, lon = -180 + (left + x + 0.5) / PPD;
+      const n = unit(lat, lon), w = view.obs.pos.map((v, c) => v - n[c] * RM);
+      const emission = Math.acos(Math.min(1, dot(w, n) / Math.hypot(...w))) / RAD;
+      const k = (top + y) * W + left + x;
+      if (emission >= best[k]) continue;
+      best[k] = emission;
+      for (let c = 0; c < 3; c++) out[k * 4 + c] = m.data[i + c];
+      out[k * 4 + 3] = 255;
     }
   }
   let seen = 0;
   for (let k = 0; k < W * H; k++) if (out[k * 4 + 3]) seen++;
   const file = `${date}.webp`;
-  const buf = await sharp(out, { raw: { width: W, height: H, channels: 4 } }).webp({ quality: QUALITY, alphaQuality: 100, effort: 5 }).toBuffer();
+  const buf = await sharp(out, { raw: { width: W, height: H, channels: 4 } }).webp({ quality: QUALITY, alphaQuality: 100, smartSubsample: true, effort: 6 }).toBuffer();
   fs.writeFileSync(path.join(OUT, file), buf);
   total += buf.length;
   const ls = images.reduce((a, i) => a + i.ls, 0) / images.length;

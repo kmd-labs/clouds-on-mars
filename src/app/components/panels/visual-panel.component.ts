@@ -6,6 +6,7 @@ import { ShapesService } from '../../core/services/shapes.service';
 import { TerminatorService } from '../../core/services/terminator.service';
 import { VmcService } from '../../core/services/vmc.service';
 import { AcsService } from '../../core/services/acs.service';
+import { TwilightService } from '../../core/services/twilight.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { InfoTipComponent } from '../info/info-tip.component';
 import { BASEMAPS, Basemap, CloudStyle, INDEX_SCALES, isBriefing, Layers, MarsStateService, ShapeClass, ShapePeriod, SPEEDS, STYLES, View } from '../../core/services/mars-state.service';
@@ -34,6 +35,7 @@ export class VisualPanelComponent {
   readonly shapes = inject(ShapesService);
   readonly vmc = inject(VmcService);
   readonly acs = inject(AcsService);
+  private readonly twilight = inject(TwilightService);
 
   readonly terminator = inject(TerminatorService);
   /** Why the switch is off here, or what it shows. */
@@ -63,6 +65,22 @@ export class VisualPanelComponent {
   });
 
   readonly heights = computed(() => this.state.view() === 'heights');
+
+  /** The two opacity sliders; one with nothing of its kind on screen is off. */
+  readonly sliders = computed(() => {
+    const t = this.i18n.t().opacity;
+    // The cloud layer draws, per side of the screen, a data map or a picture; the occurrence map replaces both
+    const drawn = this.state.layers().clouds && !this.state.isPoints();
+    const occurrence = !!this.shapes.map();
+    const main = !!this.data.meta()?.imagery;
+    const sides = [main, this.state.compareId() ? !!this.data.compareMeta()?.imagery : main];
+    const maps = drawn && (occurrence || sides.includes(false));
+    const photos = (drawn && !occurrence && sides.includes(true)) || this.twilight.halves().length > 0;
+    return [
+      { key: 'maps', label: t.maps, value: this.state.cloudOpacity, off: !maps },
+      { key: 'photos', label: t.photos, value: this.state.photoOpacity, off: !photos }
+    ];
+  });
 
   readonly viewOptions = computed<SwitcherOption<View>[]>(() => {
     const t = this.i18n.t();

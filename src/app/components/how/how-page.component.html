@@ -1,0 +1,374 @@
+@let t = i18n.t();
+@let g = t.landing;
+@let l = lang();
+@let p = page();
+
+<article class="section how-page">
+  <p class="back">
+    <button type="button" class="textlink" (click)="back()">
+      <lucide-icon [img]="icons.ArrowLeft" [size]="14" aria-hidden="true"></lucide-icon>
+      {{ tr(ui.back) }}
+    </button>
+  </p>
+  <h1 #title tabindex="-1">{{ t.how.titles[id()] }}</h1>
+  <p class="answer"><app-cited [text]="p.answer[l]"></app-cited></p>
+
+  <h2>{{ tr(ui.method) }}</h2>
+  @for (b of p.method; track $index) {
+    @switch (b.kind) {
+      @case ('h') {
+        <h3>{{ b.text[l] }}</h3>
+      }
+      @case ('p') {
+        <p class="prose"><app-cited [text]="b.text[l]"></app-cited></p>
+      }
+      @case ('steps') {
+        <ol class="method">
+          @for (s of b.steps; track $index) {
+            <li>
+              @if (s.title) {
+                <h4>{{ s.title[l] }}</h4>
+              }
+              @if (s.text) {
+                <p class="prose"><app-cited [text]="s.text[l]"></app-cited></p>
+              }
+              @if (s.figure) {
+                @switch (s.figure) {
+                  @case ('tw-cut') {
+                    <figure class="cut">
+                      <div class="cut__row">
+                        <div>
+                          <p class="cut__name">{{ l === 'pl' ? 'Skan, jak zmierzony' : 'The scan as measured' }}</p>
+                          <img src="assets/figures/how/tw-scan.webp" [attr.width]="tw.width" [attr.height]="tw.height" loading="lazy" decoding="async"
+                            [alt]="l === 'pl' ? 'Jasny brzeg strony dziennej po lewej słabnie w stronę nocy; pośrodku osobna jasna plama.' : 'A bright day side on the left fading towards the night; a separate bright patch in the middle.'" />
+                          <span class="bar-km" [style.width.%]="(500 / tw.acrossKm) * 100">500 km</span>
+                        </div>
+                      </div>
+                      <div class="key">
+                        <span class="key__grey"><i aria-hidden="true"></i><span class="key__ticks"><span>0</span><span class="key__mid">500</span><span>≥ {{ tw.topKr }} kR</span></span></span>
+                        <span>{{ l === 'pl' ? 'W poziomie: kąt zenitalny Słońca ' + num(tw.szaFrom) + '–' + num(tw.szaTo) + '° (noc po prawej), ok. ' + tw.acrossKm + ' km. W pionie: wzdłuż granicy dnia i nocy, ok. ' + tw.alongKm + ' km. Przezroczyste: nie obserwowano.' : 'Across: solar zenith angle ' + num(tw.szaFrom) + '–' + num(tw.szaTo) + '° (night to the right), about ' + tw.acrossKm + ' km. Down: along the day–night line, about ' + tw.alongKm + ' km. Blank: not observed.' }}</span>
+                      </div>
+                      <figcaption><b>{{ tr(ui.figure) }} {{ figureNo('tw-cut') }}.</b> {{ l === 'pl' ? 'MAVEN/IUVS, orbita 24917, 1 grudnia 2025, 295–312 nm. Szarość rośnie z pierwiastkiem radiancji; ta sama skala na rysunkach obok.' : 'MAVEN/IUVS, orbit 24917, 1 December 2025, 295–312 nm. Grey grows with the square root of the radiance; the same scale in the pictures that follow.' }}</figcaption>
+                    </figure>
+                  }
+                  @case ('tw-glow') {
+                    <figure class="cut">
+                      <div class="cut__row">
+                        <div>
+                          <p class="cut__name">{{ l === 'pl' ? 'Oszacowana poświata' : 'Estimated twilight glow' }}</p>
+                          <img src="assets/figures/how/tw-glow.webp" [attr.width]="tw.width" [attr.height]="tw.height" loading="lazy" decoding="async" [alt]="l === 'pl' ? 'Gładka poświata słabnąca w stronę nocy.' : 'A smooth glow fading towards the night.'" />
+                        </div>
+                        <div>
+                          <p class="cut__name">{{ l === 'pl' ? 'To, co zostaje' : 'What remains' }}</p>
+                          <img src="assets/figures/how/tw-rest.webp" [attr.width]="tw.width" [attr.height]="tw.height" loading="lazy" decoding="async" [alt]="l === 'pl' ? 'Po odjęciu poświaty zostaje jasna plama i ziarnisty szum.' : 'With the glow removed, a bright patch and grainy noise remain.'" />
+                        </div>
+                      </div>
+                      <figcaption><b>{{ tr(ui.figure) }} {{ figureNo('tw-glow') }}.</b> {{ l === 'pl' ? 'Poświata i różnica: skan minus poświata (wartości ujemne jako czarne). Ziarno po lewej i prawej to szum.' : 'The glow, and the scan minus the glow (negative values drawn black). The grain to either side is noise.' }}</figcaption>
+                    </figure>
+                  }
+                  @case ('tw-outline') {
+                    <figure class="cut">
+                      <div class="cut__row">
+                        <div>
+                          <p class="cut__name">{{ l === 'pl' ? 'Obrysowana chmura' : 'The cloud, outlined' }}</p>
+                          <img src="assets/figures/how/tw-outline.webp" [attr.width]="tw.width" [attr.height]="tw.height" loading="lazy" decoding="async" [alt]="l === 'pl' ? 'Niebieski obrys wokół jasnej plamy.' : 'A blue outline around the bright patch.'" />
+                          <span class="bar-km" [style.width.%]="(500 / tw.acrossKm) * 100">500 km</span>
+                        </div>
+                      </div>
+                      <figcaption><b>{{ tr(ui.figure) }} {{ figureNo('tw-outline') }}.</b> {{ l === 'pl' ? 'Komórki spełniające progi, obrysowane na różnicy.' : 'The cells that pass the thresholds, outlined on what remains.' }}</figcaption>
+                    </figure>
+                  }
+                }
+              }
+            </li>
+          }
+        </ol>
+      }
+      @case ('figure') {
+        @if (b.figure === 'geometry') {
+          <figure class="geo">
+            <svg viewBox="0 0 420 220" role="img" [attr.aria-label]="l === 'pl' ? 'Promienie Słońca mijają planetę; chmura nad nocną stroną wystaje ponad cień i jest oświetlona.' : 'Sunlight passes the planet; a cloud over the night side stands above the shadow and is lit.'">
+              <defs>
+                <marker id="how-ray" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path class="geo__head" d="M0 0 L8 4 L0 8Z" /></marker>
+                <clipPath id="how-night"><rect x="200" y="0" width="220" height="220" /></clipPath>
+              </defs>
+              <rect class="geo__shadow" x="200" y="70" width="220" height="150" />
+              <circle class="geo__day" cx="200" cy="330" r="260" />
+              <circle class="geo__night" cx="200" cy="330" r="260" clip-path="url(#how-night)" />
+              <line class="geo__edge" x1="200" y1="70" x2="420" y2="70" />
+              <line class="geo__terminator" x1="200" y1="70" x2="200" y2="220" />
+              <line class="geo__ray" x1="6" y1="24" x2="408" y2="24" marker-end="url(#how-ray)" />
+              <line class="geo__ray" x1="6" y1="44" x2="292" y2="44" marker-end="url(#how-ray)" />
+              <line class="geo__ray" x1="6" y1="70" x2="192" y2="70" marker-end="url(#how-ray)" />
+              <line class="geo__ray" x1="6" y1="110" x2="52" y2="110" marker-end="url(#how-ray)" />
+              <line class="geo__sight" x1="282" y1="7" x2="344" y2="114" />
+              <line class="geo__h" x1="289" y1="86" x2="294.6" y2="70" />
+              <circle class="geo__ground" cx="289" cy="86" r="2.5" />
+              <ellipse class="geo__cloud" cx="304" cy="44" rx="13" ry="6" />
+              <rect class="geo__craft" x="276" y="2" width="11" height="7" />
+              <text x="8" y="16">{{ l === 'pl' ? 'światło Słońca' : 'sunlight' }}</text>
+              <text x="320" y="48">{{ l === 'pl' ? 'chmura' : 'cloud' }}</text>
+              <text x="268" y="13" text-anchor="end">MAVEN</text>
+              <text x="298" y="82">h</text>
+              <text x="206" y="64">{{ l === 'pl' ? 'skraj cienia' : 'shadow edge' }}</text>
+              <text x="412" y="100" text-anchor="end">{{ l === 'pl' ? 'cień' : 'shadow' }}</text>
+              <text x="190" y="200" text-anchor="end">{{ l === 'pl' ? 'dzień' : 'day' }}</text>
+              <text x="210" y="200">{{ l === 'pl' ? 'noc' : 'night' }}</text>
+            </svg>
+            <figcaption><b>{{ tr(ui.figure) }} {{ figureNo('geometry') }}.</b> {{ l === 'pl' ? 'Schemat, bez zachowania skali. Grunt pod chmurą jest w cieniu, chmura nie. Przerywana linia to linia widzenia instrumentu; h to najmniejsza oświetlona wysokość nad gruntem tuż pod chmurą.' : 'Schematic, not to scale. The ground under the cloud is in shadow, the cloud is not. Dashed: the instrument’s line of sight; h is the lowest lit height above the ground directly under the cloud.' }}</figcaption>
+          </figure>
+        } @else if (b.figure === 'tw-profile') {
+          <figure class="chart">
+            <svg [attr.viewBox]="'0 0 ' + chart.w + ' ' + chart.h" role="img" [attr.aria-label]="l === 'pl' ? 'Wykres radiancji względem kąta zenitalnego Słońca: zmierzona jasność, poświata i próg.' : 'Radiance against solar zenith angle: measured brightness, the glow and the threshold.'">
+              <rect class="chart__cloud" [attr.x]="chart.cloud.x" [attr.y]="chart.top" [attr.width]="chart.cloud.width" [attr.height]="chart.bottom - chart.top" />
+              @for (k of chart.yTicks; track k.v) {
+                <line class="chart__grid" [attr.x1]="chart.left" [attr.x2]="chart.right" [attr.y1]="k.y" [attr.y2]="k.y" />
+                <text [attr.x]="chart.left - 5" [attr.y]="k.y + 4" text-anchor="end">{{ k.v }}</text>
+              }
+              @for (k of chart.xTicks; track k.v) {
+                <text [attr.x]="k.x" [attr.y]="chart.bottom + 16" text-anchor="middle">{{ k.v }}°</text>
+              }
+              <line class="chart__axis" [attr.x1]="chart.left" [attr.x2]="chart.right" [attr.y1]="chart.bottom" [attr.y2]="chart.bottom" />
+              <path class="chart__glow" [attr.d]="chart.glow" />
+              <path class="chart__limit" [attr.d]="chart.limit" />
+              <path class="chart__measured" [attr.d]="chart.measured" />
+              <text x="4" y="12">kR</text>
+              <text [attr.x]="chart.right" [attr.y]="chart.h - 6" text-anchor="end">{{ l === 'pl' ? 'kąt zenitalny Słońca (noc w prawo)' : 'solar zenith angle (night to the right)' }}</text>
+            </svg>
+            <div class="legend">
+              <span><i class="legend__measured" aria-hidden="true"></i>{{ l === 'pl' ? 'zmierzone, wygładzone' : 'measured, smoothed' }}</span>
+              <span><i class="legend__glow" aria-hidden="true"></i>{{ l === 'pl' ? 'poświata' : 'glow' }}</span>
+              <span><i class="legend__limit" aria-hidden="true"></i>{{ l === 'pl' ? 'próg (od 96°)' : 'threshold (from 96°)' }}</span>
+              <span><i class="legend__cloud" aria-hidden="true"></i>{{ l === 'pl' ? 'komórki chmury' : 'cells of the cloud' }}</span>
+            </div>
+            <figcaption><b>{{ tr(ui.figure) }} {{ figureNo('tw-profile') }}.</b> {{ l === 'pl' ? 'Radiancja 295–312 nm w jednym wierszu siatki, skala logarytmiczna.' : 'Radiance at 295–312 nm along one row of the grid, logarithmic scale.' }}</figcaption>
+          </figure>
+        } @else if (b.figure === 'orbit') {
+          <figure class="today">
+            <svg class="orbit" viewBox="-6 -24 290 268" role="img" [attr.aria-label]="g.today.orbit">
+              <ellipse class="orbit__path" [attr.cx]="orbit.cx" [attr.cy]="orbit.cy" [attr.rx]="orbit.rx" [attr.ry]="orbit.ry" />
+              @for (s of orbit.spokes; track s.ls) {
+                <line class="orbit__spoke" [attr.x1]="orbit.sun.x" [attr.y1]="orbit.sun.y" [attr.x2]="s.x2" [attr.y2]="s.y2" />
+                <text class="orbit__lsmark" [attr.x]="s.label.x" [attr.y]="s.label.y + 3" text-anchor="middle">{{ s.ls }}°</text>
+              }
+              @for (name of orbitSeasons; track name; let i = $index) {
+                <text class="orbit__season" [attr.x]="orbit.seasons[i].x" [attr.y]="orbit.seasons[i].y + 4" text-anchor="middle">{{ t.seasons[name] }} {{ t.northernShort }}</text>
+              }
+              <!-- perihelion / aphelion, labelled below the orbit on dotted leaders -->
+              <circle class="orbit__mark" [attr.cx]="orbit.peri.x" [attr.cy]="orbit.peri.y" r="2.6" />
+              <circle class="orbit__mark" [attr.cx]="orbit.aph.x" [attr.cy]="orbit.aph.y" r="2.6" />
+              <line class="orbit__leader" [attr.x1]="orbit.peri.x" [attr.y1]="orbit.peri.y + 5" [attr.x2]="orbit.peri.x" y2="224" />
+              <line class="orbit__leader" [attr.x1]="orbit.aph.x" [attr.y1]="orbit.aph.y + 5" [attr.x2]="orbit.aph.x" y2="224" />
+              <text class="orbit__apsis" x="-4" y="238" text-anchor="start">{{ g.today.perihelion }}</text>
+              <text class="orbit__apsis" x="280" y="238" text-anchor="end">{{ g.today.aphelion }}</text>
+              <circle class="orbit__sun" [attr.cx]="orbit.sun.x" [attr.cy]="orbit.sun.y" r="6" />
+              <circle class="orbit__mars" [attr.cx]="orbit.mars.x" [attr.cy]="orbit.mars.y" r="6" />
+            </svg>
+            <figcaption class="today__cap">
+              <b>{{ tr(ui.figure) }} {{ figureNo('orbit') }}.</b> {{ g.today.title }}:
+              <span class="mono">{{ g.today.lsName }} {{ now().ls }}</span>. {{ now().line }}.
+              <app-cited [text]="g.today.note"></app-cited>
+            </figcaption>
+          </figure>
+        }
+      }
+      @case ('table') {
+        <table class="table table--stack">
+          @if (b.caption) {
+            <caption>{{ b.caption[l] }}</caption>
+          }
+          <thead>
+            <tr>
+              @for (h of b.head; track $index) {
+                <th scope="col">{{ h[l] }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of b.rows; track $index) {
+              <tr>
+                @for (c of r; track $index) {
+                  @if ($first) {
+                    <th scope="row">{{ c[l] }}</th>
+                  } @else {
+                    <td [attr.data-label]="b.head.length > 2 ? b.head[$index][l] : null"><app-cited [text]="c[l]"></app-cited></td>
+                  }
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+      @case ('defs') {
+        <dl class="defs">
+          @for (q of b.items; track q.name.en) {
+            <dt>{{ q.name[l] }}</dt>
+            <dd><app-cited [text]="q.text[l]"></app-cited></dd>
+          }
+        </dl>
+      }
+      @case ('instruments') {
+        <div class="notes">
+          @for (ins of b.notes; track ins.id) {
+            <article class="entry">
+              <h4>{{ ins.name[l] }}</h4>
+              <dl class="defs">
+                <dt>{{ tr(ui.measures) }}</dt>
+                <dd><app-cited [text]="ins.measures[l]"></app-cited></dd>
+                <dt>{{ tr(ui.steps) }}</dt>
+                <dd>
+                  <ol>
+                    @for (s of ins.steps; track s.en) {
+                      <li><app-cited [text]="s[l]"></app-cited></li>
+                    }
+                  </ol>
+                  @if (countLine(ins); as line) {
+                    <p>{{ line }}</p>
+                  }
+                </dd>
+                <dt>{{ tr(ui.limitation) }}</dt>
+                <dd><app-cited [text]="ins.limitation[l]"></app-cited></dd>
+                <dt>{{ tr(ui.references) }}</dt>
+                <dd>
+                  <app-cited [text]="ins.sources[l]"></app-cited>
+                  <a class="ext" [href]="ins.archive" target="_blank" rel="noopener">{{ tr(ui.archive) }} <lucide-icon [img]="icons.ExternalLink" [size]="12" aria-hidden="true"></lucide-icon></a>
+                </dd>
+              </dl>
+            </article>
+          }
+        </div>
+      }
+      @case ('products') {
+        <div class="notes">
+          @for (pr of b.notes; track pr.name.en) {
+            <article class="entry">
+              <h4>{{ pr.name[l] }}</h4>
+              <dl class="defs">
+                <dt>{{ tr(ui.steps) }}</dt>
+                <dd>
+                  <ol>
+                    @for (s of pr.steps; track s.en) {
+                      <li><app-cited [text]="s[l]"></app-cited></li>
+                    }
+                  </ol>
+                </dd>
+                <dt>{{ tr(ui.limitation) }}</dt>
+                <dd><app-cited [text]="pr.limitation[l]"></app-cited></dd>
+              </dl>
+            </article>
+          }
+        </div>
+      }
+      @case ('layers') {
+        <table class="table table--stack">
+          <thead>
+            <tr>
+              <th scope="col">{{ tr(ui.layer) }}</th>
+              <th scope="col">{{ tr(ui.shownAs) }}</th>
+              <th scope="col">{{ tr(ui.from) }}</th>
+              <th scope="col">{{ tr(ui.reading) }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (ly of b.layers; track ly.id) {
+              <tr>
+                <th scope="row">{{ ly.name[l] }}</th>
+                <td [attr.data-label]="tr(ui.shownAs)"><app-cited [text]="ly.shown[l]"></app-cited></td>
+                <td [attr.data-label]="tr(ui.from)">{{ ly.sources[l] }}</td>
+                <td [attr.data-label]="tr(ui.reading)"><app-cited [text]="ly.reading[l]"></app-cited></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+      @case ('gapModes') {
+        <table class="table table--stack">
+          <thead>
+            <tr>
+              <th scope="col">{{ tr(ui.mode) }}</th>
+              <th scope="col">{{ tr(ui.fills) }}</th>
+              <th scope="col">{{ tr(ui.effect) }}</th>
+              <th scope="col">{{ tr(ui.layers) }}</th>
+              <th scope="col">{{ tr(ui.marked) }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (m of b.modes; track m.id) {
+              <tr>
+                <th scope="row">{{ m.name[l] }}</th>
+                <td [attr.data-label]="tr(ui.fills)"><app-cited [text]="m.fills[l]"></app-cited></td>
+                <td [attr.data-label]="tr(ui.effect)">{{ m.note[l] }}</td>
+                <td [attr.data-label]="tr(ui.layers)">{{ m.layers[l] }}</td>
+                <td [attr.data-label]="tr(ui.marked)">{{ m.marked[l] }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    }
+  }
+
+  @if (p.numbers; as n) {
+    <h2>{{ tr(ui.numbers) }}</h2>
+    <table class="table table--stack">
+      <caption>{{ n.caption[l] }}</caption>
+      <thead>
+        <tr><th scope="col">{{ tr(ui.quantity) }}</th><th scope="col">{{ tr(ui.value) }}</th></tr>
+      </thead>
+      <tbody>
+        @for (r of n.rows; track $index) {
+          <tr>
+            <th scope="row">{{ r[0][l] }}</th>
+            <td><app-cited [text]="r[1][l]"></app-cited></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+
+  <h2>{{ tr(ui.limits) }}</h2>
+  <ul class="list">
+    @for (x of p.limits; track x.en) {
+      <li><app-cited [text]="x[l]"></app-cited></li>
+    }
+  </ul>
+
+  <h2>{{ tr(ui.map) }}</h2>
+  <ul class="links">
+    @for (m of p.map; track m.hash) {
+      <li><a [href]="'#' + m.hash" (click)="openMap($event, m.hash)">{{ m.label[l] }} <lucide-icon [img]="icons.ArrowRight" [size]="13" aria-hidden="true"></lucide-icon></a></li>
+    }
+  </ul>
+
+  @if (refs().length) {
+    <h2>{{ tr(ui.sources) }}</h2>
+    <p class="footnote">{{ tr(ui.sourcesNote) }}</p>
+    <ol class="biblio">
+      @for (r of refs(); track r.ref.id) {
+        <li [id]="'ref-' + r.ref.id" [value]="r.no" tabindex="-1">
+          {{ r.ref.authors }}@if (r.ref.year) { ({{ r.ref.year }}).} @else if (!r.ref.authors.endsWith('.')) {.} {{ r.ref.title }}{{ r.ref.title.endsWith('?') ? '' : '.' }} <i>{{ r.ref.source }}</i>.
+          <a [href]="r.ref.url" target="_blank" rel="noopener">{{ r.ref.url.includes('doi.org/') ? g.refs.doi : g.refs.link }}</a>
+          @if (followed()?.id === r.ref.id) {
+            <button type="button" class="textlink" (click)="backToText()">{{ g.refs.back }}</button>
+          }
+        </li>
+      }
+    </ol>
+  }
+
+  <h2>{{ tr(ui.code) }}</h2>
+  <ul class="links">
+    @for (f of p.code; track f) {
+      <li><a class="mono" [href]="repo + f" target="_blank" rel="noopener">{{ f }} <lucide-icon [img]="icons.ExternalLink" [size]="12" aria-hidden="true"></lucide-icon></a></li>
+    }
+  </ul>
+
+  <nav class="pager" [attr.aria-label]="tr(ui.pages)">
+    @if (pager().previous; as id) {
+      <a class="pager__link" [href]="href(id)" (click)="go($event, id)"><small>{{ tr(ui.previous) }}</small>{{ t.how.titles[id] }}</a>
+    }
+    @if (pager().next; as id) {
+      <a class="pager__link pager__link--next" [href]="href(id)" (click)="go($event, id)"><small>{{ tr(ui.next) }}</small>{{ t.how.titles[id] }}</a>
+    }
+  </nav>
+</article>

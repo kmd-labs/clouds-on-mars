@@ -67,3 +67,34 @@ function fitAt(lum, dist, d) {
   const inl = limb.filter(p => Math.abs(Math.hypot(p[0] - cx, p[1] - cy) - r) < 4);
   return { px: cx, py: cy, r, n: inl.length };
 }
+
+/**
+ * The edge of the lit planet against the limb the SPICE pose predicts: for points all round the predicted limb, the
+ * offset (pixels, outwards positive) of the strongest sky-to-disc step along the normal. Nothing here is fitted.
+ */
+export function limbOffsets(lum, view) {
+  const { centre: c, radius } = view.limb, f = view.f, d = 3;
+  const peak = [...lum.filter((_, i) => i % 11 === 0)].sort((a, b) => a - b)[Math.floor((lum.length / 11) * 0.99)];
+  const norm = v => { const n = Math.hypot(...v); return v.map(x => x / n); };
+  const e1 = norm(Math.abs(c[2]) < 0.9 ? [-c[1], c[0], 0] : [c[2], 0, -c[0]]);
+  const e2 = [c[1] * e1[2] - c[2] * e1[1], c[2] * e1[0] - c[0] * e1[2], c[0] * e1[1] - c[1] * e1[0]];
+  const pixel = (az, a) => {
+    const v = c.map((x, i) => x * Math.cos(a) + (e1[i] * Math.cos(az) + e2[i] * Math.sin(az)) * Math.sin(a));
+    return v[2] > 0.2 ? [CX + (f * v[0]) / v[2], CY + (f * v[1]) / v[2]] : null;
+  };
+  const out = [];
+  for (let deg = 0; deg < 360; deg += 0.75) {
+    const az = (deg * Math.PI) / 180;
+    const p = pixel(az, radius), q = pixel(az, radius + 0.01);
+    if (!p || !q || p[0] < 4 || p[1] < 4 || p[0] > W - 5 || p[1] > H - 5) continue;
+    const len = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = (q[0] - p[0]) / len, ny = (q[1] - p[1]) / len;
+    let best = 0, at = NaN;
+    for (let t = -25; t <= 25; t += 0.5) {
+      const inner = bilinear(lum, W, H, p[0] + nx * (t - d), p[1] + ny * (t - d));
+      const outer = bilinear(lum, W, H, p[0] + nx * (t + d), p[1] + ny * (t + d));
+      if (inner - outer > best && outer < 0.35 * peak) { best = inner - outer; at = t; }
+    }
+    if (best > 0.15 * peak) out.push(at);
+  }
+  return out;
+}

@@ -77,6 +77,34 @@ export function projector(obs, pose) {
   };
 }
 
+/** Height (km) of the visible edge of the planet above the mean radius: haze. */
+export const HAZE_KM = 40;
+
+/**
+ * The view of one frame from its SPICE pose (vmc-spice.py): spacecraft position and projector; `limb` is the planet
+ * as a cone of sight (unit vector to its centre in camera axes, angular radius of surface + haze), which at close
+ * range is not a circle on the detector. inside(x, y, k) = the pixel sees within k (tangent) of that radius.
+ */
+export function spiceView(pose, model) {
+  const { pos, R } = pose, f = model.focalPx;
+  const proj = (qx, qy, qz, out) => {
+    const w = [qx - pos[0], qy - pos[1], qz - pos[2]];
+    const z = dot(R[2], w);
+    if (z <= 0) return false;
+    out[0] = CX + (f * dot(R[0], w)) / z;
+    out[1] = CY + (f * dot(R[1], w)) / z;
+    return true;
+  };
+  const d = Math.hypot(...pos);
+  const centre = R.map(row => -dot(row, pos) / d);
+  const radius = Math.asin((RM + HAZE_KM) / d);
+  const inside = (x, y, k = 1) => {
+    const a = (x - CX) / f, b = (y - CY) / f;
+    return (a * centre[0] + b * centre[1] + centre[2]) / Math.hypot(a, b, 1) > Math.cos(Math.atan(k * Math.tan(radius)));
+  };
+  return { obs: { pos }, dist: d, f, rows: R, proj, limb: { centre, radius, inside } };
+}
+
 /** Surface radius (km) from the MOLA grid in the repo. */
 export async function loadElevation() {
   const { data, info } = await sharp(path.join(ROOT, 'src/assets/textures/mars/mola-1440.png')).raw().toBuffer({ resolveWithObject: true });
@@ -107,6 +135,25 @@ export function bilinear(a, w, h, x, y) {
   if (x0 < 0 || y0 < 0 || x0 >= w - 1 || y0 >= h - 1) return NaN;
   const fx = x - x0, fy = y - y0, i = y0 * w + x0;
   return (a[i] * (1 - fx) + a[i + 1] * fx) * (1 - fy) + (a[i + w] * (1 - fx) + a[i + w + 1] * fx) * fy;
+}
+
+/**
+ * Catmull-Rom cubic through the 4 x 4 pixels around (x, y), held within the values of the 2 x 2 in the middle so that
+ * it cannot ring (no halo at the limb, no value that the camera did not record nearby). Bilinear at the border.
+ */
+export function bicubic(a, w, h, x, y) {
+  const x0 = Math.floor(x), y0 = Math.floor(y);
+  if (x0 < 1 || y0 < 1 || x0 >= w - 2 || y0 >= h - 2) return bilinear(a, w, h, x, y);
+  const weights = t => [((2 - t) * t - 1) * t / 2, ((3 * t - 5) * t * t + 2) / 2, ((4 - 3 * t) * t + 1) * t / 2, (t - 1) * t * t / 2];
+  const wx = weights(x - x0), wy = weights(y - y0);
+  let sum = 0;
+  for (let j = 0; j < 4; j++) {
+    let row = 0;
+    for (let i = 0; i < 4; i++) row += wx[i] * a[(y0 + j - 1) * w + x0 + i - 1];
+    sum += wy[j] * row;
+  }
+  const k = y0 * w + x0, near = [a[k], a[k + 1], a[k + w], a[k + w + 1]];
+  return Math.max(Math.min(...near), Math.min(Math.max(...near), sum));
 }
 
 export function nelderMead(fn, x0, steps, iter = 250) {

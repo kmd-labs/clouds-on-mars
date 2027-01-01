@@ -313,7 +313,7 @@ function gridOrbit(orbit) {
 function detect(orbit) {
   const g = gridOrbit(orbit);
   const { h, rad } = g;
-  if (h < 8) return { g, bg: null, found: [] };
+  if (h < 8) return { g, sm: null, bg: null, found: [], groups: [] };
   const sm = new Float32Array(NX * h).fill(NaN);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < NX; x++) {
@@ -343,6 +343,7 @@ function detect(orbit) {
   }
   const seen = new Uint8Array(NX * h);
   const found = [];
+  const groups = []; // the grid cells of each candidate, in the order of `found`
   for (let s = 0; s < NX * h; s++) {
     if (!flagged[s] || seen[s]) continue;
     const cells = [];
@@ -364,8 +365,9 @@ function detect(orbit) {
     const xs = cells.map(c => c % NX), ys = cells.map(c => Math.floor(c / NX));
     if (Math.max(...xs) - Math.min(...xs) < 2 || Math.max(...ys) - Math.min(...ys) < 2) continue;
     found.push(describe(orbit, g, bg, cells));
+    groups.push(cells);
   }
-  return { g, bg, found };
+  return { g, sm, bg, found, groups };
 }
 
 function describe(orbit, g, bg, cells) {
@@ -579,4 +581,6 @@ async function main() {
   console.log(`${orbits.length} orbits, ${candidates.length} candidates, ${accepted.length} shipped, ${dates.length} dates -> ${OUT}`);
 }
 
-await main();
+// The worked example of the introduction (build-how-figures.mjs) uses the same steps
+export { reduceOrbit, detect, NX, ST, Z0, R, X_BASE, X_MIN, MIN_RAD, MIN_RATIO };
+if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

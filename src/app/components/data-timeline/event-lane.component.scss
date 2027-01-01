@@ -1,0 +1,114 @@
+@use "variables" as *;
+@use "styles/events";
+
+:host {
+  display: block;
+}
+
+.el {
+  position: relative;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.el__mark {
+  position: absolute;
+  top: 2px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+
+  &:hover,
+  &[aria-expanded="true"] {
+    background: color("btn-hover");
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hud-ice);
+  }
+
+  // A storm's year, standing on its line down the chart
+  &--storm::after {
+    content: "";
+    position: absolute;
+    left: 11.5px;
+    top: 19px;
+    bottom: -2px;
+    width: 1px;
+    background: rgba(214, 180, 255, 0.55);
+  }
+}
+
+.el__year {
+  color: #ead9ff;
+  font-family: var(--font-family-mono);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 14px;
+}
+
+.el__count {
+  display: grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  box-sizing: border-box;
+  border: 1.5px solid #d6b4ff;
+  border-radius: 9px;
+  color: #ead9ff;
+  font-family: var(--font-family-mono);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+@include events.keys(".el__key");
+
+.el__tip {
+  position: absolute;
+  top: 100%;
+  z-index: 3;
+  display: grid;
+  gap: 10px;
+  width: min(320px, 100%);
+  max-height: 300px;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 1px solid color("line-strong");
+  border-radius: var(--hud-radius-sm);
+  background: color("panel-bg-solid");
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  color: color("text-main");
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.el__event {
+  display: grid;
+  gap: 2px;
+
+  b {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: color("text-bright");
+    font-weight: 600;
+  }
+}
+
+.el__when {
+  color: var(--hud-ice);
+  font-family: var(--font-family-mono);
+  font-size: 11.5px;
+}

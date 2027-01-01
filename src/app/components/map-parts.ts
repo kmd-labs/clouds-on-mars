@@ -17,3 +17,4 @@ export { SideWindowsComponent } from './side-windows/side-windows.component';
 export { MinimapComponent } from './minimap/minimap.component';
 export { ShareButtonComponent } from './share/share-button.component';
 export { ReadoutCardComponent } from './readout/readout-card.component';
+export { EventCardComponent } from './event-card/event-card.component';

@@ -1,0 +1,111 @@
+@let t = text();
+
+<figure class="tl">
+  <h3 id="tl-title" class="tl__title">{{ t.title }}</h3>
+
+  <ul class="tl__legend">
+    @for (k of kinds; track k) {
+      <li><i class="key key--{{ k }}" aria-hidden="true"></i>{{ t.kinds[k] }}</li>
+    }
+    <li><i class="key key--shown" aria-hidden="true"></i>{{ t.legendShown }}</li>
+    <li><i class="key key--archive" aria-hidden="true"></i>{{ t.legendArchive }}</li>
+  </ul>
+
+  <div class="tl__chart" role="group" aria-labelledby="tl-title">
+    <div class="tl__row tl__head" aria-hidden="true">
+      <span class="tl__name"></span>
+      <div class="tl__ticks">
+        @for (k of ticks; track k.year) {
+          <i [style.left.%]="k.at">
+            @if (k.wide || k.narrow) {
+              <span class="mono" [class.tl__wide]="!k.narrow" [class.tl__narrow]="!k.wide" [class.tl__last]="k.last">{{ k.year }}</span>
+            }
+          </i>
+        }
+      </div>
+    </div>
+    <!-- A lane for events, under the axis; takes no room while empty -->
+    <div class="tl__row tl__lane">
+      <span class="tl__name">{{ i18n.t().events.toggle }}</span>
+      <div class="tl__lane-axis">
+        @defer (on idle) {
+          <app-event-lane />
+        }
+      </div>
+    </div>
+
+    <div class="tl__body">
+      @for (group of groups; track $index) {
+        <ul class="tl__group">
+          @for (r of group; track r.id) {
+            <li class="tl__item">
+              <button
+                type="button"
+                class="tl__row tl__data"
+                [class.tl__data--on]="active() === r.id"
+                [attr.aria-label]="label(r)"
+                (pointerenter)="hover($event, r.id)"
+                (pointerleave)="hover($event, null)"
+                (focus)="active.set(r.id)"
+                (blur)="active.set(null)"
+                (click)="active.set(r.id)">
+                <span class="tl__name">
+                  <span>{{ name(r.id) }}</span>
+                  <span class="tl__years tl__years--top">{{ years(r) }}</span>
+                </span>
+                <span class="tl__track">
+                  <span class="tl__cell">
+                    @for (k of ticks; track k.year) {
+                      <i class="tl__grid" [style.left.%]="k.at"></i>
+                    }
+                    <i class="tl__archive" [class.tl__archive--open]="r.archive.open" [style.left.%]="r.archive.left" [style.width.%]="r.archive.width"></i>
+                    @for (b of r.bars; track b.left) {
+                      <i class="tl__mark key--{{ r.kind }}" [style.left]="'min(' + b.left + '%, 100% - 3px)'" [style.width.%]="b.width"></i>
+                    }
+                  </span>
+                  <span class="tl__sub" [class.tl__sub--right]="r.right">
+                    <span class="tl__dates">{{ dates(r) }}</span>
+                    <span class="tl__years">{{ years(r) }}</span>
+                  </span>
+                </span>
+              </button>
+              @if (active() === r.id) {
+                <div class="tl__tip" aria-hidden="true">
+                  <b>{{ name(r.id) }}</b>
+                  <span>{{ t.kinds[r.kind] }}</span>
+                  <span>{{ t.shown }}: <span class="mono">{{ period(r) }}</span></span>
+                  <span>{{ count(r) }}</span>
+                  <span>{{ archiveText(r) }}</span>
+                  @if (r.parts) {
+                    <span>{{ partsText(r) }}</span>
+                  }
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      }
+      <!-- Vertical event marks over the rows, placed with left: timeFraction(date) in % -->
+      <div class="tl__marks" aria-hidden="true">
+        @defer (on idle) {
+          <app-event-lines />
+        }
+      </div>
+    </div>
+
+    <!-- Small screens: the axis again under a tall chart -->
+    <div class="tl__row tl__foot" aria-hidden="true">
+      <div class="tl__ticks">
+        @for (k of ticks; track k.year) {
+          <i [style.left.%]="k.at">
+            @if (k.narrow) {
+              <span class="mono" [class.tl__last]="k.last">{{ k.year }}</span>
+            }
+          </i>
+        }
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="tl__cap">{{ t.caption }} {{ i18n.t().events.chartNote }}</figcaption>
+</figure>

@@ -5,8 +5,13 @@ import { FrameInfo } from '../models/clouds.model';
  * (DatasetMeta.shots). Which set is loaded is decided in MarsStateService; these are the helpers both sets need.
  */
 
-/** Datasets that open shot by shot; any other one with shots opens day by day. */
-export const SHOTS_BY_DEFAULT: ReadonlySet<string> = new Set(['iuvs-2025', 'iuvs-color-2025']);
+/** Datasets that open shot by shot when picked; any other one with shots opens day by day. */
+export const SHOTS_BY_DEFAULT: ReadonlySet<string> = new Set(['iuvs-2025', 'iuvs-color-2025', 'exi-2025']);
+/**
+ * Datasets for which a link that leaves `m` out means shot by shot. Hope EXI is not one: its links were made while it
+ * opened day by day, so shot by shot is always written as m=shot and no `m` still means days.
+ */
+export const LINK_SHOTS_BY_DEFAULT: ReadonlySet<string> = new Set(['iuvs-2025', 'iuvs-color-2025']);
 
 export const dayOf = (iso: string): string => iso.slice(0, 10);
 /** A date with a time of day (a shot's date or id), not a day alone. */

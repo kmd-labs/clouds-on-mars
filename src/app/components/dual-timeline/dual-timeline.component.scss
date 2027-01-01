@@ -1,4 +1,5 @@
 @use "variables" as *;
+@use "styles/events";
 
 // The thumb is 16 px wide: every position is inset by half of it so ticks line up with its centre
 $thumb: 16px;
@@ -355,5 +356,96 @@ $inset: calc(#{$thumb} / 2);
   border: 1px solid #cfe5ff;
   border-radius: 50%;
   box-shadow: 0 0 0 1px rgba(3, 8, 18, 0.7);
+  pointer-events: none;
+}
+
+// ---- events: a lane of their own. Each mark takes 24 px; the marks keep that far apart (dual-timeline.component.ts)
+.dt__events {
+  position: relative;
+  height: 18px;
+}
+
+.dt__event {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+
+  &:hover {
+    background: color("btn-hover");
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hud-ice);
+  }
+}
+
+@include events.keys(".dt__key");
+
+.dt__count {
+  display: grid;
+  place-items: center;
+  min-width: 15px;
+  height: 15px;
+  box-sizing: border-box;
+  border: 1.5px solid #d6b4ff;
+  border-radius: 8px;
+  background: color("panel-bg-solid");
+  font-family: var(--font-family-mono);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  color: #ead9ff;
+}
+
+// A season: a faint bar along the foot of the lane. The button is 24 px tall, only its lower line shows
+.dt__season {
+  position: absolute;
+  top: -3px;
+  height: 24px;
+  left: calc(#{$inset} + (100% - #{$thumb}) * var(--from));
+  width: calc((100% - #{$thumb}) * (var(--to) - var(--from)));
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+
+  &::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 3px;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(214, 180, 255, 0.26);
+  }
+
+  &:hover::after {
+    background: rgba(214, 180, 255, 0.55);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hud-ice);
+    outline-offset: -2px;
+  }
+}
+
+.dt__range {
+  position: absolute;
+  top: 8px;
+  left: calc(#{$inset} + (100% - #{$thumb}) * var(--from));
+  width: calc((100% - #{$thumb}) * (var(--to) - var(--from)));
+  height: 2px;
+  background: rgba(214, 180, 255, 0.7);
   pointer-events: none;
 }

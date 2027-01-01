@@ -62,6 +62,14 @@
       @if (terminator.blocked(); as why) {
         <p class="pn__hint pn__hint--off">{{ t.terminator.blocked[why] }}</p>
       }
+      <div class="vs__shapes">
+        <app-toggle size="sm" [fullWidth]="true" [label]="t.events.toggle" [checked]="state.eventsOn()" (checkedChange)="state.setEvents($event)">
+        </app-toggle>
+        <app-info-tip [label]="t.events.toggle" [text]="t.events.about"></app-info-tip>
+      </div>
+      @if (state.eventsOn() && (state.baselineOn() || state.occurrence() !== 'off')) {
+        <p class="pn__hint pn__hint--off">{{ t.events.blocked }}</p>
+      }
       @if (windReady) {
         <div class="vs__shapes">
           <app-toggle size="sm" [fullWidth]="true" [label]="t.wind.label" [checked]="state.windOn()" [disabled]="!!windBlocked()" [tooltipText]="windHint()" (checkedChange)="setWind($event)">
@@ -82,6 +90,23 @@
           </div>
         }
       }
+    </section>
+
+    <section class="pn__group" [attr.aria-labelledby]="uid + '-opacity'">
+      <div class="pn__head">
+        <h3 class="pn__label" [id]="uid + '-opacity'">{{ t.opacity.title }}</h3>
+        <app-info-tip [label]="t.opacity.title" [text]="t.opacity.hint"></app-info-tip>
+      </div>
+      <div class="vs__opacity">
+        @for (s of sliders(); track s.key) {
+          <label class="vs__slider" [class.vs__slider--off]="s.off">
+            <span>{{ s.label }}</span>
+            <input type="range" min="0" max="100" step="5" [value]="s.value()" [style.--v]="s.value()" [disabled]="s.off"
+              [attr.aria-label]="t.opacity.title + ': ' + s.label" [attr.aria-valuetext]="s.value() + '%'" (input)="s.value.set(+$any($event.target).value)" />
+            <span class="vs__value">{{ s.value() }}%</span>
+          </label>
+        }
+      </div>
     </section>
 
     <section class="pn__group" [attr.aria-labelledby]="uid + '-style'">

@@ -20,6 +20,24 @@ export interface ProfileSection {
   margin: Uint8Array;
 }
 
+/** Typical error of one retrieval in a bin (0 = none) and profiles averaged there; see scripts/fetch-mcs-profiles.mjs. */
+export interface SectionErrors {
+  ice: Uint8Array;
+  dust: Uint8Array;
+  temp: Uint8Array;
+  iceN: Uint8Array;
+  dustN: Uint8Array;
+  tempN: Uint8Array;
+}
+
+/** Days per errors-NN.bin.gz. */
+const ERROR_DAYS = 8;
+
+/** An error byte in the field's unit (opacity per km, K), or null (none). */
+export function decodeError(q: number): number | null {
+  return q === 0 ? null : 10 ** (-7 + (q - 1) / 28);
+}
+
 /** Decode a quantised log field (ice, dust): opacity per km, or null (missing) / 0 (below detection). */
 export function decodeLog(q: number): number | null {
   return q === 0 ? null : q === 1 ? 0 : 10 ** (((q - 1) / 253) * 4 - 5);
@@ -42,6 +60,9 @@ export class McsProfilesService {
   readonly index = signal<ProfilesIndex | null>(null);
   private bytes: Uint8Array | null = null;
   private loading: Promise<void> | null = null;
+  private readonly errorPieces = new Map<number, Uint8Array | 'loading'>();
+  /** Counts the error pieces that arrived, so that an open readout can be redrawn. */
+  readonly errorsLoaded = signal(0);
 
   load(): Promise<void> {
     if (this.bytes) return Promise.resolve();
@@ -68,6 +89,31 @@ export class McsProfilesService {
     if (!days || !date) return -1;
     const d = date.slice(0, 10);
     return days.findIndex(x => x.date === d);
+  }
+
+  /** The errors of a section, read only once a bin is looked at: null while they are on their way. */
+  errors(dayIdx: number, mode: 0 | 1): SectionErrors | null {
+    const idx = this.index();
+    if (!idx || dayIdx < 0) return null;
+    const piece = Math.floor(dayIdx / ERROR_DAYS);
+    const bytes = this.errorPieces.get(piece);
+    if (bytes === undefined) {
+      this.errorPieces.set(piece, 'loading');
+      fetchBytes(`${DIR}errors-${String(piece).padStart(2, '0')}.bin.gz`)
+        .then(b => {
+          this.errorPieces.set(piece, b);
+          this.errorsLoaded.update(n => n + 1);
+        })
+        .catch(e => {
+          console.warn('Could not load the uncertainties of the profiles', e);
+          this.errorPieces.delete(piece);
+        });
+    }
+    if (!(bytes instanceof Uint8Array)) return null;
+    const cells = idx.bins.lat.n * idx.bins.alt.n;
+    let o = ((dayIdx % ERROR_DAYS) * 2 + mode) * 6 * cells;
+    const take = () => bytes.subarray(o, (o += cells));
+    return { ice: take(), dust: take(), temp: take(), iceN: take(), dustN: take(), tempN: take() };
   }
 
   section(dayIdx: number, mode: 0 | 1): ProfileSection | null {

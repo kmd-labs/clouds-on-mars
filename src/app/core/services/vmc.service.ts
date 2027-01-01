@@ -23,7 +23,8 @@ export interface VmcImage {
     centre: { lat: number; lon: number };
     maxEmissionDeg: number;
   };
-  registration: { residualKm: number; heldOutKm: number };
+  /** Checks of the SPICE placement: surface patches (null: too few) and the planet's edge, km. */
+  registration: { residualKm: number | null; patches: number; limbOffsetKm: number | null };
   nearestExiImage: { minutesFromVmc: number } | null;
   sourceUrl: string;
 }

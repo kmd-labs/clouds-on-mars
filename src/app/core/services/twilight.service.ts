@@ -23,6 +23,8 @@ export interface TwilightCloud {
   sza_max: number;
   /** A lower limit, from the geometry of sunlight and line of sight. */
   min_height_km: number;
+  /** The same if the lowest 20 km of air also block the ultraviolet. */
+  min_height_screened_km: number;
   ellipse: [number, number, number, number, number];
 }
 

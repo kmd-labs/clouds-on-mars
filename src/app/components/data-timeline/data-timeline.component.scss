@@ -1,0 +1,406 @@
+@use "variables" as *;
+
+$name: 200px;
+$gap: 16px;
+
+:host {
+  display: block;
+  margin: 20px 0 28px;
+}
+
+.mono {
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tl {
+  --tl-archive: color-mix(in srgb, var(--color-text-dim) 62%, var(--color-bg-deep));
+
+  margin: 0;
+
+  &__title {
+    margin: 0 0 8px;
+    color: color("text-bright");
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-weight: 650;
+    line-height: 1.3;
+  }
+
+  &__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+    color: color("text-dim");
+    font-size: 12.5px;
+
+    li {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+  }
+
+  &__chart ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__group + &__group {
+    border-top: 1px solid color("line-strong");
+  }
+
+  &__row {
+    display: grid;
+    grid-template-columns: $name minmax(0, 1fr);
+    column-gap: $gap;
+    align-items: stretch;
+    width: 100%;
+
+    @include respond-to("mobile") {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  &__head,
+  &__foot {
+    @include respond-to("mobile") {
+      .tl__name {
+        display: none;
+      }
+    }
+  }
+
+  // ---- the axis: a tick a year, some of them labelled
+  &__ticks {
+    position: relative;
+    height: 22px;
+    border-bottom: 1px solid color("line-strong");
+
+    i {
+      position: absolute;
+      bottom: 0;
+
+      &::before {
+        content: "";
+        position: absolute;
+        bottom: 0;
+        width: 1px;
+        height: 4px;
+        background: color("line-strong");
+      }
+    }
+
+    span {
+      position: absolute;
+      bottom: 5px;
+      left: 0;
+      color: color("text-dim");
+      font-size: 12px;
+      font-style: normal;
+      line-height: 15px;
+      white-space: nowrap;
+    }
+
+    // The label of the last year ends at its tick instead of running off the chart
+    .tl__last {
+      transform: translateX(-50%);
+    }
+
+    // Every second year above the tablet width, every fifth year up to it
+    .tl__narrow {
+      display: none;
+    }
+
+    @include respond-to("tablet") {
+      .tl__wide {
+        display: none;
+      }
+
+      .tl__narrow {
+        display: inline;
+      }
+    }
+  }
+
+  &__lane:not(:has(.tl__lane-axis > *)) {
+    display: none;
+  }
+
+  &__lane-axis {
+    position: relative;
+  }
+
+  &__body {
+    position: relative;
+  }
+
+  // The storm lines run down the chart behind the bars and the writing
+  &__name > span,
+  &__dates,
+  &__sub &__years {
+    position: relative;
+    z-index: 1;
+    background: color("bg-deep");
+  }
+
+  &__marks {
+    position: absolute;
+    inset: 0 0 0 ($name + $gap);
+    pointer-events: none;
+
+    @include respond-to("mobile") {
+      left: 0;
+    }
+  }
+
+  &__foot {
+    display: none;
+
+    .tl__ticks {
+      grid-column: -2;
+      border-top: 1px solid color("line-strong");
+      border-bottom: 0;
+
+      i {
+        top: 0;
+        bottom: auto;
+
+        &::before {
+          top: 0;
+          bottom: auto;
+        }
+      }
+
+      span {
+        top: 5px;
+        bottom: auto;
+      }
+    }
+
+    @include respond-to("mobile") {
+      display: grid;
+    }
+  }
+
+  // ---- rows
+  &__item {
+    position: relative;
+  }
+
+  &__data {
+    border: 0;
+    padding: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover .tl__name,
+    &--on .tl__name {
+      color: color("text-bright");
+    }
+
+    &--on .tl__cell {
+      outline: 1px solid color("line-strong");
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--hud-ice);
+      outline-offset: -2px;
+    }
+  }
+
+  &__name {
+    align-self: center;
+    color: color("text-main");
+    font-size: 13px;
+    line-height: 1.3;
+
+    // Small screens: the name over its bar, the archive's years at the right end of that line
+    @include respond-to("mobile") {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0 10px;
+      padding-top: 6px;
+
+      .tl__years--top {
+        display: inline;
+      }
+    }
+  }
+
+  @include respond-to("mobile") {
+    &__sub .tl__years {
+      display: none;
+    }
+  }
+
+  &__track {
+    display: block;
+    min-width: 0;
+    padding-block: 2px;
+  }
+
+  // The faint band is the whole time axis: most of it is empty
+  &__cell {
+    display: block;
+    position: relative;
+    height: 16px;
+    background: color("panel-inset");
+  }
+
+  // The dates of the shown days and the years of the archive: under the bar, so neither covers the other
+  &__sub {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    color: color("text-dim");
+    font-size: 12px;
+    line-height: 16px;
+    white-space: nowrap;
+
+    &--right {
+      flex-direction: row-reverse;
+    }
+  }
+
+  &__dates {
+    color: color("text-main");
+  }
+
+  &__years {
+    color: color("text-dim");
+    font-size: 12px;
+    white-space: nowrap;
+
+    &--top {
+      display: none;
+    }
+  }
+
+  // What the public archive holds: thinner and weaker than the days shown, at least 3:1 against the row
+  &__archive {
+    position: absolute;
+    z-index: 1;
+    top: 50%;
+    height: 6px;
+    background: var(--tl-archive);
+    transform: translateY(-50%);
+
+    // Still being extended: a small arrow after the end
+    &--open::after {
+      content: "";
+      position: absolute;
+      top: -2px;
+      left: 100%;
+      border-block: 5px solid transparent;
+      border-left: 6px solid var(--tl-archive);
+
+      // Narrow screens: a few px are left after the last month
+      @include respond-to("mobile") {
+        border-left-width: 4px;
+      }
+    }
+  }
+
+  &__grid {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: color("line");
+    opacity: 0.6;
+  }
+
+  &__mark {
+    position: absolute;
+    z-index: 1;
+    top: 50%;
+    min-width: 3px;
+    height: 12px;
+    box-shadow: 0 0 0 1px color("bg-deep");
+    transform: translateY(-50%);
+  }
+
+  &__data--on &__dates,
+  &__data--on &__years {
+    color: color("text-bright");
+  }
+
+  &__tip {
+    position: absolute;
+    top: 100%;
+    left: $name + $gap;
+    z-index: 3;
+    display: grid;
+    gap: 1px;
+    max-width: min(320px, 100%);
+    padding: 8px 12px;
+    border: 1px solid color("line-strong");
+    border-radius: var(--hud-radius-sm);
+    background: color("tooltip-bg");
+    color: color("text-main");
+    font-size: 12.5px;
+    line-height: 1.45;
+    pointer-events: none;
+
+    b {
+      color: color("text-bright");
+      font-weight: 600;
+    }
+
+    @include respond-to("mobile") {
+      left: 0;
+    }
+  }
+
+  &__cap {
+    max-width: 68ch;
+    margin-top: 10px;
+    color: color("text-dim");
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+}
+
+// ---- the three kinds of data: told apart by tone and by a shape that still reads in a bar 3 px wide
+.key {
+  display: inline-block;
+  width: 18px;
+  height: 12px;
+}
+
+// Solid
+.key--map {
+  background: var(--hud-ice);
+}
+
+// Two rails
+.key--picture {
+  background: linear-gradient(color("info") 0 4px, color("bg-deep") 4px 8px, color("info") 8px);
+}
+
+// Shown here: a bright stretch on the faint bar
+.key--shown {
+  background:
+    linear-gradient(var(--hud-ice), var(--hud-ice)) center / 8px 100% no-repeat,
+    linear-gradient(var(--tl-archive), var(--tl-archive)) center / 100% 6px no-repeat;
+}
+
+// The archive: thin and faint
+.key--archive {
+  height: 6px;
+  background: var(--tl-archive);
+}
+
+// A column of dots
+.key--profile {
+  background: repeating-linear-gradient(color("text-bright") 0 2px, color("bg-deep") 2px 5px);
+}

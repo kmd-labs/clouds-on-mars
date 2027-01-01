@@ -1,0 +1,350 @@
+// What the introduction and its subpages both draw: buttons and links, running text, tables and the bibliography.
+@use "variables" as *;
+
+$col: 1088px; // tables and figures
+$measure: 68ch; // running text
+
+@mixin sheet {
+  button {
+    font: inherit;
+    cursor: pointer;
+  }
+
+  a {
+    color: color("info");
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .mono {
+    font-family: var(--font-family-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .textlink {
+    border: 0;
+    padding: 0;
+    background: none;
+    color: color("info");
+    font-size: 14px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+
+    // Touch: a taller target for the link beside the button
+    @include respond-to("tablet") {
+      position: relative;
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset: -12px 0;
+      }
+    }
+
+    &--action {
+      color: var(--hud-ice);
+      font-weight: 600;
+    }
+  }
+
+  .sheet {
+    position: relative;
+    background: color("bg-deep");
+    padding-bottom: 64px;
+  }
+
+  .section {
+    max-width: $col;
+    margin: 0 auto;
+    padding: 32px 24px 0;
+    font-size: 14.5px;
+    line-height: 1.62;
+
+    h2,
+    h3,
+    h4 {
+      color: color("text-bright");
+      line-height: 1.3;
+    }
+
+    h2 {
+      margin: 0 0 20px;
+      padding-top: 24px;
+      border-top: 1px solid color("line-strong");
+      font-size: clamp(24px, 3vw, 30px);
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    h3 {
+      margin: 28px 0 8px;
+      font-size: 17px;
+      font-weight: 650;
+    }
+
+    h4 {
+      margin: 0 0 10px;
+      font-size: 15px;
+      font-weight: 650;
+    }
+
+    @include respond-to("mobile") {
+      padding: 32px 18px 0;
+    }
+  }
+
+  .prose {
+    max-width: $measure;
+    margin: 0 0 12px;
+  }
+
+  .error {
+    color: color("danger");
+  }
+
+  .list {
+    max-width: $measure;
+    margin: 0 0 14px;
+    padding-left: 20px;
+
+    li {
+      break-inside: avoid;
+      margin-bottom: 6px;
+    }
+
+    &--cols {
+      columns: 2;
+      column-gap: 56px;
+      max-width: none;
+      font-size: 13.5px;
+
+      @include respond-to("tablet") {
+        columns: 1;
+        max-width: $measure;
+      }
+    }
+  }
+
+  .defs {
+    display: grid;
+    grid-template-columns: 180px minmax(0, $measure);
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.55;
+
+    dt,
+    dd {
+      margin: 0;
+      padding: 6px 0;
+      border-top: 1px solid color("line");
+    }
+
+    dt {
+      padding-right: 16px;
+      font-weight: 600;
+      color: color("text-bright");
+    }
+
+    ol {
+      margin: 0;
+      padding-left: 18px;
+
+      li + li {
+        margin-top: 6px;
+      }
+    }
+
+    p {
+      margin: 8px 0 0;
+    }
+
+    @include respond-to("mobile") {
+      grid-template-columns: minmax(0, 1fr);
+
+      dt {
+        padding-bottom: 0;
+      }
+
+      dd {
+        border-top: 0;
+        padding-top: 2px;
+      }
+    }
+  }
+
+  .footnote {
+    margin: 8px 0 0;
+    font-size: 12.5px;
+    color: color("text-dim");
+  }
+
+  // ---- tables: hairline rules; on phones each row becomes a small block
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    line-height: 1.55;
+
+    caption {
+      padding: 0 0 8px;
+      text-align: left;
+      font-size: 12.5px;
+      color: color("text-dim");
+    }
+
+    th,
+    td {
+      padding: 7px 14px 7px 0;
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid color("line");
+    }
+
+    thead th {
+      border-bottom-color: color("line-strong");
+      font-size: 12.5px;
+      font-weight: 600;
+      color: color("text-dim");
+    }
+
+    tbody th {
+      font-weight: 600;
+      color: color("text-bright");
+    }
+
+    .num {
+      text-align: right;
+      font-family: var(--font-family-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .src ::ng-deep .cite {
+      vertical-align: baseline;
+      font-size: 12.5px;
+      line-height: inherit;
+      margin: 0;
+    }
+
+    thead .num {
+      font-family: var(--font-family);
+    }
+
+    // Touch: the reference numbers of the sources column stand alone, so they can take a larger target
+    @include respond-to("tablet") {
+      .src ::ng-deep .cite a {
+        padding: 11px 6px;
+      }
+    }
+
+    @include respond-to("mobile") {
+      &--stack {
+        display: block;
+
+        caption,
+        tbody,
+        tr,
+        th,
+        td {
+          display: block;
+        }
+
+        thead {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip: rect(0 0 0 0);
+        }
+
+        tr {
+          padding: 8px 0;
+          border-bottom: 1px solid color("line-strong");
+        }
+
+        th,
+        td {
+          padding: 1px 0;
+          border: 0;
+          text-align: left;
+        }
+
+        .num {
+          text-align: left;
+        }
+
+        td {
+          display: grid;
+          grid-template-columns: 92px minmax(0, 1fr);
+          gap: 8px;
+          font-size: 12.5px;
+          line-height: 1.45;
+        }
+
+        td::before {
+          content: attr(data-label);
+          font-family: var(--font-family);
+          font-size: 11px;
+          color: color("text-dim");
+        }
+      }
+    }
+  }
+
+  // ---- bibliography
+  .biblio {
+    columns: 2;
+    column-gap: 56px;
+    margin: 0;
+    padding-left: 32px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: color("text-desc");
+
+    @include respond-to("tablet") {
+      columns: 1;
+      max-width: $measure;
+    }
+
+    @include respond-to("mobile") {
+      padding-left: 24px;
+      font-size: 11px;
+      line-height: 1.4;
+    }
+
+    // Touch: the DOI links are a few letters wide
+    @include respond-to("tablet") {
+      a {
+        position: relative;
+
+        &::after {
+          content: "";
+          position: absolute;
+          inset: -10px -8px;
+        }
+      }
+    }
+
+    li {
+      break-inside: avoid;
+      padding: 2px 4px;
+      scroll-margin: 120px;
+      overflow-wrap: anywhere;
+
+      &:target,
+      &:focus {
+        background: color("accent-glow-soft");
+        outline: 1px solid color("accent");
+        color: color("text-bright");
+      }
+    }
+  }
+
+  button:focus-visible,
+  a:focus-visible {
+    outline: 2px solid color("info");
+    outline-offset: 2px;
+  }
+}

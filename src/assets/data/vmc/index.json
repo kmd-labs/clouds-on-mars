@@ -2,7 +2,29 @@
  "title": "Mars Express VMC, 6 November to 5 December 2025",
  "credit": "ESA, A. Sanchez-Lavega",
  "license": "CC BY-NC 3.0 IGO",
- "generated": "2026-12-29T21:44:13.558Z",
+ "generated": "2027-01-01T20:55:12.270Z",
+ "camera": {
+  "anglesDeg": [
+   0.215,
+   -0.534,
+   1.047
+  ],
+  "focalPx": 885.1359126193827,
+  "timeShiftS": -10,
+  "note": "pinhole; anglesDeg: rotation about the picture right, down and view axes on top of the SPICE frame MEX_VMC; timeShiftS added to the label time (scripts/lib/vmc-spice.py)",
+  "kernels": [
+   "NAIF0012.TLS",
+   "PCK00010.TPC",
+   "MEX_261228_STEP.TSC",
+   "MEX_V16.TF",
+   "MEX_VMC_V04.TI",
+   "DE405.BSP",
+   "MAR097_030101_300101_V0001.BSP",
+   "ORMM_T19_251101000000_01940.BSP",
+   "ORMM_T19_251201000000_01940.BSP",
+   "ATNM_T6_P241231235930_01985.BC"
+  ]
+ },
  "projection": {
   "type": "equirectangular, north up, longitude east -180..180, planetocentric latitude",
   "pixelsPerDegree": 5,
@@ -13,9 +35,9 @@
  },
  "notes": [
   "EXI and IUVS values are day composites: overlap is \"same day\", not simultaneous.",
-  "Placement is solved from the limb and surface markings (the archive labels give no camera pointing or roll).",
-  "Residuals are medians of surface patch offsets searched in 10 km steps (image pixel: about 11 km).",
-  "landmarkCheck: offsets at landmarks held out of the fit (km: patch match; summitSpot: dark volcano summit).",
+  "Placement: ESA SPICE kernels (orbit, attitude, camera frame; DOI 10.5270/esa-trn5vp1). Three mounting angles of the camera were measured once for all pictures from surface features.",
+  "residualKm: median offset of surface patches from the Viking albedo mosaic, per picture; wrong matches on haze and cloud raise it. limbOffsetKm: predicted against seen planet edge.",
+  "landmarkCheck: offsets at landmarks held out of the calibration (km: patch match; summitSpot: dark volcano summit).",
   "maxEmissionDeg is the default; images[].map.maxEmissionDeg is the limit of each map. A wider limit is used only where it adds a readable cloud; placement is less exact in that strip.",
   "Residuals refer to the surface. A cloud at altitude h seen at emission angle e is displaced by about h tan(e)."
  ],
@@ -55,24 +77,17 @@
     "maxEmissionDeg": 65
    },
    "registration": {
-    "centrePx": [
-     301.1,
-     204.3
-    ],
-    "focalPx": 882.6,
-    "radialK1": 0.0115,
-    "rollDeg": 65.89,
-    "limbRadiusPx": 237.9,
-    "residualKm": 10,
-    "heldOutKm": 10,
-    "heldOutP90Km": 200,
-    "patches": 9,
-    "heldOutPatches": 11
+    "residualKm": 16,
+    "residualP90Km": 48,
+    "patches": 10,
+    "limbOffsetKm": -7,
+    "limbPoints": 249,
+    "matcherDifferenceKm": 6
    },
    "overlap": {
     "exi": {
      "sameDayDayComposite": true,
-     "footprintShare": 0.3
+     "footprintShare": 0.31
     },
     "iuvs": null
    },
@@ -83,6 +98,64 @@
    },
    "sourceUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251106_2050_2100/vmc_sr_251106_205740_006.fit",
    "labelUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251106_2050_2100/vmc_sr_251106_205740_006.lbl",
+   "landmarkCheck": []
+  },
+  {
+   "id": "20251106-2247",
+   "productId": "MEXVMC_2504750003",
+   "utc": "2025-11-06T22:47:16Z",
+   "ls": 167.5,
+   "subSpacecraft": {
+    "lat": 63.098,
+    "lonE": 214.081
+   },
+   "distanceKm": 13185.822,
+   "kmPerPixelNadir": 11.1,
+   "exposureMs": 2.8,
+   "saturatedShare": 0,
+   "view": {
+    "file": "20251106-2247-view.webp",
+    "width": 640,
+    "height": 480
+   },
+   "map": {
+    "file": "20251106-2247-map.webp",
+    "width": 783,
+    "height": 239,
+    "extent": {
+     "west": -74.4,
+     "east": 82.19999999999999,
+     "north": 84.6,
+     "south": 36.8
+    },
+    "centre": {
+     "lat": 70,
+     "lon": -30
+    },
+    "maxEmissionDeg": 65
+   },
+   "registration": {
+    "residualKm": null,
+    "residualP90Km": null,
+    "patches": 1,
+    "limbOffsetKm": -7,
+    "limbPoints": 216,
+    "matcherDifferenceKm": null
+   },
+   "overlap": {
+    "exi": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0
+    },
+    "iuvs": null
+   },
+   "nearestExiImage": {
+    "file": "emm_exi_l2a_20251106T223407_0766_xos8_f320_f_v08-06.fits.gz",
+    "utc": "2025-11-06T22:34:07",
+    "minutesFromVmc": -13
+   },
+   "sourceUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251106_2242_2316/vmc_sr_251106_224716_003.fit",
+   "labelUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251106_2242_2316/vmc_sr_251106_224716_003.lbl",
    "landmarkCheck": []
   },
   {
@@ -120,19 +193,12 @@
     "maxEmissionDeg": 65
    },
    "registration": {
-    "centrePx": [
-     300.6,
-     204.4
-    ],
-    "focalPx": 884.2,
-    "radialK1": -0.0056,
-    "rollDeg": 59.9,
-    "limbRadiusPx": 238.8,
-    "residualKm": 14,
-    "heldOutKm": 14,
-    "heldOutP90Km": 212,
+    "residualKm": 16,
+    "residualP90Km": 149,
     "patches": 6,
-    "heldOutPatches": 8
+    "limbOffsetKm": 0,
+    "limbPoints": 249,
+    "matcherDifferenceKm": 3
    },
    "overlap": {
     "exi": {
@@ -141,7 +207,7 @@
     },
     "iuvs": {
      "sameDayDayComposite": true,
-     "footprintShare": 0.33
+     "footprintShare": 0.34
     }
    },
    "nearestExiImage": {
@@ -156,10 +222,10 @@
      "name": "Alba Mons",
      "lat": 40.5,
      "lon": 250.4,
-     "corr": 0.42,
-     "northKm": 25,
-     "eastKm": 10,
-     "km": 27,
+     "corr": 0.41,
+     "northKm": 35,
+     "eastKm": 15,
+     "km": 38,
      "matched": true
     }
    ]
@@ -194,24 +260,17 @@
     },
     "centre": {
      "lat": 59,
-     "lon": -101
+     "lon": -100
     },
     "maxEmissionDeg": 65
    },
    "registration": {
-    "centrePx": [
-     300.9,
-     204.9
-    ],
-    "focalPx": 884.6,
-    "radialK1": 0.0077,
-    "rollDeg": 57.24,
-    "limbRadiusPx": 238.4,
-    "residualKm": 10,
-    "heldOutKm": 10,
-    "heldOutP90Km": 132,
+    "residualKm": 12,
+    "residualP90Km": 12,
     "patches": 4,
-    "heldOutPatches": 5
+    "limbOffsetKm": 0,
+    "limbPoints": 247,
+    "matcherDifferenceKm": 7
    },
    "overlap": {
     "exi": {
@@ -235,10 +294,10 @@
      "name": "Alba Mons",
      "lat": 40.5,
      "lon": 250.4,
-     "corr": 0.45,
-     "northKm": 30,
-     "eastKm": 10,
-     "km": 32,
+     "corr": 0.44,
+     "northKm": 20,
+     "eastKm": 15,
+     "km": 25,
      "matched": true
     },
     {
@@ -247,8 +306,8 @@
      "lon": 213.3,
      "corr": 0.46,
      "northKm": 15,
-     "eastKm": 0,
-     "km": 15,
+     "eastKm": 10,
+     "km": 18,
      "matched": true
     }
    ]
@@ -288,19 +347,12 @@
     "maxEmissionDeg": 65
    },
    "registration": {
-    "centrePx": [
-     301.1,
-     204.8
-    ],
-    "focalPx": 883.1,
-    "radialK1": 0.0227,
-    "rollDeg": 54.84,
-    "limbRadiusPx": 238.7,
-    "residualKm": 14,
-    "heldOutKm": 14,
-    "heldOutP90Km": 71,
+    "residualKm": 15,
+    "residualP90Km": 36,
     "patches": 8,
-    "heldOutPatches": 10
+    "limbOffsetKm": -7,
+    "limbPoints": 249,
+    "matcherDifferenceKm": 7
    },
    "overlap": {
     "exi": {
@@ -324,10 +376,10 @@
      "name": "Olympus Mons",
      "lat": 18.65,
      "lon": 226.2,
-     "corr": 0.41,
-     "northKm": 190,
-     "eastKm": -150,
-     "km": 242,
+     "corr": 0.43,
+     "northKm": 185,
+     "eastKm": -155,
+     "km": 241,
      "matched": true,
      "summitSpot": null
     },
@@ -336,9 +388,9 @@
      "lat": 40.5,
      "lon": 250.4,
      "corr": 0.42,
-     "northKm": 30,
-     "eastKm": 35,
-     "km": 46,
+     "northKm": 20,
+     "eastKm": 25,
+     "km": 32,
      "matched": true
     }
    ]
@@ -378,19 +430,12 @@
     "maxEmissionDeg": 65
    },
    "registration": {
-    "centrePx": [
-     300.5,
-     204.2
-    ],
-    "focalPx": 884.6,
-    "radialK1": 0.041,
-    "rollDeg": 53.03,
-    "limbRadiusPx": 238.2,
-    "residualKm": 22,
-    "heldOutKm": 30,
-    "heldOutP90Km": 205,
+    "residualKm": 23,
+    "residualP90Km": 130,
     "patches": 8,
-    "heldOutPatches": 13
+    "limbOffsetKm": 0,
+    "limbPoints": 249,
+    "matcherDifferenceKm": 2
    },
    "overlap": {
     "exi": {
@@ -446,19 +491,12 @@
     "maxEmissionDeg": 77
    },
    "registration": {
-    "centrePx": [
-     301,
-     204.8
-    ],
-    "focalPx": 884.1,
-    "radialK1": 0.0124,
-    "rollDeg": 50.98,
-    "limbRadiusPx": 238,
-    "residualKm": 20,
-    "heldOutKm": 22,
-    "heldOutP90Km": 51,
+    "residualKm": 14,
+    "residualP90Km": 21,
     "patches": 12,
-    "heldOutPatches": 11
+    "limbOffsetKm": 0,
+    "limbPoints": 252,
+    "matcherDifferenceKm": 6
    },
    "overlap": {
     "exi": {
@@ -514,19 +552,12 @@
     "maxEmissionDeg": 65
    },
    "registration": {
-    "centrePx": [
-     301.2,
-     204.5
-    ],
-    "focalPx": 881.9,
-    "radialK1": 0.0052,
-    "rollDeg": 49.31,
-    "limbRadiusPx": 238.5,
-    "residualKm": 14,
-    "heldOutKm": 22,
-    "heldOutP90Km": 224,
-    "patches": 10,
-    "heldOutPatches": 13
+    "residualKm": 16,
+    "residualP90Km": 36,
+    "patches": 9,
+    "limbOffsetKm": -7,
+    "limbPoints": 252,
+    "matcherDifferenceKm": 6
    },
    "overlap": {
     "exi": {
@@ -557,7 +588,7 @@
     "lonE": 3.941
    },
    "distanceKm": 13204.877,
-   "kmPerPixelNadir": 11,
+   "kmPerPixelNadir": 11.1,
    "exposureMs": 5.2,
    "saturatedShare": 0,
    "view": {
@@ -568,12 +599,12 @@
    "map": {
     "file": "20251117-0822-map.webp",
     "width": 780,
-    "height": 275,
+    "height": 276,
     "extent": {
      "west": -114.8,
      "east": 41.19999999999999,
      "north": 82.2,
-     "south": 27.200000000000003
+     "south": 27
     },
     "centre": {
      "lat": 56,
@@ -582,19 +613,12 @@
     "maxEmissionDeg": 65
    },
    "registration": {
-    "centrePx": [
-     300.6,
-     203.8
-    ],
-    "focalPx": 889.1,
-    "radialK1": -0.0045,
-    "rollDeg": 46.57,
-    "limbRadiusPx": 238.4,
-    "residualKm": 22,
-    "heldOutKm": 22,
-    "heldOutP90Km": 156,
+    "residualKm": 18,
+    "residualP90Km": 57,
     "patches": 6,
-    "heldOutPatches": 8
+    "limbOffsetKm": 0,
+    "limbPoints": 251,
+    "matcherDifferenceKm": 5
    },
    "overlap": {
     "exi": {
@@ -613,6 +637,67 @@
    },
    "sourceUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251117_0815_0825/vmc_sr_251117_082248_006.fit",
    "labelUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251117_0815_0825/vmc_sr_251117_082248_006.lbl",
+   "landmarkCheck": []
+  },
+  {
+   "id": "20251118-0321",
+   "productId": "MEXVMC_2504840049",
+   "utc": "2025-11-18T03:21:22Z",
+   "ls": 173.7,
+   "subSpacecraft": {
+    "lat": 10.033,
+    "lonE": 72.964
+   },
+   "distanceKm": 6272.789,
+   "kmPerPixelNadir": 3.2,
+   "exposureMs": 5.2,
+   "saturatedShare": 0,
+   "view": {
+    "file": "20251118-0321-view.webp",
+    "width": 640,
+    "height": 480
+   },
+   "map": {
+    "file": "20251118-0321-map.webp",
+    "width": 197,
+    "height": 193,
+    "extent": {
+     "west": 51,
+     "east": 90.39999999999998,
+     "north": 13.200000000000003,
+     "south": -25.400000000000006
+    },
+    "centre": {
+     "lat": -6,
+     "lon": 69
+    },
+    "maxEmissionDeg": 65
+   },
+   "registration": {
+    "residualKm": 5,
+    "residualP90Km": 5,
+    "patches": 4,
+    "limbOffsetKm": -18,
+    "limbPoints": 76,
+    "matcherDifferenceKm": null
+   },
+   "overlap": {
+    "exi": {
+     "sameDayDayComposite": true,
+     "footprintShare": 1
+    },
+    "iuvs": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0.23
+    }
+   },
+   "nearestExiImage": {
+    "file": "emm_exi_l2a_20251118T034016_0771_xos1_f320_f_v08-06.fits.gz",
+    "utc": "2025-11-18T03:40:16",
+    "minutesFromVmc": 19
+   },
+   "sourceUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251118_0239_0338/vmc_sr_251118_032122_049.fit",
+   "labelUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251118_0239_0338/vmc_sr_251118_032122_049.lbl",
    "landmarkCheck": []
   },
   {
@@ -650,19 +735,12 @@
     "maxEmissionDeg": 65
    },
    "registration": {
-    "centrePx": [
-     300,
-     204.5
-    ],
-    "focalPx": 885.9,
-    "radialK1": 0.001,
-    "rollDeg": 45.12,
-    "limbRadiusPx": 238.6,
-    "residualKm": 10,
-    "heldOutKm": 10,
-    "heldOutP90Km": 22,
+    "residualKm": 8,
+    "residualP90Km": 9,
     "patches": 5,
-    "heldOutPatches": 7
+    "limbOffsetKm": 0,
+    "limbPoints": 250,
+    "matcherDifferenceKm": 4
    },
    "overlap": {
     "exi": {
@@ -687,9 +765,9 @@
      "lat": 40.5,
      "lon": 250.4,
      "corr": 0.45,
-     "northKm": 35,
-     "eastKm": 15,
-     "km": 38,
+     "northKm": 25,
+     "eastKm": 10,
+     "km": 27,
      "matched": true
     }
    ]
@@ -729,19 +807,12 @@
     "maxEmissionDeg": 65
    },
    "registration": {
-    "centrePx": [
-     301,
-     204.7
-    ],
-    "focalPx": 886.2,
-    "radialK1": 0.0051,
-    "rollDeg": 43.74,
-    "limbRadiusPx": 238.5,
     "residualKm": 10,
-    "heldOutKm": 14,
-    "heldOutP90Km": 32,
+    "residualP90Km": 33,
     "patches": 9,
-    "heldOutPatches": 6
+    "limbOffsetKm": -7,
+    "limbPoints": 250,
+    "matcherDifferenceKm": 5
    },
    "overlap": {
     "exi": {
@@ -765,25 +836,36 @@
      "name": "Olympus Mons",
      "lat": 18.65,
      "lon": 226.2,
-     "corr": 0.23,
-     "northKm": 210,
-     "eastKm": -140,
-     "km": 252,
+     "corr": 0.28,
+     "northKm": -215,
+     "eastKm": -210,
+     "km": 301,
      "matched": false,
      "summitSpot": {
-      "northKm": 38,
-      "eastKm": 51,
-      "km": 63
+      "northKm": 18,
+      "eastKm": 78,
+      "km": 80
      }
+    },
+    {
+     "name": "Ascraeus Mons",
+     "lat": 11.9,
+     "lon": 255.9,
+     "corr": 0.41,
+     "northKm": -140,
+     "eastKm": 5,
+     "km": 140,
+     "matched": true,
+     "summitSpot": null
     },
     {
      "name": "Alba Mons",
      "lat": 40.5,
      "lon": 250.4,
      "corr": 0.42,
-     "northKm": 20,
+     "northKm": 10,
      "eastKm": 10,
-     "km": 22,
+     "km": 14,
      "matched": true
     }
    ]
@@ -798,7 +880,7 @@
     "lonE": 167.289
    },
    "distanceKm": 13262.132,
-   "kmPerPixelNadir": 11.2,
+   "kmPerPixelNadir": 11.1,
    "exposureMs": 7.6,
    "saturatedShare": 0,
    "view": {
@@ -823,19 +905,12 @@
     "maxEmissionDeg": 65
    },
    "registration": {
-    "centrePx": [
-     306.6,
-     214.7
-    ],
-    "focalPx": 883.8,
-    "radialK1": 0.014,
-    "rollDeg": 41.89,
-    "limbRadiusPx": 237.1,
-    "residualKm": 10,
-    "heldOutKm": 28,
-    "heldOutP90Km": 190,
+    "residualKm": 18,
+    "residualP90Km": 73,
     "patches": 10,
-    "heldOutPatches": 10
+    "limbOffsetKm": 0,
+    "limbPoints": 253,
+    "matcherDifferenceKm": 8
    },
    "overlap": {
     "exi": {
@@ -891,19 +966,12 @@
     "maxEmissionDeg": 65
    },
    "registration": {
-    "centrePx": [
-     407.1,
-     190.9
-    ],
-    "focalPx": 882,
-    "radialK1": 0.0495,
-    "rollDeg": 33.99,
-    "limbRadiusPx": 257.1,
-    "residualKm": 10,
-    "heldOutKm": 10,
-    "heldOutP90Km": 172,
+    "residualKm": 8,
+    "residualP90Km": 142,
     "patches": 18,
-    "heldOutPatches": 23
+    "limbOffsetKm": 0,
+    "limbPoints": 213,
+    "matcherDifferenceKm": 3
    },
    "overlap": {
     "exi": {
@@ -956,12 +1024,12 @@
    "map": {
     "file": "20251125-1155-map.webp",
     "width": 762,
-    "height": 289,
+    "height": 290,
     "extent": {
      "west": -87.4,
      "east": 65,
      "north": 80.4,
-     "south": 22.599999999999994
+     "south": 22.400000000000006
     },
     "centre": {
      "lat": 53,
@@ -970,19 +1038,12 @@
     "maxEmissionDeg": 65
    },
    "registration": {
-    "centrePx": [
-     300.6,
-     204.4
-    ],
-    "focalPx": 884.6,
-    "radialK1": 0.0073,
-    "rollDeg": 38.14,
-    "limbRadiusPx": 238.2,
-    "residualKm": 10,
-    "heldOutKm": 14,
-    "heldOutP90Km": 170,
+    "residualKm": 12,
+    "residualP90Km": 19,
     "patches": 9,
-    "heldOutPatches": 9
+    "limbOffsetKm": 0,
+    "limbPoints": 254,
+    "matcherDifferenceKm": 3
    },
    "overlap": {
     "exi": {
@@ -1015,6 +1076,67 @@
    ]
   },
   {
+   "id": "20251125-1407",
+   "productId": "MEXVMC_2504900030",
+   "utc": "2025-11-25T14:07:13Z",
+   "ls": 177.8,
+   "subSpacecraft": {
+    "lat": 66.576,
+    "lonE": 151.765
+   },
+   "distanceKm": 12504.859,
+   "kmPerPixelNadir": 10.3,
+   "exposureMs": 5.2,
+   "saturatedShare": 0,
+   "view": {
+    "file": "20251125-1407-view.webp",
+    "width": 640,
+    "height": 480
+   },
+   "map": {
+    "file": "20251125-1407-map.webp",
+    "width": 724,
+    "height": 178,
+    "extent": {
+     "west": -120,
+     "east": 24.80000000000001,
+     "north": 80.4,
+     "south": 44.8
+    },
+    "centre": {
+     "lat": 70,
+     "lon": -64
+    },
+    "maxEmissionDeg": 65
+   },
+   "registration": {
+    "residualKm": null,
+    "residualP90Km": null,
+    "patches": 0,
+    "limbOffsetKm": 7,
+    "limbPoints": 222,
+    "matcherDifferenceKm": null
+   },
+   "overlap": {
+    "exi": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0.09
+    },
+    "iuvs": {
+     "sameDayDayComposite": true,
+     "footprintShare": 0
+    }
+   },
+   "nearestExiImage": {
+    "file": "emm_exi_l2a_20251125T134009_0774_xos8_f320_f_v08-06.fits.gz",
+    "utc": "2025-11-25T13:40:09",
+    "minutesFromVmc": -27
+   },
+   "sourceUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251125_1340_1414/vmc_sr_251125_140713_030.fit",
+   "labelUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251125_1340_1414/vmc_sr_251125_140713_030.lbl",
+   "landmarkCheck": []
+  },
+  {
    "id": "20251126-1551",
    "productId": "MEXVMC_2504910006",
    "utc": "2025-11-26T15:51:57Z",
@@ -1024,7 +1146,7 @@
     "lonE": 331.362
    },
    "distanceKm": 13203.761,
-   "kmPerPixelNadir": 11,
+   "kmPerPixelNadir": 11.1,
    "exposureMs": 6,
    "saturatedShare": 0,
    "view": {
@@ -1049,19 +1171,12 @@
     "maxEmissionDeg": 65
    },
    "registration": {
-    "centrePx": [
-     300.2,
-     203.6
-    ],
-    "focalPx": 890.2,
-    "radialK1": 0.0133,
-    "rollDeg": 36.98,
-    "limbRadiusPx": 238.7,
-    "residualKm": 67,
-    "heldOutKm": 14,
-    "heldOutP90Km": 231,
+    "residualKm": 61,
+    "residualP90Km": 227,
     "patches": 8,
-    "heldOutPatches": 10
+    "limbOffsetKm": 0,
+    "limbPoints": 256,
+    "matcherDifferenceKm": 7
    },
    "overlap": {
     "exi": {
@@ -1080,7 +1195,18 @@
    },
    "sourceUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251126_1544_1554/vmc_sr_251126_155157_006.fit",
    "labelUrl": "https://pds-geosciences.wustl.edu/mex/mex-m-vmc-3-rdr-ext9-v1/mexvmc_l3_0009/data/2025/202511/20251126_1544_1554/vmc_sr_251126_155157_006.lbl",
-   "landmarkCheck": []
+   "landmarkCheck": [
+    {
+     "name": "Alba Mons",
+     "lat": 40.5,
+     "lon": 250.4,
+     "corr": 0.41,
+     "northKm": 30,
+     "eastKm": 15,
+     "km": 34,
+     "matched": true
+    }
+   ]
   },
   {
    "id": "20251129-1917",
@@ -1102,10 +1228,10 @@
    },
    "map": {
     "file": "20251129-1917-map.webp",
-    "width": 500,
+    "width": 502,
     "height": 348,
     "extent": {
-     "west": -115.2,
+     "west": -115.6,
      "east": -15.199999999999989,
      "north": 60.4,
      "south": -9.200000000000003
@@ -1117,19 +1243,12 @@
     "maxEmissionDeg": 65
    },
    "registration": {
-    "centrePx": [
-     303.5,
-     101.8
-    ],
-    "focalPx": 885.8,
-    "radialK1": 0.0202,
-    "rollDeg": 35.11,
-    "limbRadiusPx": 355.8,
-    "residualKm": 10,
-    "heldOutKm": 10,
-    "heldOutP90Km": 20,
+    "residualKm": 8,
+    "residualP90Km": 16,
     "patches": 12,
-    "heldOutPatches": 20
+    "limbOffsetKm": 0,
+    "limbPoints": 173,
+    "matcherDifferenceKm": 5
    },
    "overlap": {
     "exi": {
@@ -1153,15 +1272,15 @@
      "name": "Ascraeus Mons",
      "lat": 11.9,
      "lon": 255.9,
-     "corr": 0.48,
-     "northKm": 25,
-     "eastKm": 5,
-     "km": 25,
+     "corr": 0.49,
+     "northKm": 15,
+     "eastKm": -5,
+     "km": 16,
      "matched": true,
      "summitSpot": {
-      "northKm": 5,
-      "eastKm": -8,
-      "km": 9
+      "northKm": -8,
+      "eastKm": -12,
+      "km": 15
      }
     }
    ]
@@ -1187,12 +1306,12 @@
    "map": {
     "file": "20251130-0340-map.webp",
     "width": 1800,
-    "height": 296,
+    "height": 297,
     "extent": {
      "west": -180,
      "east": 180,
      "north": 79.2,
-     "south": 20
+     "south": 19.799999999999997
     },
     "centre": {
      "lat": 51,
@@ -1201,19 +1320,12 @@
     "maxEmissionDeg": 65
    },
    "registration": {
-    "centrePx": [
-     299.7,
-     204.2
-    ],
-    "focalPx": 887,
-    "radialK1": 0.0568,
-    "rollDeg": 34.3,
-    "limbRadiusPx": 238.5,
-    "residualKm": 14,
-    "heldOutKm": 20,
-    "heldOutP90Km": 200,
-    "patches": 12,
-    "heldOutPatches": 13
+    "residualKm": 10,
+    "residualP90Km": 71,
+    "patches": 13,
+    "limbOffsetKm": 0,
+    "limbPoints": 257,
+    "matcherDifferenceKm": 6
    },
    "overlap": {
     "exi": {
@@ -1269,19 +1381,12 @@
     "maxEmissionDeg": 65
    },
    "registration": {
-    "centrePx": [
-     300.7,
-     204.9
-    ],
-    "focalPx": 884.5,
-    "radialK1": -0.0197,
-    "rollDeg": 32.93,
-    "limbRadiusPx": 238.2,
-    "residualKm": 20,
-    "heldOutKm": 22,
-    "heldOutP90Km": 214,
+    "residualKm": 16,
+    "residualP90Km": 45,
     "patches": 14,
-    "heldOutPatches": 16
+    "limbOffsetKm": 0,
+    "limbPoints": 259,
+    "matcherDifferenceKm": 6
    },
    "overlap": {
     "exi": null,
@@ -1334,19 +1439,12 @@
     "maxEmissionDeg": 65
    },
    "registration": {
-    "centrePx": [
-     300.4,
-     204.5
-    ],
-    "focalPx": 881.8,
-    "radialK1": 0.0017,
-    "rollDeg": 32.07,
-    "limbRadiusPx": 238.7,
-    "residualKm": 14,
-    "heldOutKm": 14,
-    "heldOutP90Km": 179,
+    "residualKm": 11,
+    "residualP90Km": 133,
     "patches": 15,
-    "heldOutPatches": 17
+    "limbOffsetKm": 0,
+    "limbPoints": 256,
+    "matcherDifferenceKm": 6
    },
    "overlap": {
     "exi": {
@@ -1402,19 +1500,12 @@
     "maxEmissionDeg": 65
    },
    "registration": {
-    "centrePx": [
-     300.2,
-     204.7
-    ],
-    "focalPx": 882.4,
-    "radialK1": -0.0033,
-    "rollDeg": 31.45,
-    "limbRadiusPx": 238.8,
     "residualKm": 10,
-    "heldOutKm": 14,
-    "heldOutP90Km": 170,
+    "residualP90Km": 103,
     "patches": 13,
-    "heldOutPatches": 18
+    "limbOffsetKm": 0,
+    "limbPoints": 259,
+    "matcherDifferenceKm": 6
    },
    "overlap": {
     "exi": {
@@ -1456,12 +1547,12 @@
    "map": {
     "file": "20251205-0224-map.webp",
     "width": 1800,
-    "height": 304,
+    "height": 305,
     "extent": {
      "west": -180,
      "east": 180,
      "north": 78,
-     "south": 17.200000000000003
+     "south": 17
     },
     "centre": {
      "lat": 49,
@@ -1470,19 +1561,12 @@
     "maxEmissionDeg": 65
    },
    "registration": {
-    "centrePx": [
-     300.6,
-     204.6
-    ],
-    "focalPx": 885.7,
-    "radialK1": 0.0141,
-    "rollDeg": 30.12,
-    "limbRadiusPx": 238.4,
-    "residualKm": 10,
-    "heldOutKm": 14,
-    "heldOutP90Km": 130,
+    "residualKm": 13,
+    "residualP90Km": 123,
     "patches": 9,
-    "heldOutPatches": 12
+    "limbOffsetKm": 0,
+    "limbPoints": 257,
+    "matcherDifferenceKm": 5
    },
    "overlap": {
     "exi": {
@@ -1507,29 +1591,29 @@
      "lat": 18.65,
      "lon": 226.2,
      "corr": 0.14,
-     "northKm": 45,
+     "northKm": 35,
      "eastKm": -10,
-     "km": 46,
+     "km": 36,
      "matched": false,
      "summitSpot": {
-      "northKm": 31,
-      "eastKm": 88,
-      "km": 93
+      "northKm": 16,
+      "eastKm": 84,
+      "km": 86
      }
     },
     {
      "name": "Ascraeus Mons",
      "lat": 11.9,
      "lon": 255.9,
-     "corr": 0.24,
-     "northKm": 15,
+     "corr": 0.25,
+     "northKm": 0,
      "eastKm": 10,
-     "km": 18,
+     "km": 10,
      "matched": false,
      "summitSpot": {
-      "northKm": 59,
-      "eastKm": 5,
-      "km": 59
+      "northKm": 41,
+      "eastKm": 11,
+      "km": 42
      }
     }
    ]
@@ -1569,19 +1653,12 @@
     "maxEmissionDeg": 65
    },
    "registration": {
-    "centrePx": [
-     300.5,
-     204.4
-    ],
-    "focalPx": 886.5,
-    "radialK1": -0.0033,
-    "rollDeg": 29.46,
-    "limbRadiusPx": 238.6,
-    "residualKm": 10,
-    "heldOutKm": 10,
-    "heldOutP90Km": 213,
+    "residualKm": 11,
+    "residualP90Km": 179,
     "patches": 6,
-    "heldOutPatches": 9
+    "limbOffsetKm": 0,
+    "limbPoints": 257,
+    "matcherDifferenceKm": 5
    },
    "overlap": {
     "exi": {
@@ -1606,9 +1683,9 @@
      "lat": 40.5,
      "lon": 250.4,
      "corr": 0.42,
-     "northKm": 25,
+     "northKm": 15,
      "eastKm": 10,
-     "km": 27,
+     "km": 18,
      "matched": true
     }
    ]
@@ -1616,56 +1693,13 @@
  ],
  "dropped": [
   {
-   "utc": "2025-11-06T22:47:16",
-   "framesInBurst": 5,
-   "tried": [
-    {
-     "id": "MEXVMC_2504750003",
-     "exposureMs": 2.8,
-     "reason": "too few surface patches to verify the placement"
-    }
-   ]
-  },
-  {
    "utc": "2025-11-08T00:49:39",
    "framesInBurst": 1,
    "tried": [
     {
      "id": "MEXVMC_2504760001",
      "exposureMs": 14,
-     "reason": "no usable limb"
-    }
-   ]
-  },
-  {
-   "utc": "2025-11-18T03:02:10",
-   "framesInBurst": 68,
-   "tried": [
-    {
-     "id": "MEXVMC_2504840025",
-     "exposureMs": 5.2,
-     "reason": "no usable limb"
-    },
-    {
-     "id": "MEXVMC_2504840049",
-     "exposureMs": 5.2,
-     "reason": "too few surface patches to verify the placement"
-    }
-   ]
-  },
-  {
-   "utc": "2025-11-25T13:57:34",
-   "framesInBurst": 39,
-   "tried": [
-    {
-     "id": "MEXVMC_2504900018",
-     "exposureMs": 5.2,
-     "reason": "too few surface patches to verify the placement"
-    },
-    {
-     "id": "MEXVMC_2504900030",
-     "exposureMs": 5.2,
-     "reason": "too few surface patches to verify the placement"
+     "reason": "incomplete frame: 100% of the sunlit disc is missing"
     }
    ]
   }

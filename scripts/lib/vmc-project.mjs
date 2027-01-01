@@ -1,9 +1,9 @@
 /** Display view and equirectangular (north up, -180..180) projection of one registered frame. */
 import { W, H } from './vmc-io.mjs';
-import { RAD, RM, dot, unit, sun, observer, projector, bilinear } from './vmc-geom.mjs';
+import { RAD, RM, dot, unit, sun, bicubic } from './vmc-geom.mjs';
 import { loadFrame } from './vmc-match.mjs';
 
-/** Map sampling, pixels per degree (the frames resolve ~11 km at nadir, about 0.19 deg). */
+/** Sampling of the footprint maps in data/vmc (outline, minimap, overlap statistics), pixels per degree. */
 export const PPD = 5;
 export const MAX_EMISSION = 65;
 export const MAX_INCIDENCE = 80;
@@ -24,7 +24,7 @@ export const HAZE_TO = 75;
  * Cleaned linear RGB: sky level subtracted, the documented line artifact (row 2.5 x exposure) and the few
  * saturated pixels (NaN) and the 2 px border filled from their neighbours. Nothing else is filtered or sharpened.
  */
-export function cleanFrame(p, reg) {
+export function cleanFrame(p, view) {
   const { rgb } = loadFrame(p.id);
   const v = Float32Array.from(rgb);
   const line = Math.round(2.5 * p.exp);
@@ -56,7 +56,7 @@ export function cleanFrame(p, reg) {
   }
   const sky = [[], [], []];
   for (let y = 20; y < H - 3; y += 3) for (let x = 3; x < W - 3; x += 3) {
-    if (Math.hypot(x - reg.limb.px, y - reg.limb.py) > reg.limb.r * 1.15) for (let c = 0; c < 3; c++) sky[c].push(v[(y * W + x) * 3 + c]);
+    if (!view.limb.inside(x, y, 1.15)) for (let c = 0; c < 3; c++) sky[c].push(v[(y * W + x) * 3 + c]);
   }
   const floor = sky.map(a => (a.length > 200 ? a.sort((x, y) => x - y)[a.length >> 1] : 0));
   for (let i = 0; i < v.length; i++) v[i] = Math.max(0, v[i] - floor[i % 3]);
@@ -74,22 +74,22 @@ export function viewImage(v) {
 const ramp = (x, from, to) => { const t = Math.max(0, Math.min(1, (x - from) / (to - from))); return t * t * (3 - 2 * t); };
 
 /**
- * Inverse-mapped RGBA projection with MOLA relief. Illumination: values are multiplied by
+ * Inverse-mapped RGBA projection with MOLA relief, one interpolation from the camera frame to the grid. Illumination: values are multiplied by
  * sqrt(cos 45 / cos incidence), clamped to 0.8..1.8. Limb haze: from 50 to 75 deg emission a growing share of a
  * uniform veil is subtracted and white kept at white (a mild contrast stretch; no detail is added).
  */
-export function projectFrame(p, reg, v, elev, maxEmission = MAX_EMISSION) {
+export function projectFrame(p, view, v, elev, { maxEmission = MAX_EMISSION, ppd = PPD, sample = bicubic } = {}) {
   // the soft edge is wider where the limit is wider
   const feather = maxEmission > MAX_EMISSION ? 10 : 8;
-  const obs = observer(p), s = sun(p.utc), proj = projector(obs, reg.pose);
-  const W2 = 360 * PPD, H2 = 180 * PPD;
+  const { obs, proj } = view, s = sun(p.utc);
+  const W2 = 360 * ppd, H2 = 180 * ppd;
   const ch = [0, 1, 2].map(c => Float32Array.from({ length: W * H }, (_, i) => v[i * 3 + c]));
   const val = new Float32Array(W2 * H2 * 3), haze = new Float32Array(W2 * H2), alpha = new Uint8Array(W2 * H2), q = [0, 0], lit = [];
   let x0 = W2, x1 = -1, y0 = H2, y1 = -1;
   for (let y = 0; y < H2; y++) {
-    const lat = 90 - (y + 0.5) / PPD;
+    const lat = 90 - (y + 0.5) / ppd;
     for (let x = 0; x < W2; x++) {
-      const lon = -180 + (x + 0.5) / PPD;
+      const lon = -180 + (x + 0.5) / ppd;
       const n = unit(lat, lon);
       const mu0 = dot(n, s.v);
       if (mu0 < Math.cos(MAX_INCIDENCE * RAD) || dot(n, obs.pos) < RM) continue;
@@ -105,7 +105,7 @@ export function projectFrame(p, reg, v, elev, maxEmission = MAX_EMISSION) {
       if (a <= 0) continue;
       const k = y * W2 + x;
       const gain = Math.max(0.8, Math.min(1.8, Math.sqrt(Math.SQRT1_2 / mu0)));
-      for (let c = 0; c < 3; c++) val[k * 3 + c] = bilinear(ch[c], W, H, q[0], q[1]) * gain;
+      for (let c = 0; c < 3; c++) val[k * 3 + c] = sample(ch[c], W, H, q[0], q[1]) * gain;
       alpha[k] = Math.round(a * 255);
       haze[k] = HAZE * VEIL * ramp(e, HAZE_FROM, HAZE_TO);
       if ((x + y) % 7 === 0) lit.push(val[k * 3], val[k * 3 + 1], val[k * 3 + 2]);
@@ -121,6 +121,6 @@ export function projectFrame(p, reg, v, elev, maxEmission = MAX_EMISSION) {
     for (let c = 0; c < 3; c++) data[o + c] = Math.round(255 * Math.pow(Math.max(0, Math.min(1, (val[k * 3 + c] / peak - haze[k]) / (1 - haze[k]))), 0.9));
     data[o + 3] = alpha[k];
   }
-  const extent = { west: -180 + x0 / PPD, east: -180 + (x1 + 1) / PPD, north: 90 - y0 / PPD, south: 90 - (y1 + 1) / PPD };
-  return { data, width, height, extent, alpha };
+  const extent = { west: -180 + x0 / ppd, east: -180 + (x1 + 1) / ppd, north: 90 - y0 / ppd, south: 90 - (y1 + 1) / ppd };
+  return { data, width, height, extent, alpha, peak };
 }

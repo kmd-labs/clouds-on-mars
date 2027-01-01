@@ -8,14 +8,15 @@ import { GapMode } from '../utils/compose';
 import { CloudsDataService } from './clouds-data.service';
 import { Species } from '../models/clouds.model';
 import { WIND_LAYER_READY, WIND_LEVELS, WindLevel } from './wind.service';
-import { SHOTS_BY_DEFAULT, hasTime } from '../utils/shots';
+import { LINK_SHOTS_BY_DEFAULT, hasTime } from '../utils/shots';
+import { isHowHash } from '../constants/how-pages';
 
 const GAPS: GapMode[] = ['raw', 'A', 'C', 'D', 'E'];
 /** Hash `s`: an unknown value (such as the retired s=none) falls back to the default, water ice. */
 const SPECIES: Species[] = ['h2o', 'co2', 'dust'];
 
 /**
- * Keeps the view in the URL hash (#d=dataset&t=date&v=view&s=species&m=base&g=gaps&w=window&c=colours&cs=colour-scale-top&b=planet&wnd=sfc|cld&sh=shape-outlines&oc=occurrence-class&op=year&ph=photo&ac=profile&tn=day-and-night),
+ * Keeps the view in the URL hash (#d=dataset&t=date&v=view&s=species&m=base&g=gaps&w=window&c=colours&cs=colour-scale-top&b=planet&wnd=sfc|cld&sh=shape-outlines&oc=occurrence-class&op=year&ph=photo&ac=profile&tn=day-and-night&co=cloud-map-opacity&po=photo-opacity),
  * so a reload restores it and a copied link opens the same day and settings.
  */
 @Injectable({ providedIn: 'root' })
@@ -45,7 +46,7 @@ export class UrlStateService {
       p.set('v', this.state.view());
       p.set('s', this.state.species());
       if (this.state.displayMode() === 'base') p.set('m', 'base');
-      else if (id && this.state.shotsOffered() && this.state.shots() !== SHOTS_BY_DEFAULT.has(id)) p.set('m', this.state.shots() ? 'shot' : 'day');
+      else if (id && this.state.shotsOffered() && this.state.shots() !== LINK_SHOTS_BY_DEFAULT.has(id)) p.set('m', this.state.shots() ? 'shot' : 'day');
       if (this.state.displayMode() === 'base' && this.state.baselineWindow() !== 30) p.set('bw', String(this.state.baselineWindow()));
       p.set('g', this.state.gapMode());
       if (this.state.gapMode() === 'A') p.set('w', String(this.state.windowDays()));
@@ -53,6 +54,8 @@ export class UrlStateService {
       if (this.state.indexMax() !== LINK_DEFAULTS.indexMax) p.set('cs', String(this.state.indexMax()));
       p.set('b', this.state.basemap());
       if (this.state.windOn()) p.set('wnd', this.state.windLevel());
+      if (this.state.cloudOpacity() !== 100) p.set('co', String(this.state.cloudOpacity()));
+      if (this.state.photoOpacity() !== 100) p.set('po', String(this.state.photoOpacity()));
       if (this.state.shapesOn()) p.set('sh', '1');
       const occ = this.state.occurrence();
       if (occ !== 'off') p.set('oc', occ);
@@ -68,7 +71,8 @@ export class UrlStateService {
       const hash = (this.hash = `#${p.toString()}`);
       clearTimeout(this.writeTimer);
       this.writeTimer = window.setTimeout(() => {
-        if (location.hash !== hash) history.replaceState(null, '', hash);
+        // The entry's state is kept: how-route.ts marks the entries it pushed
+        if (location.hash !== hash) history.replaceState(history.state, '', hash);
       }, 250);
     });
   }
@@ -89,6 +93,13 @@ export class UrlStateService {
     // The grey planet was removed: its old links open the plain sphere, where colour also comes only from the data
     const base = p.get('b') === 'grey' ? 'none' : pick<Basemap>('b', BASEMAPS);
     const win = Number(p.get('w'));
+    // Percent in steps of 5, as on the sliders; left out or unreadable means fully opaque
+    const opacity = (key: string) => {
+      const v = p.get(key) ?? '';
+      return /^\d{1,3}$/.test(v) && Number(v) <= 100 ? Math.round(Number(v) / 5) * 5 : 100;
+    };
+    this.state.cloudOpacity.set(opacity('co'));
+    this.state.photoOpacity.set(opacity('po'));
     if (view) this.state.view.set(view);
     else if (legacy) {
       this.state.view.set('map');
@@ -96,7 +107,8 @@ export class UrlStateService {
     }
     if (species) this.state.species.set(species);
     // A link that leaves these out keeps the meaning it had when it was made, not today's starting state
-    if (location.hash) {
+    // (the address of a subpage of the introduction is not a link to the map)
+    if (location.hash && !isHowHash(location.hash)) {
       this.state.gapMode.set(gaps ?? LINK_DEFAULTS.gapMode);
       this.state.style.set(style ?? LINK_DEFAULTS.style);
       this.state.indexMax.set(INDEX_SCALES.find(v => String(v) === p.get('cs')) ?? LINK_DEFAULTS.indexMax);
@@ -117,11 +129,14 @@ export class UrlStateService {
     // A photo or a profile in the link is what to turn to first
     if (this.state.shapesOn() && !this.state.vmcOn() && !this.state.acsOn()) this.twilight.openedFromLink(!hasTime(p.get('t') ?? ''));
     if (p.get('m') === 'base') this.state.displayMode.set('base');
-    // m=shot / m=day say which frames where they are not the dataset's own default. A time of day names a single
-    // photo, so it does the same for a dataset that opens day by day; elsewhere it must not count as a choice
+    // m=shot / m=day say which frames where they are not what a link without `m` means for the dataset. A time of day
+    // names a single photo, so it does the same where that meaning is days; elsewhere it must not count as a choice
     const m = p.get('m');
-    if (m === 'shot' || (m !== 'day' && hasTime(p.get('t') ?? '') && !SHOTS_BY_DEFAULT.has(p.get('d') ?? ''))) this.state.shotPick.set(true);
+    const dataset = p.get('d') ?? '';
+    if (m === 'shot' || (m !== 'day' && hasTime(p.get('t') ?? '') && !LINK_SHOTS_BY_DEFAULT.has(dataset))) this.state.shotPick.set(true);
     else if (m === 'day') this.state.shotPick.set(false);
+    // Days by omission hold for this dataset only: picked again from the menu it opens as the menu does
+    else if (!LINK_SHOTS_BY_DEFAULT.has(dataset)) this.state.linkDays.set(dataset);
     if (p.get('bw') === '10') this.state.baselineWindow.set(10);
     const wnd = pick<WindLevel>('wnd', WIND_LEVELS);
     if (wnd && WIND_LAYER_READY) {

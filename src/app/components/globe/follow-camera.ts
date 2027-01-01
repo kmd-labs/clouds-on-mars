@@ -13,6 +13,8 @@ export interface FollowSubject {
   key: string;
   /** Where to look; the third value null keeps the present distance. */
   aim: [number, number, number | null];
+  /** A long way to this picture is taken at half the pace (Hope's disks can be half a planet apart). */
+  calm?: boolean;
 }
 
 export interface FollowFrame {
@@ -38,6 +40,8 @@ const OUT_OF_SIGHT_DEG = 50;
 /** A next picture this close to the present aim does not move the camera. */
 const SAME_DEG = 4;
 const SAME_ZOOM = 0.03;
+/** From here on a `calm` picture's way is a long one. */
+const LONG_WAY_DEG = 40;
 
 const DEG = Math.PI / 180;
 const wrap = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180;
@@ -60,6 +64,7 @@ export class FollowCamera {
   /** The visitor zoomed: keep their distance until they reframe or use the switch. */
   private ownZoom = false;
   private first = true;
+  private pace = 1;
 
   suspend(): void {
     this.suspended = true;
@@ -119,6 +124,7 @@ export class FollowCamera {
       if (wanted && !this.suspended && !f.held) {
         // Without the switch the distance is never touched
         this.target = f.on ? aim : [aim[0], aim[1], f.now[2]];
+        this.pace = s.calm && far > LONG_WAY_DEG ? 2 : 1;
         if (first) instant = true;
       }
     }
@@ -129,7 +135,7 @@ export class FollowCamera {
     const done = instant || (Math.hypot(gap[0], gap[1]) < 0.05 && Math.abs(gap[2]) < 0.001 && Math.hypot(this.velocity[0], this.velocity[1]) < 0.5);
     const next: Vec = [t[0], t[1], t[2]];
     if (!done) {
-      const w = 2 / f.smooth;
+      const w = 2 / (f.smooth * this.pace);
       const x = w * f.dt;
       const decay = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
       for (const k of [0, 1, 2]) {

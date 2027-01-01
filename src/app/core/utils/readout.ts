@@ -1,5 +1,5 @@
 import { DatasetMeta, Frame, Species, BaselineWindow } from '../models/clouds.model';
-import { CloudsDataService } from '../services/clouds-data.service';
+import { CloudsDataService, fetchBytes } from '../services/clouds-data.service';
 import { FEATURES } from '../constants/map-places';
 import { CLIMATOLOGY_MODES, GapMode, Q_OBSERVED, X_SCALE, compose, windowIndices } from './compose';
 
@@ -8,7 +8,8 @@ import { CLIMATOLOGY_MODES, GapMode, Q_OBSERVED, X_SCALE, compose, windowIndices
  * `measured` = the frame's own byte; `estimated` = what the chosen gap mode puts there; `average` = the seasonal baseline.
  */
 export type CellValue =
-  | { kind: 'measured'; value: number }
+  /** `uncertainty`: only where the source gives one per retrieval; 'failed' = its file could not be read. */
+  | { kind: 'measured'; value: number; uncertainty?: number | 'failed'; atTop: boolean }
   | { kind: 'estimated'; value: number; method: 'A' | 'C' | 'D' | 'E'; age?: number }
   | { kind: 'average'; value: number; days: number; lsFrom: number; lsTo: number }
   | { kind: 'none' };
@@ -40,6 +41,65 @@ function byteScale(meta: DatasetMeta, s: Species): number {
   return s === 'dust' ? (e.dustScale ?? 1) : s === 'co2' ? (e.co2Scale ?? 1) : e.scale;
 }
 
+/** Whose per-retrieval errors belong to a dataset's values (the merged set's dust column is MCS's). */
+const ERROR_SETS: Record<string, { id: string; species: Species[] }> = {
+  'mcs-2025': { id: 'mcs-2025', species: ['h2o', 'dust'] },
+  'mix-2025': { id: 'mcs-2025', species: ['dust'] },
+  'tes-my25': { id: 'tes-my25', species: ['h2o', 'dust'] }
+};
+
+/** err.json, see scripts/lib/errors.mjs. */
+interface ErrorIndex {
+  grid: { width: number; height: number };
+  lo: number;
+  perDecade: number;
+  species: Partial<Record<Species, number>>;
+  planes: number;
+  pieces: { file: string; dates: string[] }[];
+}
+
+const files = new Map<string, Promise<unknown>>();
+
+/** Read once; a failed read is forgotten, so the next tap tries again. */
+function once<T>(url: string, read: () => Promise<T>): Promise<T> {
+  let file = files.get(url) as Promise<T> | undefined;
+  if (!file) {
+    file = read();
+    files.set(url, file);
+    file.catch(() => files.delete(url));
+  }
+  return file;
+}
+
+/**
+ * The uncertainty of a measured map cell, read from its own files only now that a place was tapped. A cell is a weighted
+ * mean of a few retrievals; this is the same-weighted root mean square of their errors, i.e. the typical error of ONE of
+ * them. It is deliberately not divided by sqrt(n): neighbouring retrievals share systematic errors, and a smaller number
+ * would be our invention. Undefined: the source gives none for this value.
+ */
+async function readError(meta: DatasetMeta, index: number, species: Species, lat: number, lon: number): Promise<number | 'failed' | undefined> {
+  const set = ERROR_SETS[meta.id];
+  if (!set?.species.includes(species)) return undefined;
+  const dir = `assets/data/datasets/${set.id}/`;
+  try {
+    const err = await once(`${dir}err.json`, async () => {
+      const r = await fetch(`${dir}err.json`);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return (await r.json()) as ErrorIndex;
+    });
+    const date = meta.frames[index].date.slice(0, 10);
+    const piece = err.pieces.find(p => p.dates.includes(date));
+    if (!piece) return undefined;
+    const bytes = await once(`${dir}${piece.file}`, () => fetchBytes(`${dir}${piece.file}`));
+    const { width, height } = err.grid;
+    const q = bytes[(piece.dates.indexOf(date) * err.planes + err.species[species]!) * width * height + cellIndex(lat, lon, width, height)];
+    return q ? 10 ** (err.lo + (q - 1) / err.perDecade) : undefined;
+  } catch (e) {
+    console.warn('Could not read the uncertainty', e);
+    return 'failed';
+  }
+}
+
 export async function readCell(data: CloudsDataService, q: CellRequest): Promise<CellValue> {
   const { meta, species } = q;
   const cell = cellIndex(q.lat, q.lon, meta.grid.width, meta.grid.height);
@@ -56,7 +116,10 @@ export async function readCell(data: CloudsDataService, q: CellRequest): Promise
   const today = await data.frameOf(meta, q.index);
   const p = today && plane(today, species);
   if (!today || !p) return { kind: 'none' };
-  if (p[cell] !== noData) return { kind: 'measured', value: p[cell] * scale };
+  if (p[cell] !== noData) {
+    // 254 is the largest value a byte holds: the true value may be larger
+    return { kind: 'measured', value: p[cell] * scale, atTop: p[cell] === 254, uncertainty: await readError(meta, q.index, species, q.lat, q.lon) };
+  }
   if (q.mode === 'raw') return { kind: 'none' };
 
   if (q.mode === 'A') {

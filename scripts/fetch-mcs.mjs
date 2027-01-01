@@ -8,20 +8,22 @@
  * (DDR2, 15 columns: Pres [Pa], T [K], ...):
  *   L_s, LTST (fraction of a sol), Profile_lat, Profile_lon, Dust_column, H2Oice_column (-9999 = none).
  * MCS views the limb, so each profile represents a few hundred km along the line of sight. Daytime profiles
- * (~3 pm, like MARCI and most EXI views) are splatted onto the 0.5 deg grid with a Gaussian footprint.
+ * (~5:30 pm true solar time in late 2025) are splatted onto the 0.5 deg grid with a Gaussian footprint.
  *
  * MCS v6 publishes no CO2-ice retrievals for this period (CO2ice columns are all -9999), so the CO2 field is
  * the coldest margin to the CO2 frost point over the profile, T - Tfrost(p), Tfrost = 3182.48 /
  * (23.3494 - ln(p / 100 Pa)) (James et al. 1992): <= 0 K means CO2 can condense. Stored as the index
- * (3 K - min margin) / 6 K, clipped to 0..1. Ice and dust use daytime profiles (~3 pm); the CO2 index uses all
+ * (3 K - min margin) / 6 K, clipped to 0..1. Ice and dust use daytime profiles (~5:30 pm); the CO2 index uses all
  * profiles, since CO2 freezes mostly at night and in polar night.
- * Writes day planes to scripts/.cache/planes/mcs/ (fields `ice`, `dust`, `co2`), used by build-datasets.mjs.
- * Usage: node scripts/fetch-mcs.mjs --from 2025-11-01 --to 2025-12-31
+ * Writes day planes to scripts/.cache/planes/mcs/ (fields `ice`, `dust`, `co2`, and `ice_err`, `dust_err`: the
+ * typical error of one retrieval, DDR1 Dust_column_err / H2Oice_column_err), used by build-datasets.mjs.
+ * `--errors-only` adds the error planes to days already built, from the cached files alone (no network).
+ * Usage: node scripts/fetch-mcs.mjs --from 2025-11-01 --to 2025-12-31 [--errors-only]
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { CACHE, arg, cachedFile, dayRange, fetchBuf, marsYear, pool } from './lib/util.mjs';
-import { H, N, W, STEP, cellOf, hasDayPlanes, writeDayPlanes } from './lib/grid.mjs';
+import { CACHE, arg, cachedFile, dayRange, fetchBuf, flag, marsYear, pool } from './lib/util.mjs';
+import { H, N, W, STEP, cellOf, hasDayPlanes, readDayPlanes, writeDayPlanes } from './lib/grid.mjs';
 
 const BASE = 'https://atmos.nmsu.edu/PDS/data';
 const FROM = arg('from', '2025-11-01');
@@ -68,7 +70,7 @@ function parseDDR(text) {
       return v <= -9998 ? NaN : v;
     };
     if (f.length === 77) {
-      cur = { ls: num(4), ltst: num(11), lat: num(12), lon: num(13), dust: num(25), ice: num(29), co2Margin: Infinity };
+      cur = { ls: num(4), ltst: num(11), lat: num(12), lon: num(13), dust: num(25), dustErr: num(26), ice: num(29), iceErr: num(30), co2Margin: Infinity };
       out.push(cur);
     } else if (f.length === 15 && cur) {
       // DDR2 level row of the preceding profile: Pres [Pa], T [K]
@@ -81,9 +83,13 @@ function parseDDR(text) {
   return out;
 }
 
-function splat(profiles, key) {
+/** `errKey`: also return, per cell, the same-weighted root mean square of the retrievals' own errors (not divided by
+ *  sqrt(n): neighbouring retrievals share their systematic errors, so averaging does not earn a smaller one). */
+function splat(profiles, key, errKey) {
   const sum = new Float64Array(N);
   const wsum = new Float64Array(N);
+  const esum = new Float64Array(N);
+  const ew = new Float64Array(N);
   const r = Math.ceil((3 * SIGMA_DEG) / STEP);
   for (const p of profiles) {
     const v = p[key];
@@ -106,12 +112,44 @@ function splat(profiles, key) {
         const i = row * W + col;
         sum[i] += v * w;
         wsum[i] += w;
+        if (errKey && p[errKey] > 0) {
+          esum[i] += p[errKey] ** 2 * w;
+          ew[i] += w;
+        }
       }
     }
   }
   const out = new Float32Array(N).fill(NaN);
   for (let i = 0; i < N; i++) if (wsum[i] >= MIN_WEIGHT) out[i] = sum[i] / wsum[i];
-  return out;
+  if (!errKey) return out;
+  const err = new Float32Array(N).fill(NaN);
+  for (let i = 0; i < N; i++) if (wsum[i] >= MIN_WEIGHT && ew[i]) err[i] = Math.sqrt(esum[i] / ew[i]);
+  return [out, err];
+}
+
+/** The day's four planes of ice and dust: values and errors. */
+function columns(profiles) {
+  const [ice, iceErr] = splat(profiles, 'ice', 'iceErr');
+  const [dust, dustErr] = splat(profiles, 'dust', 'dustErr');
+  return { ice, dust, ice_err: iceErr, dust_err: dustErr };
+}
+const daytime = p => p.ltst >= DAY_LTST[0] && p.ltst <= DAY_LTST[1];
+
+if (flag('errors-only')) {
+  for (const date of dayRange(FROM, TO).filter(d => hasDayPlanes('mcs', d))) {
+    const dir = path.join(CACHE, 'mcs', date.slice(0, 7).replace('-', ''));
+    const names = fs.readdirSync(dir).filter(n => n.startsWith(date.replaceAll('-', '')) && n.endsWith('_DDR.TAB')).sort();
+    const { ice, dust, ice_err, dust_err } = columns(names.flatMap(n => parseDDR(fs.readFileSync(path.join(dir, n), 'latin1'))).filter(daytime));
+    // The errors belong to the values only if the same files give the same values
+    const old = readDayPlanes('mcs', date);
+    for (const [k, a] of [['ice', ice], ['dust', dust]]) {
+      if (!Buffer.from(a.buffer).equals(Buffer.from(old.fields[k].buffer, old.fields[k].byteOffset, old.fields[k].byteLength))) throw new Error(`${date}: cached files no longer give the ${k} plane`);
+    }
+    const { date: _, fields, ...info } = old.info;
+    writeDayPlanes('mcs', date, info, { ...old.fields, ice_err, dust_err });
+  }
+  console.log('MCS error planes done');
+  process.exit(0);
 }
 
 const vols = await volumeIndex();
@@ -149,7 +187,7 @@ await pool(all, Number(arg('concurrency', 8)), async f => {
 for (const [date, list] of [...perDay.entries()].sort()) {
   const profiles = [];
   for (const f of list) if (fs.existsSync(f.file)) profiles.push(...parseDDR(fs.readFileSync(f.file, 'latin1')));
-  const day = profiles.filter(p => p.ltst >= DAY_LTST[0] && p.ltst <= DAY_LTST[1]);
+  const day = profiles.filter(daytime);
   const ls = profiles.map(p => p.ls).filter(Number.isFinite);
   if (!day.length || list.some(f => !fs.existsSync(f.file))) {
     console.warn(`  ${date}: incomplete (${list.filter(f => fs.existsSync(f.file)).length}/${list.length} files), skipped`);
@@ -159,7 +197,7 @@ for (const [date, list] of [...perDay.entries()].sort()) {
     'mcs',
     date,
     { ls: ls.reduce((a, b) => a + b, 0) / ls.length, my: marsYear(date), profiles: day.length, units: { ice: 'tau_ice_IR', dust: 'tau_dust_IR', co2: 'co2_condensation_index' } },
-    { ice: splat(day, 'ice'), dust: splat(day, 'dust'), co2: splat(profiles, 'co2') }
+    { ...columns(day), co2: splat(profiles, 'co2') }
   );
 }
 console.log('MCS done');

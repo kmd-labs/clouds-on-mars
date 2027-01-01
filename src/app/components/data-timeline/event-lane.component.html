@@ -1,0 +1,35 @@
+<ul class="el" (pointerleave)="hover($event, null)" (focusout)="leave($event)">
+  @for (m of marks(); track m.id) {
+    <li>
+      <button
+        type="button"
+        class="el__mark"
+        [class.el__mark--storm]="m.events[0].global"
+        [style.left.px]="m.x"
+        [attr.aria-label]="label(m)"
+        [attr.aria-expanded]="active() === m.id"
+        (pointerenter)="hover($event, m.id)"
+        (focus)="active.set(m.id)"
+        (click)="active.set(m.id)">
+        @if (m.events[0].global) {
+          <span class="el__year" aria-hidden="true">{{ m.events[0].start.slice(0, 4) }}</span>
+        } @else if (m.events.length > 1) {
+          <span class="el__count" aria-hidden="true">{{ m.events.length }}</span>
+        } @else {
+          <i class="el__key el__key--{{ m.events[0].kind }}" aria-hidden="true"></i>
+        }
+      </button>
+      @if (active() === m.id) {
+        <div class="el__tip" [style.left.px]="tipLeft(m)">
+          @for (e of m.events; track e.id) {
+            <div class="el__event">
+              <b><i class="el__key el__key--{{ e.kind }}" aria-hidden="true"></i>{{ e.title[lang()] }}</b>
+              <span class="el__when">{{ when(e) }}</span>
+              <span>{{ e.text[lang()] }}<app-cited [text]="refs(e)" mode="author" /></span>
+            </div>
+          }
+        </div>
+      }
+    </li>
+  }
+</ul>

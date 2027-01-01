@@ -3,6 +3,8 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { LucideAngularModule, Pause, Play, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ChevronUp, ChevronDown, Info, Loader, RefreshCw, Shapes } from 'lucide-angular';
 import { ButtonComponent, ToggleComponent, TooltipDirective, BreakpointService } from '@kmd/design-system';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { Dict } from '../../core/i18n/i18n.types';
+import { DatasetMeta, Species } from '../../core/models/clouds.model';
 import { CloudsDataService } from '../../core/services/clouds-data.service';
 import { WindService } from '../../core/services/wind.service';
 import { ShapesService } from '../../core/services/shapes.service';
@@ -24,6 +26,16 @@ import { TerminatorNoteComponent } from '../terminator-note/terminator-note.comp
 import { playHint } from './play-hint';
 import { ScreenService } from '../../core/services/screen.service';
 import { DayNoteButtonComponent, DayNoteComponent } from '../day-notes/day-note.component';
+
+const SCALES_KEY = 'mars-clouds.scales';
+/** Folded unless the visitor opened it. */
+function loadScales(): boolean {
+  try {
+    return localStorage.getItem(SCALES_KEY) === 'on';
+  } catch {
+    return false;
+  }
+}
 
 /** Data set and key publication behind each instrument, linked in the pictures' legend. */
 const DATA_REFS: Record<string, string[]> = {
@@ -103,13 +115,32 @@ export class DockComponent {
     this.optionsOpen.set(false);
   }
 
-  /** Short screens: whether the folded legend and coverage were asked for. */
-  readonly legendOpen = signal(false);
-  readonly stripLabel = computed(() => {
+  /** "Values and scales": the lower block, folded until the visitor asks for it. Remembered in this browser. */
+  readonly scalesOpen = signal(loadScales());
+
+  toggleScales(): void {
+    const open = !this.scalesOpen();
+    this.scalesOpen.set(open);
+    try {
+      localStorage.setItem(SCALES_KEY, open ? 'on' : 'off');
+    } catch {
+      // localStorage unavailable: for this visit only
+    }
+  }
+
+  /** While folded, short words for what the opened block would warn of, with the full wording behind each. */
+  readonly flags = computed(() => {
+    if (this.scalesOpen() || this.heights()) return [];
     const t = this.i18n.t();
-    if (this.legendOpen()) return t.legendFold.hide;
-    const name = this.occLegend()?.name ?? this.legend()?.name ?? this.imageryLegend()?.title;
-    return name ? `${t.legendFold.show}: ${name}` : t.legendFold.show;
+    const f = t.panel.flags;
+    const lg = this.occLegend() ? null : this.legend();
+    const out: { text: string; full: string }[] = [];
+    const base = this.baselineLine();
+    if (base) out.push({ text: f.base, full: base });
+    else if (lg && !lg.raw) out.push({ text: f.estimated, full: t.panel.qualityEstimated });
+    if (lg?.derived) out.push({ text: f.derived, full: t.panel.qualityDerived });
+    if (this.windLg()) out.push({ text: f.wind, full: t.wind.notice });
+    return out;
   });
 
   /** Coverage cell counts: open on wide screens, collapsed to the bar on narrow ones. */
@@ -154,7 +185,7 @@ export class DockComponent {
     const t = this.i18n.t();
     const lg = this.legend();
     // The scale's unit and source live here, not in the panel itself
-    const about = lg ? [`${t.panel.unit}: ${lg.unitLine}`, `${t.panel.source}: ${lg.source}`] : [];
+    const about = lg ? [lg.interp, `${t.panel.unit}: ${lg.unitLine}`, `${t.panel.source}: ${lg.source}`] : [];
     const note = lg && t.panel.datasetNote[this.numeric()?.id ?? ''];
     if (note) about.push(note);
     const noData = this.state.basemap() === 'briefing' ? t.legendNoDataHatched : t.legendNoData;
@@ -362,6 +393,7 @@ export class DockComponent {
         .replace('{time}', times.join('–'))
         .replace('{sizes}', day.clouds.map(c => `${num(c.length_along_km)} × ${num(c.width_across_km)} km`).join(', '))
         .replace('{km}', span(day.clouds.map(c => c.min_height_km)))
+        .replace('{screened}', span(day.clouds.map(c => c.min_height_screened_km)))
         .replace('{sza}', span([...day.clouds.map(c => c.sza_min), ...day.clouds.map(c => c.sza_max)]));
     });
     return [...each, s.caveat].join(' ');
@@ -393,17 +425,39 @@ export class DockComponent {
     // The index scale is the visitor's choice and prints as offered (0.3 / 0.5 / 0.8)
     const maxText = kind === 'index' ? String(this.state.indexMax()) : max === undefined ? '' : max < 0.1 ? max.toFixed(3) : max.toFixed(max < 1 ? 2 : 0);
     const own = sp === 'co2' ? undefined : t.panel.layerText[meta.id]?.[sp];
+    const raw = this.state.baselineOn() || this.state.gap() === 'raw';
     return {
+      see: this.seeText(meta, sp, kind, raw),
       name: own?.name ?? name,
       interp: own?.interp ?? t.panel.legendInterp[kind],
       unitLine: own?.unit ?? t.panel.legendUnit[kind],
       max: maxText,
       range: maxText ? `0–${maxText}` : '',
       source: this.sourceNames(),
-      raw: this.state.baselineOn() || this.state.gap() === 'raw',
+      raw,
       derived: sp === 'co2'
     };
   });
+
+  /** What the colours mean, when it was seen and why parts are empty, in plain words. */
+  private seeText(meta: DatasetMeta, sp: Species, kind: keyof Dict['panel']['see']['colour'], raw: boolean): string {
+    const see = this.i18n.t().panel.see;
+    const other = this.data.compareMeta();
+    // Ice comes from Hope where it looked and from MCS elsewhere; dust and CO2 are MCS alone
+    const source = meta.id === 'mix-2025' && sp === 'h2o' ? 'mix' : meta.id === 'mix-2025' || meta.id === 'mcs-2025' ? 'mcs' : null;
+    const own = { 'marci-my36': 'marci', 'tes-my25': 'tes', 'exi-2025': 'exi', 'iuvs-2025': 'iuvs', 'mix-uv-2025': 'mixUv' } as const;
+    const shot = meta.shots ? (this.state.shotKind() === 'image' ? 'image' : 'scan') : null;
+    let when: keyof typeof see.when = source ?? own[meta.id as keyof typeof own] ?? 'split';
+    if (this.state.baselineOn()) when = 'base';
+    else if (other && !other.imagery && other.id !== meta.id) when = 'split';
+    else if (sp === 'co2') when = 'co2';
+    else if (shot) when = shot === 'image' ? 'exiShot' : 'iuvsShot';
+    const tracks = meta.id === 'tes-my25' || source === 'mcs';
+    const empty = this.state.baselineOn() ? 'base' : !raw ? 'filled' : (shot ?? (tracks ? 'track' : 'day'));
+    // The blue briefing planet hatches what has no value; every other planet greys or darkens it
+    const shade = this.state.basemap() === 'briefing' ? see.hatched : see.shaded;
+    return [see.colour[kind], see.when[when], see.empty[empty].replace('{shade}', shade)].join(' ');
+  }
 
   /** Pictures: no scale, a short reading guide with what the colours are, and the credit. */
   readonly imageryLegend = computed(() => {
@@ -413,7 +467,9 @@ export class DockComponent {
     const ch = meta.imagery?.channels;
     const nm = (k: 'r' | 'g' | 'b') => (ch ? `${ch[k][0]}–${ch[k][1]}` : '');
     const refs = citeToken(meta.sources.flatMap(id => DATA_REFS[id] ?? []));
-    return { refs, title: text.title, about: text.about, body: text.body.replace('{r}', nm('r')).replace('{g}', nm('g')).replace('{b}', nm('b')), note: text.note };
+    // The plain words stay under the title; bands, filters and stretch are read behind the (i)
+    const about = `${text.body.replace('{r}', nm('r')).replace('{g}', nm('g')).replace('{b}', nm('b'))} ${text.about}`;
+    return { refs, title: text.title, about, see: (meta.shots && text.seeShot) || text.see, note: text.note };
   });
 
   /** One-line baseline description: "Seasonal baseline · Ls 150–155° · average of 9 days of MAVEN/IUVS". */

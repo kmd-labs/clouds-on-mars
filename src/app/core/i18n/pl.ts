@@ -78,6 +78,7 @@ export const PL: Dict = {
       'acs-2025': {
         title: 'Profile ACS: miejsca pomiarów',
         body: 'Każdy pierścień to jedno miejsce, w którym ACS obserwował Słońce przez atmosferę i zmierzył jeden profil pionowy. Nie mówi nic o okolicy, a między pierścieniami nic nie jest uzupełniane. Okno PROFIL pokazuje profil z wybranego dnia.',
+        see: 'Każdy pierścień to jedno miejsce, gdzie zmierzono powietrze od dołu do góry, o wschodzie lub zachodzie Słońca. To nie mapa.',
         note: 'Pojedyncze punkty, nie pokrycie: 9 profili, 24 lis – 5 gru 2025, często blisko biegunów. A. Stcherbinine & G. Petzold (2026), TGO/ACS MIR; skonwertowane i przycięte przez KMD Labs, CC BY-SA 4.0.',
         about: 'Zakrycia Słońca na terminatorze, kanał średniej podczerwieni instrumentu ACS na sondzie ESA ExoMars Trace Gas Orbiter: ekstynkcja pyłu i lodu łącznie przy 3,2 µm oraz poziomy, na których wykryto lód wodny. Niewiele punktów, często polarnych.',
         layer: 'Pojedyncze profile: nie ma warstwy mapy do wyboru',
@@ -91,6 +92,8 @@ export const PL: Dict = {
       'iuvs-color-2025': {
         title: 'Obraz w barwach UV',
         body: 'Fałszywe barwy z trzech pasm średniego UV (czerwone {r} nm, zielone {g} nm, niebieskie {b} nm), rozciągane osobno dla każdej orbity; wagi barw, beżowy odcień i biały brzeg tarczy dobrano dla wyglądu. Jasne, białoniebieskie plamy to zwykle chmury lodowe lub mgła; beżowe tło to powierzchnia. Ku terminatorowi i biegunom barwa przechodzi w szarość. Luki między skanami do ok. 3,5° są interpolowane.',
+        see: 'Obraz w fałszywych barwach, nie pomiar: jasna niebieskawa biel to zwykle chmura lub mgła. Jeden dzień, ok. 9:30–15:30 czasu lokalnego. Goła planeta: brak skanu.',
+        seeShot: 'Obraz w fałszywych barwach, nie pomiar: jasna niebieskawa biel to zwykle chmura lub mgła. Jeden skan, do godziny. Goła planeta: poza skanem.',
         note: 'To obraz poglądowy, nie pomiar. Styl inspirowany projektem Cloudspotting on Mars: Shapes (Zooniverse).',
         about: 'Jasność jest tu rozciągana kontrastowo osobno dla każdej orbity. Nie pokazuje ilości chmur. Biała obwódka wynika głównie z geometrii obserwacji.',
         layer: 'Obrazy w barwach UV to jedna warstwa',
@@ -101,6 +104,7 @@ export const PL: Dict = {
       'moc-my25': {
         title: 'Dzienne barwne mapy MOC',
         body: 'Z dwóch filtrów szerokokątnej kamery MGS MOC, czerwonego (575–625 nm) i niebieskiego (400–450 nm); kanał zielony powstaje z nich (1/3 czerwonego + 2/3 niebieskiego), z kontrastem dobranym przez autorów. Chmury z lodu wodnego są białe do niebieskofioletowych; biały może też być szron lub czapa polarna. Luki między orbitami zostają puste, podobnie jak daleka południowa strefa nocy polarnej. Obserwacje dzienne, około 14:00 czasu lokalnego.',
+        see: 'Obraz, nie pomiar: biel to chmura, mgła lub szron. Ok. 14:00 czasu lokalnego. Puste miejsca: luki między orbitami i noc polarna.',
         note: 'Obraz poglądowy, nie pomiar. Skok jasności na szerokości 60° wynika z osobnego rozciągnięcia map polarnych przez autorów. H. Wang i A. P. Ingersoll, MGS MOC Mars Daily Global Maps, CC0.',
         about: 'Opublikowane dzienne mapy globalne z pasów szerokokątnej kamery MOC; ich jasność nie pokazuje ilości chmur. Mapy podają Ls, a nie datę: dzień N miesiąca jest pokazany jako N stycznia 2001 (Ls zgadza się z dokładnością do 0,23°). 31 stycznia brakuje północnej części polarnej (ten plik w archiwum jest uszkodzony).',
         layer: 'Barwne mapy MOC to jedna warstwa obrazów',
@@ -110,9 +114,10 @@ export const PL: Dict = {
       },
       'vmc-2025': {
         title: 'Zdjęcia VMC',
-        body: 'Zdjęcia w świetle widzialnym z kamery Visual Monitoring Camera sondy ESA Mars Express, w balansie barw kamery, położone na mapie. Biały może być chmurą lub mgłą, ale też szronem albo czapą polarną. Prawie wyłącznie półkula północna, około 6–16% komórek mapy dziennie, w 19 dniach od 6 listopada do 5 grudnia 2025 r.; dni bez zdjęcia nie są uzupełniane.',
+        body: 'Zdjęcia w świetle widzialnym z kamery Visual Monitoring Camera sondy ESA Mars Express, w balansie barw kamery, położone na mapie. Biały może być chmurą lub mgłą, ale też szronem albo czapą polarną. Głównie półkula północna, około 6–16% komórek mapy dziennie, w 19 dniach od 6 listopada do 5 grudnia 2025 r.; dni bez zdjęcia nie są uzupełniane.',
+        see: 'Zdjęcia, nie pomiar: biel to chmura, mgła lub szron. Godziny podaje okno ZDJĘCIE. Goła planeta: brak zdjęcia tego dnia.',
         note: 'Obraz poglądowy, nie pomiar: jasność wyrównana względem wysokości Słońca, przy brzegu odjęta część mgły. ESA, A. Sánchez-Lavega, CC BY-NC 3.0 IGO.',
-        about: 'Położenie każdego zdjęcia wyznaczyło KMD Labs: mediana błędu 10–30 km dla 20 z 21 zdjęć, 67 km dla 26 lis 2025, przy brzegu więcej. Wysokie chmury mogą być przesunięte o dziesiątki km. Gdzie dwa zdjęcia z jednego dnia się pokrywają, pokazane jest to, które widziało miejsce bardziej z góry; okno ZDJĘCIE ma każde zdjęcie tak, jak widziała je kamera, z godziną.',
+        about: 'Każde zdjęcie umieszczono na podstawie danych SPICE agencji ESA; względem szczegółów powierzchni mediana przesunięcia to ok. 13 km (61 km dla 26 lis 2025). Mapa ma 8 komórek na stopień (7 km na równiku); piksel kamery to ok. 11 km, 29 lis 6,6 km. Wysokie chmury mogą być przesunięte o dziesiątki km. Gdzie dwa zdjęcia z jednego dnia się pokrywają, pokazane jest to, które widziało miejsce bardziej z góry; okno ZDJĘCIE ma każde zdjęcie tak, jak widziała je kamera, z godziną.',
         layer: 'Zdjęcia VMC to jedna warstwa obrazów',
         noBaseline: 'Niedostępne dla zdjęć VMC',
         gapOff: 'Tryby luk nie dotyczą zdjęć: nic nie jest uzupełniane',
@@ -122,6 +127,42 @@ export const PL: Dict = {
         gapLabel: '{n} dni bez zdjęcia'
       }
     },
+    see: {
+      colour: {
+        tau: 'Im dalej na skali, tym grubsze chmury lodowe.',
+        tauIr: 'Im dalej na skali, tym grubsze chmury lodowe.',
+        index: 'Im dalej na skali, tym więcej chmur lodowych.',
+        co2: 'Im dalej na skali, tym pewniej dość zimno na lód CO₂. To nie widziana chmura.',
+        dust: 'Im dalej na skali, tym więcej pyłu w powietrzu.'
+      },
+      when: {
+        marci: 'W świetle dziennym, ok. 14:30–16:30 czasu lokalnego.',
+        mcs: 'Pomiary wzdłuż orbity, ok. 17–19 czasu lokalnego.',
+        co2: 'Z temperatur powietrza MCS, z nocy i późnego popołudnia.',
+        tes: 'Wąskie ślady z ok. 14:00 lokalnie, narysowane szerzej, niż widziano.',
+        exi: 'Zdjęcia Hope z jednego dnia, ok. 9–16 czasu lokalnego.',
+        iuvs: 'Skany MAVEN z jednego dnia, ok. 9:30–15:30 czasu lokalnego.',
+        exiShot: 'Jedno zdjęcie Hope, jedna chwila; pora lokalna różni się na tarczy.',
+        iuvsShot: 'Jeden skan MAVEN, trwający do godziny.',
+        mix: 'Hope (9–16) i MCS (17–19 czasu lokalnego): czytaj wzory, nie wartości.',
+        mixUv: 'Hope i MAVEN, ok. 9–16 lokalnie: czytaj wzory, nie wartości.',
+        split: 'Obie strony mogą mieć różne pory lokalne: porównuj wzory, nie wartości.',
+        base: 'Typowo dla tej pory roku: średnia z wielu dni, nie jeden dzień.'
+      },
+      empty: {
+        day: '{shade}: tego dnia nie widziano.',
+        scan: '{shade}: poza tym skanem.',
+        image: '{shade}: poza tym zdjęciem.',
+        track: '{shade}: brak pomiaru.',
+        base: '{shade}: brak obserwacji.',
+        filled: 'Blade i kropki: szacunek. {shade}: brak.'
+      },
+      shaded: 'Przyszarzone',
+      hatched: 'Kreskowane'
+    },
+    scales: 'Wartości i skale',
+    flags: { estimated: 'Zawiera szacunki', derived: 'Wyliczone, nie detekcja', base: 'Średnia sezonowa', wind: 'Wiatr: model 2016' },
+    sideView: 'Widok z boku, od bieguna do bieguna i w górę od gruntu, uśredniony wokół planety.',
     layerText: {
       'tes-my25': {
         h2o: {
@@ -156,6 +197,7 @@ export const PL: Dict = {
     cloudScale: 'Skala chmur',
     cloudScaleHint: 'Wartość wskaźnika, przy której kolor jest najmocniejszy. Niższa lepiej pokazuje cienkie chmury, ale grube wyglądają wtedy podobnie i bardziej widać brzegi skanów. Dane się nie zmieniają.'
   },
+  opacity: { title: 'Krycie', hint: 'Zmniejsz, aby zobaczyć planetę pod spodem. Kolory ze skali zgadzają się przy 100%.', maps: 'Mapy chmur', photos: 'Zdjęcia' },
   shapes: {
     toggle: 'Kształty chmur',
     toggleHint: 'Obrysowuje kształty z wybranego dnia: linia ciągła to chmury dyskowe, przerywana to pola fal grawitacyjnych, kropkowana to chmury zmierzchowe (MAVEN, kilka dni).',
@@ -189,8 +231,8 @@ export const PL: Dict = {
       show: 'Pokaż',
       infoLabel: 'O tych chmurach zmierzchowych',
       noDisks: 'W tym dniu nie wykryto chmur dyskowych',
-      info: 'Chmury zmierzchowe, {date}, {time} UTC, przed wschodem Słońca (strona poranna). Rozmiar wzdłuż × w poprzek granicy dnia i nocy: {sizes}. Wysokość co najmniej {km} km. Kąt zenitalny Słońca {sza}°.',
-      caveat: 'Lista sprawdzona wzrokowo, niekompletna; oceniona przez AI, nie sprawdził jej naukowiec. Wysokości to dolne granice z geometrii oświetlenia. Dane w ultrafiolecie nie pozwalają odróżnić lodu wodnego od pyłu ani lodu CO₂. Obrys leży tam, gdzie linia widzenia trafia w grunt; sama chmura jest bliżej sondy, o około 50–200 km lub więcej.'
+      info: 'Chmury zmierzchowe, {date}, {time} UTC, przed wschodem Słońca (strona poranna). Rozmiar wzdłuż × w poprzek granicy dnia i nocy (niepewności nie podano): {sizes}. Wysokości to dolne granice: co najmniej {km} km, a co najmniej {screened} km, jeśli najniższe 20 km atmosfery także nie przepuszcza ultrafioletu. Kąt zenitalny Słońca {sza}°.',
+      caveat: 'Lista sprawdzona wzrokowo, niekompletna; oceniona przez AI, nie sprawdził jej naukowiec. Granice wynikają z geometrii oświetlenia. Dane w ultrafiolecie nie pozwalają odróżnić lodu wodnego od pyłu ani lodu CO₂. Obrys leży tam, gdzie linia widzenia trafia w grunt; sama chmura jest bliżej sondy, o około 50–200 km lub więcej.'
     },
     legendName: { disk: 'Jak często: chmury dyskowe', wave: 'Jak często: fale' },
     legendInterp: 'Część dni nadających się do analizy, w których wykryto tu ten kształt',
@@ -219,7 +261,7 @@ export const PL: Dict = {
       marci: 'Ta mapa powstawała przez cały dzień, wszędzie o prawie tej samej godzinie lokalnej (około 15:00), więc nie ma jednej granicy dnia i nocy.',
       tes: 'Ta mapa powstawała przez cały dzień, wszędzie o prawie tej samej godzinie lokalnej (około 14:00), więc nie ma jednej granicy dnia i nocy.',
       moc: 'Ta mapa powstawała przez cały dzień, wszędzie o prawie tej samej godzinie lokalnej (około 14:00), więc nie ma jednej granicy dnia i nocy.',
-      mcs: 'Ta mapa powstawała przez cały dzień, wszędzie o prawie tych samych godzinach lokalnych (około 15:00; CO₂ także 03:00), więc nie ma jednej granicy dnia i nocy.'
+      mcs: 'Ta mapa powstawała przez cały dzień, wszędzie o prawie tych samych godzinach lokalnych (około 17:00–18:30; CO₂ także noc, około 2:00), więc nie ma jednej granicy dnia i nocy.'
     }
   },
   minimap: { title: 'Gdzie patrzysz', alt: 'Płaska mapa Marsa z celownikiem w środku widoku globu' },
@@ -227,7 +269,7 @@ export const PL: Dict = {
     window: 'ZDJĘCIE',
     toggle: 'Zdjęcia VMC',
     about:
-      'Zdjęcia w świetle widzialnym z kamery Visual Monitoring Camera sondy Mars Express (ESA), w oknie ZDJĘCIE; cienka linia na planecie zaznacza, gdzie zrobiono każde z nich. Samo zdjęcie na globie zobaczysz po wybraniu Mars Express VMC w „Dane”. Położenie każdego wyznaczyło KMD Labs z brzegu tarczy i szczegółów powierzchni: mediana błędu 10–30 km dla 20 z 21 zdjęć, 67 km dla 26 lis 2025, przy brzegu więcej. Dotyczy to powierzchni; wysokie chmury mogą być przesunięte o dziesiątki km. Zdjęcia pokazują światło widzialne, a mapy chmur głównie ultrafiolet: nie zawsze widać na nich te same chmury.',
+      'Zdjęcia w świetle widzialnym z kamery Visual Monitoring Camera sondy Mars Express (ESA), w oknie ZDJĘCIE; cienka linia na planecie zaznacza, gdzie zrobiono każde z nich. Samo zdjęcie na globie zobaczysz po wybraniu Mars Express VMC w „Dane”. Każde umieszczono na podstawie danych SPICE agencji ESA i sprawdzono względem szczegółów powierzchni: mediana przesunięcia ok. 13 km dla 22 zdjęć, 61 km dla 26 lis 2025; dwa wąskie sierpy dało się sprawdzić tylko względem brzegu tarczy. Dotyczy to powierzchni; wysokie chmury mogą być przesunięte o dziesiątki km. Zdjęcia pokazują światło widzialne, a mapy chmur głównie ultrafiolet: nie zawsze widać na nich te same chmury.',
     blocked: {
       heights: 'Zdjęcia VMC są tylko na globie i mapie 2D.',
       baseline: 'Zdjęcia VMC dotyczą pojedynczych dni: nie ma ich przy średniej sezonowej.',
@@ -237,7 +279,7 @@ export const PL: Dict = {
     sameDay: 'Ten sam dzień co mapa chmur, nie ta sama chwila.',
     exiLater: 'Najbliższe w czasie zdjęcie EXI: {t} później.',
     exiEarlier: 'Najbliższe w czasie zdjęcie EXI: {t} wcześniej.',
-    accuracy: 'Położenie na powierzchni z dokładnością ok. {km} km; przy brzegu gorzej.',
+    accuracy: 'Położenie z danych SPICE agencji ESA; na tym zdjęciu sprawdzone z dokładnością ok. {km} km na powierzchni, przy brzegu gorzej.',
     wide: 'Południowy pas widziany jest bardzo skośnie: położenie jest tam mniej dokładne.',
     light: 'Światło widzialne: chmury mogą się różnić od mapy.',
     source: 'Plik źródłowy (PDS)',
@@ -256,7 +298,7 @@ export const PL: Dict = {
     loading: 'Ładowanie zdjęć…',
     error: 'Nie udało się wczytać zdjęć VMC. Wyłącz je i włącz ponownie.',
     aboutDataset:
-      'Zdjęcia w świetle widzialnym z kamery Visual Monitoring Camera sondy ESA Mars Express. Położenie każdego wyznaczyło KMD Labs z brzegu tarczy i szczegółów powierzchni: mediana błędu 10–30 km dla 20 z 21 zdjęć, 67 km dla 26 lis 2025, przy brzegu więcej. Dotyczy to powierzchni; wysokie chmury mogą być przesunięte o dziesiątki km.',
+      'Zdjęcia w świetle widzialnym z kamery Visual Monitoring Camera sondy ESA Mars Express. Każde umieszczono na podstawie danych SPICE agencji ESA i sprawdzono względem szczegółów powierzchni: mediana przesunięcia ok. 13 km dla 22 zdjęć, 61 km dla 26 lis 2025; dwa wąskie sierpy dało się sprawdzić tylko względem brzegu tarczy. Dotyczy to powierzchni; wysokie chmury mogą być przesunięte o dziesiątki km.',
     dataset: 'Widok z kamery: zdjęcie pokazane na mapie.',
     toggleDataset: 'Już widoczne: wybrany zbiór to te zdjęcia.',
     viewerNote: 'Widok z kamery, przed rzutowaniem na mapę. Barwy po kalibracji, jasność dobrana do wyświetlania.'
@@ -293,15 +335,14 @@ export const PL: Dict = {
     axisAltitude: 'km nad powierzchnią',
     axisAltitudeShort: 'km nad pow.',
     axisExtinction: 'ekstynkcja przy 3,2 µm (km⁻¹)',
-    iceTop: 'lód do {km} km',
     keyIce: 'wykryty lód',
     keyNoIce: 'bez detekcji',
     keyError: 'niepewność',
     radius: 'promień cząstek lodu',
-    chartSummary: 'Ekstynkcja aerozolu w funkcji wysokości: {n} poziomów od {from} do {to} km; lód wodny wykryty do {top} km',
-    marker: 'ACS {km} km',
-    markerTitle: 'Profil ACS, {date}, {time} UTC: lód wodny wykryty do {km} km',
-    keyDay: 'Wybrany dzień, z najwyższym poziomem z lodem',
+    chartSummary: 'Ekstynkcja aerozolu w funkcji wysokości: {n} poziomów od {from} do {to} km',
+    marker: 'ACS',
+    markerTitle: 'Profil ACS, {date}, {time} UTC',
+    keyDay: 'Wybrany dzień',
     keyOther: 'Inny dzień: kliknij, aby przejść',
     noLayer: 'Profile to pojedyncze punkty: ten zbiór nie ma warstwy mapy.',
     noCompare: 'Nie dotyczy profili: nie ma mapy, którą można zestawić z inną.'
@@ -395,7 +436,7 @@ export const PL: Dict = {
     },
     data: {
       title: 'Dane i metoda',
-      lead: 'Okresy, liczby map dziennych i pokrycie są obliczane z plików, które wczytuje ta strona.',
+      lead: 'Okresy, liczby map dziennych i pokrycie są obliczane z plików, które wczytuje ta strona. Jak powstaje każdy produkt i czego z niego nie wiadomo, opisują strony wymienione niżej.',
       datasetsCaption: 'Zbiory danych na mapie',
       dataset: 'Zbiór danych',
       quantity: 'Mapowana wielkość',
@@ -404,28 +445,7 @@ export const PL: Dict = {
       coverage: 'Średnie pokrycie dzienne',
       coverageNote: 'Pokrycie to średni udział komórek siatki 0,5° obserwowanych w ciągu dnia. Liczone są komórki, nie powierzchnia.',
       loading: 'Czytamy pliki z danymi…',
-      error: 'Nie udało się wczytać plików z danymi, więc okresy i liczby są niedostępne.',
-      instrumentsTitle: 'Instrumenty i przetwarzanie',
-      measures: 'Co mierzy',
-      processing: 'Kroki przetwarzania',
-      limitation: 'Główne ograniczenie',
-      source: 'Źródła',
-      archive: 'Archiwum danych',
-      productsTitle: 'Produkty łączone i obrazy',
-      pipelineTitle: 'Wspólne kroki',
-      layersTitle: 'Warstwy',
-      layer: 'Warstwa',
-      shownAs: 'Pokazana jako',
-      from: 'Z danych',
-      reading: 'Jak ją czytać',
-      qualityTitle: 'Zmierzone, wyznaczone, oszacowane',
-      gapsTitle: 'Luki',
-      gapsLead: 'Luki między orbitami można zostawić puste albo wypełnić na jeden z czterech sposobów. Wypełnione wartości są oznaczone jako oszacowania. Wyjątkiem są szwy o szerokości 1–2 komórek między skanami IUVS oraz, w obrazach w barwach UV, luki do około 3,5°: jedne i drugie są uzupełniane przy przetwarzaniu i pokazywane jako zaobserwowane.',
-      mode: 'Tryb',
-      fills: 'Puste komórki dostają',
-      effect: 'Skutek',
-      layers: 'Warstwy',
-      marked: 'Oznaczenie'
+      error: 'Nie udało się wczytać plików z danymi, więc okresy i liczby są niedostępne.'
     },
     refs: {
       title: 'Ograniczenia i źródła',
@@ -443,6 +463,19 @@ export const PL: Dict = {
       corrections: 'Uwagi i poprawki:',
       source: 'Kod źródłowy',
       affiliation: 'Niezależny projekt KMD Labs zainspirowany projektem Cloudspotting on Mars. Nie jest oficjalnym produktem NASA, Emirates Mars Mission ani zespołu Cloudspotting on Mars.'
+    }
+  },
+  how: {
+    heading: 'Jak to zrobiliśmy',
+    titles: {
+      maps: 'Od zdjęć do map chmur',
+      twilight: 'Chmury o zmierzchu i świcie',
+      photos: 'Zdjęcia z Mars Express',
+      shapes: 'Kształty chmur',
+      heights: 'Wysokości i profile',
+      wind: 'Wiatr',
+      gaps: 'Luki i niepewność',
+      time: 'Pory roku i linia dnia i nocy'
     }
   },
   compare: 'Porównaj',
@@ -504,8 +537,8 @@ export const PL: Dict = {
     timeLabel: 'Czas lokalny',
     day: 'Dzień',
     night: 'Noc',
-    dayHint: 'Profile dzienne, czas lokalny 9:00–19:00 (głównie ok. 15:00, popołudniowa strona orbity)',
-    nightHint: 'Profile ze strony nocnej (głównie ok. 3:00; blisko biegunów także profile wieczorne)',
+    dayHint: 'Profile dzienne, czas lokalny 9:00–19:00 (głównie ok. 17:00–18:00, popołudniowa strona orbity)',
+    nightHint: 'Profile ze strony nocnej (głównie ok. 2:00; blisko biegunów także profile wieczorne)',
     axisLat: 'Szerokość',
     axisHeight: 'Wysokość nad powierzchnią (km)',
     north: 'N',
@@ -531,6 +564,10 @@ export const PL: Dict = {
     source: 'MRO/MCS DDR v6 (PDS Atmospheres) [@mcs-ddr,@kleinbohl2009], średnia strefowa z {n} profili z dnia {date}',
     marginRow: 'Zapas nad punktem szronu CO₂',
     profilesRow: 'profili w tym pasie szerokości',
+    averagedRow: 'uśrednionych tu profili',
+    plusMinus: '± to typowa niepewność jednego pomiaru, według źródła.',
+    withinError: 'Wartość jest mniejsza niż ±: może wynosić zero.',
+    marginNoError: 'Dla zapasu niepewności nie podano.',
     emptyTitle: 'Brak profili MCS dla tego dnia',
     emptyBody: 'Profile pionowe są dostępne tylko dla okresu MRO MCS w tej aplikacji (lis–gru 2025).',
     emptyButton: 'Przejdź do okresu MCS',
@@ -607,7 +644,7 @@ export const PL: Dict = {
   shots: {
     about: {
       scan: 'Zdjęcie z MAVEN to jeden skan z jednego okrążenia. Przejście po planecie trwa około godziny, więc obraz nie jest jedną chwilą; podana godzina to czas od początku do końca skanu.',
-      image: 'Zdjęcie Hope EXI to jeden obraz. Pojedyncze obrazy są tu tylko dla 10 dni; pozostałe dni są w trybie „dzień po dniu”.'
+      image: 'Zdjęcie Hope EXI to obraz całej widocznej tarczy, wykonany w jednej chwili. Jego indeks chmur porównuje każde miejsce z resztą tego samego obrazu. Miejsca z niskim Słońcem lub blisko brzegu tarczy pozostają puste, więc na niektórych zdjęciach widać tylko mały fragment. Zdjęcia, na których widać mniej niż 3% planety, są pominięte.'
     },
     of: { scan: (n, of) => `skan ${n} z ${of}`, image: (n, of) => `obraz ${n} z ${of}` },
     previous: { scan: 'Poprzedni skan', image: 'Poprzedni obraz' },
@@ -622,7 +659,7 @@ export const PL: Dict = {
     coverageTitle: 'Pokrycie na tym zdjęciu',
     coverageNote: 'To, co objęło to jedno zdjęcie; nic nie jest uzupełniane ani szacowane',
     empty: 'Brak obserwacji ({layer}) na tym zdjęciu',
-    dayNotice: 'Brak pojedynczych zdjęć z {asked}; pokazano {shown}',
+    dayNotice: 'Brak zdjęć z {asked}; pokazano {shown}',
     pinPrevious: 'Przypięte: poprzednie zdjęcie',
     pinNext: 'Przypięte: następne zdjęcie',
     wholeDay: 'cały dzień',
@@ -711,7 +748,7 @@ export const PL: Dict = {
     loading: 'Wczytywanie modelu wiatru…',
     error: 'Nie udało się wczytać modelu wiatru',
     legendTitle: 'Wiatr (model)',
-    legendNote: 'Żadna publiczna reanaliza nie sięga 2025 roku, więc każdy dzień pokazuje wiatr o tej samej porze roku (Ls) w 33. roku marsjańskim (2016) z OpenMARS: modelu klimatu Marsa zasilanego temperaturami i pyłem zmierzonymi przez Mars Climate Sounder. Pogoda różni się między latami. To średnia z doby marsjańskiej: o danej godzinie wiatr może być znacznie silniejszy i wiać w inną stronę. Animacja jest przyspieszona.',
+    legendNote: 'Żadna publiczna reanaliza nie sięga 2025 roku, więc każdy dzień pokazuje wiatr o tej samej porze roku (Ls) w 33. roku marsjańskim (2016) z OpenMARS: modelu klimatu Marsa zasilanego temperaturami i pyłem zmierzonymi przez Mars Climate Sounder. Pogoda różni się między latami. To średnia z doby marsjańskiej: o danej godzinie wiatr może być znacznie silniejszy i wiać w inną stronę. Źródło nie podaje niepewności. Animacja jest przyspieszona.',
     notice: 'Wiatr: model, ta sama pora roku w 33. roku marsjańskim (2016), nie pomiar z tego dnia',
     blocked: {
       baseline: 'Wyłączone przy poziomie sezonowym: wiatr dotyczy pojedynczych dni.',

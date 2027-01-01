@@ -11,8 +11,6 @@ export interface AcsProfile {
   /** Mars local solar time, hours. */
   lt: number;
   terminator: 'morning' | 'evening';
-  /** Highest level (km) with a water-ice detection by the source. */
-  iceTop: number | null;
   /** km above the surface. */
   alt: number[];
   /** Total aerosol extinction (dust and ice) at 3.2 um, km^-1, and its uncertainty. */

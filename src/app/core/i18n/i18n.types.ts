@@ -1,4 +1,5 @@
 import { ExtraDict } from './extra.types';
+import type { HowId } from '../constants/how-pages';
 export type Lang = 'en' | 'pl';
 
 /**
@@ -10,6 +11,10 @@ export interface PictureText {
   /** Legend: name, what the colours mean, and the status, credit and licence line. */
   title: string;
   body: string;
+  /** Plain words under the title: what is seen, when, and why parts are empty. `body` goes behind the (i). */
+  see: string;
+  /** The same for one scan at a time. */
+  seeShot?: string;
   note: string;
   /** Behind the legend's (i), also added to the dataset's description in the Data menu. */
   about: string;
@@ -87,6 +92,23 @@ export interface Dict extends ExtraDict {
     covBaselineNote: string;
     /** The texts of each picture dataset (no numbers, no colour scale), by dataset id. */
     pictures: Record<string, PictureText>;
+    /**
+     * "What you see", under a colour bar: what the colours mean, when it was seen and why parts are empty.
+     * `{shade}` is how a place without a value looks on the planet on screen.
+     */
+    see: {
+      colour: { tau: string; tauIr: string; index: string; co2: string; dust: string };
+      when: { marci: string; mcs: string; co2: string; tes: string; exi: string; iuvs: string; exiShot: string; iuvsShot: string; mix: string; mixUv: string; split: string; base: string };
+      empty: { day: string; scan: string; image: string; track: string; base: string; filled: string };
+      shaded: string;
+      hatched: string;
+    };
+    /** The button that opens the dock's lower block. */
+    scales: string;
+    /** Short words beside it while it is closed. */
+    flags: { estimated: string; derived: string; base: string; wind: string };
+    /** Under the legend of the cloud heights chart: which way it looks. */
+    sideView: string;
     /** Datasets whose layer is not the generic quantity of its kind: its own name, unit and hint, by dataset id. */
     layerText: Record<string, Partial<Record<'h2o' | 'dust', { name: string; interp: string; unit: string; hint: string }>>>;
     /** Added to the legend (i) of a dataset. */
@@ -106,6 +128,8 @@ export interface Dict extends ExtraDict {
     cloudScale: string;
     cloudScaleHint: string;
   };
+  /** Opacity sliders of the Visual panel: cloud maps (data) and photos (pictures). */
+  opacity: { title: string; hint: string; maps: string; photos: string };
   /** Automatically detected cloud shapes: the outlines of a day and the map of how often they appear. */
   shapes: {
     /** The switch under Show, its (i) text and the name beside an outline. */
@@ -248,8 +272,6 @@ export interface Dict extends ExtraDict {
     axisAltitude: string;
     axisAltitudeShort: string;
     axisExtinction: string;
-    /** {km} = highest level with an ice detection. */
-    iceTop: string;
     keyIce: string;
     keyNoIce: string;
     keyError: string;
@@ -350,27 +372,6 @@ export interface Dict extends ExtraDict {
       coverageNote: string;
       loading: string;
       error: string;
-      instrumentsTitle: string;
-      measures: string;
-      processing: string;
-      limitation: string;
-      source: string;
-      archive: string;
-      productsTitle: string;
-      pipelineTitle: string;
-      layersTitle: string;
-      layer: string;
-      shownAs: string;
-      from: string;
-      reading: string;
-      qualityTitle: string;
-      gapsTitle: string;
-      gapsLead: string;
-      mode: string;
-      fills: string;
-      effect: string;
-      layers: string;
-      marked: string;
     };
     refs: {
       title: string;
@@ -390,6 +391,8 @@ export interface Dict extends ExtraDict {
       affiliation: string;
     };
   };
+  /** The buttons to the introduction's subpages (their text is in how-pages-content.ts). */
+  how: { heading: string; titles: Record<HowId, string> };
   compare: string;
   compareNone: string;
   compareHint: string;
@@ -443,6 +446,11 @@ export interface Dict extends ExtraDict {
     source: string;
     marginRow: string;
     profilesRow: string;
+    /** In the box on a bin: profiles averaged there, and where its ± comes from. */
+    averagedRow: string;
+    plusMinus: string;
+    withinError: string;
+    marginNoError: string;
     emptyTitle: string;
     emptyBody: string;
     emptyButton: string;

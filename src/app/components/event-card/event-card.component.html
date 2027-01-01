@@ -1,0 +1,68 @@
+@let t = i18n.t();
+@let v = view();
+@let items = list();
+
+@if (v || items) {
+  <aside #panel class="ev glass-panel" tabindex="-1" role="dialog" [attr.aria-label]="v ? v.title : t.events.count.replace('{n}', '' + items!.length)">
+    <header class="ev__head">
+      <div class="ev__heading">
+        @if (v) {
+          <span class="ev__kind"><i class="ev__key ev__key--{{ v.shape }}" aria-hidden="true"></i>{{ v.kind }}</span>
+          <h2 class="ev__title">{{ v.title }}</h2>
+        } @else {
+          <h2 class="ev__title">{{ t.events.count.replace('{n}', '' + items!.length) }}</h2>
+        }
+      </div>
+      <app-button variant="ghost" size="sm" [iconOnly]="true" [ariaLabel]="t.events.close" (btnClick)="close()">
+        <lucide-icon [img]="icons.X" [size]="15" aria-hidden="true"></lucide-icon>
+      </app-button>
+    </header>
+
+    @if (v && folded()) {
+      <footer class="ev__actions">
+        <app-button variant="ghost" size="sm" (btnClick)="folded.set(false)">
+          <lucide-icon [img]="icons.ChevronDown" [size]="14" aria-hidden="true"></lucide-icon>
+          <span>{{ t.events.more }}</span>
+        </app-button>
+      </footer>
+    } @else if (v) {
+      <p class="ev__when">{{ v.when }}</p>
+      @if (v.moved) {
+        <p class="ev__moved" role="status">{{ v.moved }}</p>
+      }
+      <p class="ev__text">{{ v.text }}</p>
+      @if (v.note) {
+        <p class="ev__note">{{ v.note }}</p>
+      }
+      <p class="ev__refs">{{ t.events.sources }}<app-cited [text]="v.refs" mode="author" /></p>
+      @if (v.place || v.list) {
+        <footer class="ev__actions">
+          @if (v.place) {
+            <app-button variant="default" size="sm" (btnClick)="showOnPlanet()">
+              <lucide-icon [img]="icons.Crosshair" [size]="14" aria-hidden="true"></lucide-icon>
+              <span>{{ t.events.show }}</span>
+            </app-button>
+          }
+          @if (v.list) {
+            <app-button variant="ghost" size="sm" (btnClick)="events.back()">
+              <lucide-icon [img]="icons.ChevronLeft" [size]="14" aria-hidden="true"></lucide-icon>
+              <span>{{ t.events.back }}</span>
+            </app-button>
+          }
+        </footer>
+      }
+    } @else {
+      <ul class="ev__list">
+        @for (row of items; track row.item.id + row.item.span.from) {
+          <li>
+            <button type="button" class="ev__row" (click)="events.choose(row.item)">
+              <i class="ev__key ev__key--{{ row.shape }}" aria-hidden="true"></i>
+              <span><b>{{ row.title }}</b><small>{{ row.when }}</small></span>
+              <lucide-icon [img]="icons.ChevronRight" [size]="14" aria-hidden="true"></lucide-icon>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </aside>
+}
