@@ -35,6 +35,7 @@
       </div>
       <button type="button" class="bar__map" (click)="explore()" [attr.aria-label]="g.toMap">
         <span class="bar__map-text">{{ g.toMap }}</span>
+        <span class="bar__map-short" aria-hidden="true">{{ g.toMapShort }}</span>
         <lucide-icon [img]="icons.X" [size]="15" aria-hidden="true"></lucide-icon>
       </button>
     </div>
@@ -53,6 +54,9 @@
         <button type="button" class="textlink" (click)="scrollTo('clouds')">{{ g.read }}</button>
       </div>
       <p class="hero__byline">{{ byline() }}</p>
+
+      <!-- Narrow screens: the picture's caption comes after the actions, so the title and the button are seen first -->
+      <p id="hero-cap" class="hero__cap hero__cap--inline"><b>{{ g.figure }} 1.</b> <app-cited [text]="heroCaption()"></app-cited></p>
 
       <figure class="today">
         <svg class="orbit" viewBox="-6 -24 290 268" role="img" [attr.aria-label]="g.today.orbit">
@@ -92,7 +96,8 @@
         sizes="(max-width: 640px) 300px, (max-width: 960px) 44vh, 58vw"
         [attr.srcset]="hero.srcset"
         [attr.src]="hero.src"
-        [alt]="g.heroAlt" />
+        [alt]="g.heroAlt"
+        aria-describedby="hero-cap" />
       <figcaption class="hero__cap"><b>{{ g.figure }} 1.</b> <app-cited [text]="heroCaption()"></app-cited></figcaption>
     </figure>
   </section>

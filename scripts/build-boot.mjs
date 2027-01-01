@@ -66,7 +66,7 @@ function periods(lang) {
     s.from.slice(0, 7) === s.to.slice(0, 7) ? month.format(new Date(s.from)) : y(s.from) === y(s.to) ? String(y(s.from)) : `${y(s.from)}\u2060–\u2060${String(y(s.to)).slice(2)}`;
   return {
     archive: new Intl.ListFormat(lang, { type: 'conjunction' }).format(spans.map(name)),
-    recent: month.formatRange(new Date(recent[0]), new Date(recent.at(-1))),
+    recent: month.formatRange(new Date(recent[0]), new Date(recent.at(-1))).replace(/\u2009/g, ' '),
     last: [...archive.map(d => d.to), recent.at(-1)].sort().at(-1).slice(0, 10)
   };
 }
@@ -81,6 +81,7 @@ function texts(dict) {
     name: esc(g.appName),
     nav: Object.values({ a: g.nav.overview, b: g.nav.clouds, c: g.nav.earth, d: g.nav.data, e: g.nav.refs }).map(l => `<span class="bar__link">${esc(l)}</span>`).join(''),
     map: esc(g.toMap),
+    mapShort: esc(g.toMapShort),
     lead: cited(fill(g.lead, p)),
     read: esc(g.read),
     byline: esc(p.last ? fill(g.byline, { date: date(p.last) }) : 'KMD Labs'),
@@ -147,6 +148,7 @@ body{margin:0;background:#080d16}
 #boot.boot--leaving{opacity:0;pointer-events:none}
 #boot *,#boot *::before,#boot *::after{box-sizing:border-box}
 #boot .landing{animation:none;overflow:hidden;visibility:hidden;background:none}
+@media (min-width:961px){#boot .landing{padding-right:6px}}
 #boot .hero__title{font-family:var(--font-display)}
 #boot.boot--fonts .hero__title{visibility:visible}
 #boot .bar__name,#boot .hero__kicker{font-family:var(--font-display)}
@@ -202,9 +204,9 @@ const t = (tag, cls, key) => `<${tag} class="${cls}" data-b="${key}">${T.en[key]
 
 const markup = `<div id="boot">
 <div class="landing">
-<div class="bar">${t('span', 'bar__name', 'name')}${t('div', 'bar__nav', 'nav')}<div class="bar__tools"><div class="seg"><span class="seg__btn">EN</span><span class="seg__btn">PL</span></div><span class="bar__map">${t('span', 'bar__map-text', 'map')}<i class="b-ico"></i></span></div></div>
+<div class="bar">${t('span', 'bar__name', 'name')}${t('div', 'bar__nav', 'nav')}<div class="bar__tools"><div class="seg"><span class="seg__btn">EN</span><span class="seg__btn">PL</span></div><span class="bar__map">${t('span', 'bar__map-text', 'map')}${t('span', 'bar__map-short', 'mapShort')}<i class="b-ico"></i></span></div></div>
 <div class="hero">
-<div class="hero__text">${t('div', 'hero__title', 'name')}${t('p', 'hero__lead', 'lead')}<div class="hero__actions"><span class="cta">${t('span', '', 'map')}<i class="b-ico"></i></span>${t('span', 'textlink', 'read')}</div>${t('p', 'hero__byline', 'byline')}<div class="today" style="margin:28px 0 0"><svg class="orbit" viewBox="-6 -24 290 268"></svg>${t('div', 'today__cap', 'today')}</div></div>
+<div class="hero__text">${t('div', 'hero__title', 'name')}${t('p', 'hero__lead', 'lead')}<div class="hero__actions"><span class="cta">${t('span', '', 'map')}<i class="b-ico"></i></span>${t('span', 'textlink', 'read')}</div>${t('p', 'hero__byline', 'byline')}${t('p', 'hero__cap hero__cap--inline', 'cap')}<div class="today" style="margin:28px 0 0"><svg class="orbit" viewBox="-6 -24 290 268"></svg>${t('div', 'today__cap', 'today')}</div></div>
 <div class="hero__figure" style="margin:0"><div class="hero__img">${sign('intro')}</div>${t('div', 'hero__cap', 'cap')}</div>
 </div>
 </div>

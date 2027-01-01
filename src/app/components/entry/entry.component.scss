@@ -169,6 +169,10 @@ a {
     }
   }
 
+  &__map-short {
+    display: none;
+  }
+
   // Narrow screens: the section links take a second row
   @include respond-to("tablet") {
     flex-wrap: wrap;
@@ -183,7 +187,27 @@ a {
     .bar__nav {
       order: 1;
       width: 100%;
-      margin: 4px 0 0;
+      margin: 0;
+    }
+
+    // Touch: at least 40px to hit, without drawing the controls larger
+    .bar__name,
+    .bar__map {
+      position: relative;
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset: -5px 0;
+      }
+    }
+
+    .bar__name::after {
+      inset: -11px 0;
+    }
+
+    .bar__link {
+      padding: 11px 8px 9px;
     }
   }
 
@@ -196,6 +220,28 @@ a {
 
     .bar__map-text {
       display: none;
+    }
+
+    .bar__map-short {
+      display: inline;
+    }
+  }
+
+  // Phones on their side: one row, the section links between the name and the tools
+  @media (orientation: landscape) and (max-height: 540px) {
+    flex-wrap: nowrap;
+    min-height: 48px;
+    padding: 4px 16px;
+
+    .bar__tools {
+      margin-left: 0;
+    }
+
+    .bar__nav {
+      order: 0;
+      flex: 1 1 0;
+      width: auto;
+      margin: 0;
     }
   }
 }
@@ -219,6 +265,17 @@ a {
     &[aria-pressed="true"] {
       background: color("btn-active-blue");
       color: color("text-bright");
+    }
+
+    @include respond-to("tablet") {
+      position: relative;
+      min-width: 40px;
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset: -8px 0;
+      }
     }
   }
 }
@@ -303,7 +360,11 @@ a {
     }
   }
 
-  // Narrow screens: picture on top, its caption under it, then the text
+  &__cap--inline {
+    display: none;
+  }
+
+  // Narrow screens: picture on top, then the text; the picture's caption follows the actions
   @include respond-to("tablet") {
     flex-direction: column;
     align-items: stretch;
@@ -320,25 +381,87 @@ a {
       margin: 0 auto;
     }
 
-    &__cap {
-      align-self: stretch;
-      box-sizing: border-box;
-      max-width: #{$measure};
-      margin: 0 auto;
-      padding: 4px 16px 0;
+    &__figure .hero__cap {
+      display: none;
+    }
+
+    &__cap--inline {
+      display: block;
+      margin: 16px 0 0;
+      padding: 0;
       text-align: left;
     }
 
     &__text {
+      box-sizing: border-box;
       width: 100%;
       max-width: 680px;
+      margin: 0 auto;
       padding: 20px 24px 32px;
     }
   }
 
+  // Phones: the globe gives way, so that the title, the lead and the button are on the first screen
   @include respond-to("mobile") {
+    &__img {
+      width: clamp(140px, calc(100dvh - 530px), 300px);
+    }
+
     &__text {
-      padding: 16px 18px 24px;
+      padding: 10px 18px 24px;
+    }
+
+    &__title {
+      margin-bottom: 10px;
+    }
+
+    &__lead {
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    &__actions {
+      margin-top: 16px;
+    }
+  }
+
+  // Phones on their side: two columns, as on wide screens
+  @media (orientation: landscape) and (max-height: 540px) {
+    flex-direction: row;
+    align-items: flex-start;
+    min-height: calc(100dvh - 53px);
+
+    &__figure {
+      order: 1;
+      flex: none;
+      width: min(40vw, calc(100dvh - 70px));
+      padding: 8px 12px 0 0;
+    }
+
+    &__img {
+      width: 100%;
+    }
+
+    &__text {
+      flex: 1 1 0;
+      min-width: 0;
+      max-width: none;
+      margin: 0;
+      padding: 8px 20px 24px 24px;
+    }
+
+    &__title {
+      margin-bottom: 10px;
+      font-size: 32px;
+    }
+
+    &__lead {
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    &__actions {
+      margin-top: 16px;
     }
   }
 }
@@ -370,6 +493,17 @@ a {
   font-size: 14px;
   text-decoration: underline;
   text-underline-offset: 3px;
+
+  // Touch: a taller target for the link beside the button
+  @include respond-to("tablet") {
+    position: relative;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -12px 0;
+    }
+  }
 
   &--action {
     color: var(--hud-ice);
@@ -714,6 +848,13 @@ a {
     font-family: var(--font-family);
   }
 
+  // Touch: the reference numbers of the sources column stand alone, so they can take a larger target
+  @include respond-to("tablet") {
+    .src ::ng-deep .cite a {
+      padding: 11px 6px;
+    }
+  }
+
   @include respond-to("mobile") {
     &--stack {
       display: block;
@@ -1001,6 +1142,19 @@ figure {
     padding-left: 24px;
     font-size: 11px;
     line-height: 1.4;
+  }
+
+  // Touch: the DOI links are a few letters wide
+  @include respond-to("tablet") {
+    a {
+      position: relative;
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset: -10px -8px;
+      }
+    }
   }
 
   li {

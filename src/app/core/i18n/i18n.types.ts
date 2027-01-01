@@ -283,6 +283,8 @@ export interface Dict extends ExtraDict {
     nav: { overview: string; clouds: string; earth: string; data: string; refs: string };
     langLabel: string;
     toMap: string;
+    /** The same button on phones, where the bar has room for one word. */
+    toMapShort: string;
     read: string;
     /** `{archive}` and `{recent}` are the periods, computed from the data files. */
     lead: string;
@@ -524,6 +526,8 @@ export interface Dict extends ExtraDict {
   baselineUnavailable: string;
   gapOffBaseline: string;
   speciesUnavailable: string;
+  /** Under the layer buttons: "{list}" are the layers that are greyed out. */
+  speciesOffNote: string;
   gaps: string;
   gapNames: { raw: string; A: string; C: string; D: string; E: string };
   gapHints: { raw: string; A: string; C: string; D: string; E: string };

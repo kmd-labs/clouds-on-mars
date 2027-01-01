@@ -151,7 +151,7 @@ export const INSTRUMENT_NOTES: InstrumentNote[] = [
     },
     steps: [
       { en: 'The published daily maps (0.125°) are averaged 4 × 4 to the 0.5° grid.', pl: 'Opublikowane mapy dzienne (0,125°) są uśredniane 4 × 4 do siatki 0,5°.' },
-      { en: 'Mars Year 36 is shown as a dataset. Mars Years 34–36 together form the seasonal climatology used by gap modes D and E and by the polar caps.', pl: 'Rok marsjański 36 jest pokazany jako zbiór danych. Lata 34–36 razem tworzą klimatologię sezonową używaną w trybach luk D i E oraz dla czap polarnych.' }
+      { en: 'Mars Year 36 is shown as a dataset. Mars Years 34–36 together form the seasonal climatology used by the Typical and Model gap modes and by the polar caps.', pl: 'Rok marsjański 36 jest pokazany jako zbiór danych. Lata 34–36 razem tworzą klimatologię sezonową używaną w trybach luk „Typowe” i „Model” oraz dla czap polarnych.' }
     ],
     limitation: {
       en: 'Historical data, not 2025 observations: the public ice-cloud archive ends on 26 December 2022 [@marci-maps]. From about Ls 79° to 133° of Mars Year 36 the published daily maps lack two longitude sectors, one of them over Tharsis, and there are none for Ls 133–142°.',
@@ -434,7 +434,7 @@ export const GAP_MODES: { id: 'raw' | 'A' | 'C' | 'D' | 'E'; name: T; fills: T; 
   },
   {
     id: 'A',
-    name: { en: 'A · Recent days', pl: 'A · Ostatnie dni' },
+    name: { en: 'Recent', pl: 'Ostatnie' },
     fills: { en: 'The newest observation from the previous 3, 5 or 7 calendar days (days without data count too).', pl: 'Najnowsza obserwacja z poprzednich 3, 5 lub 7 dni kalendarzowych (dni bez danych też się liczą).' },
     note: { en: 'Real observations that fill most stripes, but clouds move and change within days.', pl: 'Prawdziwe obserwacje, wypełniają większość pasów, ale chmury zmieniają się i przemieszczają w ciągu dni.' },
     layers: { en: 'All', pl: 'Wszystkie' },
@@ -442,7 +442,7 @@ export const GAP_MODES: { id: 'raw' | 'A' | 'C' | 'D' | 'E'; name: T; fills: T; 
   },
   {
     id: 'C',
-    name: { en: 'C · Interpolation', pl: 'C · Interpolacja' },
+    name: { en: 'Interpolated', pl: 'Interpolacja' },
     fills: { en: 'Push-pull interpolation: a pyramid of averages fills each gap from its surroundings, bilinearly and wrapping in longitude [@gortler1996].', pl: 'Interpolacja push-pull: piramida średnich wypełnia każdą lukę z otoczenia, dwuliniowo i z zawijaniem w długości [@gortler1996].' },
     note: { en: 'Complete maps from the same day, with invented smooth values inside large gaps.', pl: 'Pełne mapy z danych z tego samego dnia, lecz w dużych lukach powstają sztucznie gładkie wartości.' },
     layers: { en: 'All', pl: 'Wszystkie' },
@@ -450,7 +450,7 @@ export const GAP_MODES: { id: 'raw' | 'A' | 'C' | 'D' | 'E'; name: T; fills: T; 
   },
   {
     id: 'D',
-    name: { en: 'D · Typical season', pl: 'D · Typowa pora roku' },
+    name: { en: 'Typical', pl: 'Typowe' },
     fills: { en: 'The MARCI average for the same 5° of Ls in Mars Years 34–36, scaled to the dataset’s units. It includes the MY 34 global dust storm (from about Ls 185°), and for the MARCI MY36 dataset it includes MY36 itself.', pl: 'Średnia MARCI dla tych samych 5° Ls z lat marsjańskich 34–36, przeskalowana do jednostek zbioru. Obejmuje globalną burzę pyłową z MY 34 (od około Ls 185°), a dla zbioru MARCI MY36 także sam rok MY36.' },
     note: { en: 'Shows what is usual for the season and ignores this year’s weather.', pl: 'Pokazuje, co typowe dla pory roku, i pomija pogodę z danego roku.' },
     layers: { en: 'Water ice only', pl: 'Tylko lód wodny' },
@@ -458,8 +458,8 @@ export const GAP_MODES: { id: 'raw' | 'A' | 'C' | 'D' | 'E'; name: T; fills: T; 
   },
   {
     id: 'E',
-    name: { en: 'E · Statistical model', pl: 'E · Model statystyczny' },
-    fills: { en: 'As D, with each latitude band scaled by how the day’s observations compare with the climatology there (±4 rows).', pl: 'Jak D, przy czym każdy pas szerokości jest skalowany stosunkiem obserwacji z danego dnia do klimatologii w tym pasie (±4 wiersze).' },
+    name: { en: 'Model', pl: 'Model' },
+    fills: { en: 'As Typical, with each latitude band scaled by how the day’s observations compare with the climatology there (±4 rows).', pl: 'Jak „Typowe”, przy czym każdy pas szerokości jest skalowany stosunkiem obserwacji z danego dnia do klimatologii w tym pasie (±4 wiersze).' },
     note: { en: 'Carries today’s anomaly into the gaps. It is a statistical estimate, not a climate simulation.', pl: 'Przenosi bieżącą anomalię do luk. To oszacowanie statystyczne, nie symulacja klimatu.' },
     layers: { en: 'Water ice only', pl: 'Tylko lód wodny' },
     marked: { en: 'Stippled', pl: 'Kropkowane' }
@@ -473,7 +473,7 @@ export const LIMITATIONS: T[] = [
   { en: 'The CO₂ layer marks conditions for condensation, not observed clouds.', pl: 'Warstwa CO₂ pokazuje warunki sprzyjające zamarzaniu CO₂, a nie zaobserwowane chmury.' },
   { en: 'The datasets cover separate periods: TES and MOC January 2001, MARCI 2021–2022, the others late 2025. Nothing on the map covers the time between them.', pl: 'Zbiory obejmują osobne okresy: TES i MOC styczeń 2001, MARCI lata 2021–2022, pozostałe koniec 2025 r. Niczego z czasu pomiędzy nimi na mapie nie ma.' },
   { en: 'The ACS profiles are few single points, often near the poles. They show no map and say nothing about the places between them.', pl: 'Profile ACS to nieliczne pojedyncze punkty, często blisko biegunów. Nie tworzą mapy i nie mówią nic o miejscach między nimi.' },
-  { en: 'Estimated values (gap modes A, C, D, E) are not observations. The narrow seams filled in IUVS processing are the exception to this marking.', pl: 'Wartości oszacowane (tryby A, C, D, E) nie są obserwacjami. Wąskie szwy wypełniane przy przetwarzaniu IUVS są wyjątkiem od tego oznaczania.' }
+  { en: 'Estimated values (gap modes Recent, Interpolated, Typical and Model) are not observations. The narrow seams filled in IUVS processing are the exception to this marking.', pl: 'Wartości oszacowane (tryby „Ostatnie”, „Interpolacja”, „Typowe” i „Model”) nie są obserwacjami. Wąskie szwy wypełniane przy przetwarzaniu IUVS są wyjątkiem od tego oznaczania.' }
 ];
 
 export const CREDITS: T[] = [

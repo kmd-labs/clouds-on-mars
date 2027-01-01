@@ -15,6 +15,9 @@
       [ariaLabel]="t.mode.layer"
       (valueChange)="$event && state.species.set($event)">
     </app-switcher>
+    @if (layerOffNote(); as note) {
+      <p class="pn__hint pn__hint--off">{{ note }}</p>
+    }
   </section>
 
   <!-- Analysis: the selected day, or the seasonal baseline of this dataset -->
@@ -53,6 +56,7 @@
       <app-info-tip [label]="t.mode.gaps" [text]="t.gapHints[state.gap()]"></app-info-tip>
     </div>
     <app-switcher
+      class="an__gaps"
       size="sm"
       [fullWidth]="true"
       [options]="gapOptions()"

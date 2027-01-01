@@ -17,3 +17,14 @@
   line-height: 1.4;
   color: color("text-main");
 }
+
+// Phones: the five gap fillings are named in full and stay on one row down to 360px
+@include respond-to("mobile") {
+  .an__gaps ::ng-deep .switcher__option {
+    flex: 1 1 auto;
+  }
+
+  .an__gaps ::ng-deep .switcher.switcher--sm .switcher__option {
+    padding: 0 2px;
+  }
+}

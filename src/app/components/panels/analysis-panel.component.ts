@@ -75,12 +75,11 @@ export class AnalysisPanelComponent {
     const t = this.i18n.t();
     const climOk = this.state.species() === 'h2o' && !!this.data.meta()?.climGain && !!this.data.climIndex();
     const off = !!this.gapOffNote();
-    const short = this.bp.mobile();
     return (['raw', 'A', 'C', 'D', 'E'] as GapMode[]).map(g => {
       const needsClim = CLIMATOLOGY_MODES.includes(g);
       return {
         value: g,
-        label: short && g !== 'raw' ? g : t.gapNames[g],
+        label: t.gapNames[g],
         tooltip: needsClim && !climOk ? `${t.gapHints[g]} (${t.gapNeedsH2o})` : t.gapHints[g],
         disabled: off || (needsClim && !climOk)
       };
@@ -105,6 +104,14 @@ export class AnalysisPanelComponent {
         disabled: !ok
       };
     });
+  });
+
+  /** The layers this dataset does not measure, said in words (a disabled button shows no tooltip on touch screens). */
+  readonly layerOffNote = computed(() => {
+    if (this.picture() || this.state.isPoints()) return null;
+    const t = this.i18n.t();
+    const off = (['h2o', 'co2', 'dust'] as Species[]).filter(s => !this.state.availableSpecies().includes(s));
+    return off.length ? t.speciesOffNote.replace('{list}', off.map(s => t.speciesNames[s]).join(', ')) : null;
   });
 
   /** "Seasonal baseline · Ls 150–155° · average of 9 days of MAVEN/IUVS" (baseline on), else null. */

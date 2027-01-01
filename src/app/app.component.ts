@@ -295,14 +295,16 @@ export class AppComponent {
     return id ? (this.i18n.t().datasetShort[id] ?? id) : '';
   });
 
-  /** "H₂O ice · Day by day" (with the gap-filling letter when one is on: "H₂O ice · Day by day · C"). */
+  /** "H₂O ice · Day by day" (the gap filling takes the place of "Day by day" when one is on: "H₂O ice · Model"). */
   readonly analysisSummary = computed(() => {
     const m = this.i18n.t().mode;
     if (this.state.isImagery()) return `${this.i18n.t().panel.pictures[this.state.datasetId() ?? '']?.short ?? ''} · ${this.state.shots() ? m.short.shot : m.short.day}`;
     const base = this.state.baselineOn();
     const gap = this.state.gap();
     const window = this.state.baselineWindow() === 10 ? m.baselineWindows.w10 : m.baselineWindows.w30;
-    return [m.layerShort[this.state.species()], base ? `${m.short.base} (${window})` : this.state.shots() ? m.short.shot : m.short.day, ...(!base && gap !== 'raw' ? [gap] : [])].join(' · ');
+    // A gap filling says more than "Day by day" (it only applies to single days), and the pill has room for one of them
+    const mode = base ? `${m.short.base} (${window})` : this.state.shots() ? m.short.shot : gap !== 'raw' ? this.i18n.t().gapNames[gap] : m.short.day;
+    return [m.layerShort[this.state.species()], mode].join(' · ');
   });
 
   /** Full wording for the Analysis pill's tooltip. */

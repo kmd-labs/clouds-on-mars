@@ -23,7 +23,7 @@ export const followedCite = signal<{ id: string; from: HTMLElement } | null>(nul
   template: `@for (p of parts(); track $index) {@if ('text' in p) {{{ p.text }}} @else if (mode() === 'num') {<sup class="cite">@for (c of p.cites; track c.ref.id) {<a [href]="c.ref.url" [title]="c.label" [attr.aria-label]="c.label" (click)="jump($event, c.ref.id)">{{ c.no }}</a>@if (!$last) {<span>,</span>}}</sup>} @else {<span class="cite-ay"> (@for (c of p.cites; track c.ref.id) {<a [href]="c.ref.url" [title]="c.label" target="_blank" rel="noopener">{{ c.ref.short }}@if (c.ref.year) { {{ c.ref.year }}}</a>@if (!$last) {<span>; </span>}})</span>}}`,
   styles: `
     :host { display: inline; }
-    .cite { font-size: 0.72em; line-height: 0; margin-left: 0.1em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .cite { font-size: max(0.72em, 10px); line-height: 0; margin-left: 0.1em; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .cite a { padding: 0.5em 0.12em; }
     a { color: var(--color-info, #56b4e9); text-decoration: none; }
     a:hover, a:focus-visible { text-decoration: underline; }

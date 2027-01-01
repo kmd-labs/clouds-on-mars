@@ -79,8 +79,8 @@ const ALL_SOURCES: DataSource[] = [
     coverage: { en: 'Daily global maps MY28–36 (2006 – Dec 2022); camera still imaging, newer maps not published', pl: 'Dzienne mapy globalne MY28–36 (2006 – gru 2022); kamera nadal działa, nowszych map nie opublikowano' },
     latency: { en: 'Archive (raw images ~6 months)', pl: 'Archiwum (surowe zdjęcia ~6 miesięcy)' },
     method: {
-      en: 'Radiative-transfer retrieval of water-ice optical depth at 320 nm (Wolff et al. 2019), plus a polar surface-ice mask. Also the source of the MY34–36 climatology used for gap modes D and E and the estimated caps.',
-      pl: 'Wyznaczenie grubości optycznej lodu wodnego przy 320 nm modelem transferu promieniowania (Wolff i in. 2019) oraz maska lodu polarnego. Z tych danych pochodzi też klimatologia MY34–36 używana w trybach D i E oraz szacowane czapy.'
+      en: 'Radiative-transfer retrieval of water-ice optical depth at 320 nm (Wolff et al. 2019), plus a polar surface-ice mask. Also the source of the MY34–36 climatology used for the Typical and Model gap modes and the estimated caps.',
+      pl: 'Wyznaczenie grubości optycznej lodu wodnego przy 320 nm modelem transferu promieniowania (Wolff i in. 2019) oraz maska lodu polarnego. Z tych danych pochodzi też klimatologia MY34–36 używana w trybach „Typowe” i „Model” oraz szacowane czapy.'
     },
     access: { en: 'Open (cite the paper)', pl: 'Otwarte (cytuj publikację)' },
     url: 'https://asimov.msss.com/mro_marci_iceclouds/',

@@ -228,7 +228,8 @@ export class EntryComponent {
       s.from.slice(0, 7) === s.to.slice(0, 7) ? month.format(new Date(s.from)) : y(s.from) === y(s.to) ? String(y(s.from)) : `${y(s.from)}\u2060–\u2060${String(y(s.to)).slice(2)}`;
     return {
       archive: new Intl.ListFormat(lang, { type: 'conjunction' }).format(spans.map(name)),
-      recent: month.formatRange(new Date(recent[0]), new Date(recent[recent.length - 1])),
+      // Browsers disagree on the spaces around the dash (thin or plain); plain ones wrap as the boot picture does
+        recent: month.formatRange(new Date(recent[0]), new Date(recent[recent.length - 1])).replace(/\u2009/g, ' '),
       last: [...archive.map(d => d.to), recent[recent.length - 1]].sort().pop()!.slice(0, 10)
     };
   });

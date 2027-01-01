@@ -139,7 +139,7 @@ export const EN: Dict = {
       }
     },
     datasetNote: {
-      'tes-my25': 'TES tracks are drawn about 3° wide; the instrument saw only a few km. Polar caps: the MARCI MY34–36 seasonal average, not a TES observation. D · Typical and E · Model fill water-ice gaps from the MARCI MY34–36 ultraviolet average scaled to TES: another instrument and other years'
+      'tes-my25': 'TES tracks are drawn about 3° wide; the instrument saw only a few km. Polar caps: the MARCI MY34–36 seasonal average, not a TES observation. The Typical and Model gap modes fill water-ice gaps from the MARCI MY34–36 ultraviolet average scaled to TES: another instrument and other years'
     },
     legendIndexZero: '0 is the typical brightness of that day, not a clear sky. Thin, widespread haze does not show',
   },
@@ -322,6 +322,7 @@ export const EN: Dict = {
     nav: { overview: 'Overview', clouds: 'Clouds', earth: 'Earth', data: 'Data and method', refs: 'References' },
     langLabel: 'Language',
     toMap: 'Open the map',
+    toMapShort: 'Map',
     read: 'Read about the clouds and the data',
     lead: 'Daily maps and pictures of clouds, dust and cold air on Mars from the MARCI, EXI, MCS, IUVS, TES, MOC and VMC instruments, and single vertical profiles from ACS, on one globe. They cover {recent}, and separate archive periods: {archive} [@bell2009,@jones2021,@mccleese2007,@mcclintock2015,@christensen2001,@malin2001,@vmc-psa,@acs-data].',
     byline: 'KMD Labs · data to {date}',
@@ -634,8 +635,9 @@ export const EN: Dict = {
   baselineUnavailable: 'Not available for this dataset',
   gapOffBaseline: 'Gap filling does not apply: the baseline is already an average, shown as it is',
   speciesUnavailable: 'Not measured by this dataset',
+  speciesOffNote: '{list}: not measured by this dataset',
   gaps: 'Gaps',
-  gapNames: { raw: 'Raw', A: 'A · Recent', C: 'C · Interpolate', D: 'D · Typical', E: 'E · Model' },
+  gapNames: { raw: 'Raw', A: 'Recent', C: 'Interpolated', D: 'Typical', E: 'Model' },
   gapHints: {
     raw: 'Only what was observed that day',
     A: 'Fill gaps with the latest observation from the last days (older = fainter)',
@@ -693,7 +695,7 @@ export const EN: Dict = {
     { term: 'Orographic cloud', def: 'Cloud formed where air is forced up over high ground, such as the Tharsis volcanoes [@wang2002].' },
     { term: 'Ls (solar longitude)', def: 'The position of Mars along its orbit, used as the season: 0° northern spring equinox, 90° summer solstice, 180° autumn equinox, 270° winter solstice [@allison2000].' },
     { term: 'Mars Year (MY)', def: 'A running count of Martian years; MY 1 began on 11 April 1955 [@piqueux2015].' },
-    { term: 'Daily map and gaps', def: 'Each map holds the observations of one Earth day. Orbit gaps can be filled with A (recent days), C (interpolation), D (typical season) or E (statistical model); filled cells are marked as estimates.' }
+    { term: 'Daily map and gaps', def: 'Each map holds the observations of one Earth day. Orbit gaps can be filled in the Recent (recent days), Interpolated, Typical (typical season) or Model (statistical model) mode; filled cells are marked as estimates.' }
   ],
   glossaryWind: { term: 'Wind streaks', def: 'Not observations of that day: nobody measures wind over the whole of Mars. They show a reanalysis (a climate model fed with satellite measurements) of the same season in Mars Year 33 [@openmars,@openmars-data].' },
   wind: {

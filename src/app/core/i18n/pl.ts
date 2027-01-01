@@ -139,7 +139,7 @@ export const PL: Dict = {
       }
     },
     datasetNote: {
-      'tes-my25': 'Ślady TES są rysowane na szerokość ok. 3°; instrument widział tylko kilka km. Czapy polarne: sezonowa średnia MARCI z MY34–36, nie obserwacja TES. D · Typowe i E · Model uzupełniają luki lodu wodnego ultrafioletową średnią MARCI z MY34–36 przeskalowaną do TES: inny instrument i inne lata'
+      'tes-my25': 'Ślady TES są rysowane na szerokość ok. 3°; instrument widział tylko kilka km. Czapy polarne: sezonowa średnia MARCI z MY34–36, nie obserwacja TES. Tryby „Typowe” i „Model” uzupełniają luki lodu wodnego ultrafioletową średnią MARCI z MY34–36 przeskalowaną do TES: inny instrument i inne lata'
     },
     legendIndexZero: '0 to typowa jasność z danego dnia, a nie czyste niebo. Cienkiej, rozległej mgły nie widać',
   },
@@ -224,10 +224,10 @@ export const PL: Dict = {
   },
   minimap: { title: 'Gdzie patrzysz', alt: 'Płaska mapa Marsa z celownikiem w środku widoku globu' },
   vmc: {
-    window: 'IMAGE',
+    window: 'ZDJĘCIE',
     toggle: 'Zdjęcia VMC',
     about:
-      'Zdjęcia w świetle widzialnym z kamery Visual Monitoring Camera sondy Mars Express (ESA), w oknie IMAGE; cienka linia na planecie zaznacza, gdzie zrobiono każde z nich. Samo zdjęcie na globie zobaczysz po wybraniu Mars Express VMC w „Dane”. Położenie każdego wyznaczyło KMD Labs z brzegu tarczy i szczegółów powierzchni: mediana błędu 10–30 km dla 20 z 21 zdjęć, 67 km dla 26 lis 2025, przy brzegu więcej. Dotyczy to powierzchni; wysokie chmury mogą być przesunięte o dziesiątki km. Zdjęcia pokazują światło widzialne, a mapy chmur głównie ultrafiolet: nie zawsze widać na nich te same chmury.',
+      'Zdjęcia w świetle widzialnym z kamery Visual Monitoring Camera sondy Mars Express (ESA), w oknie ZDJĘCIE; cienka linia na planecie zaznacza, gdzie zrobiono każde z nich. Samo zdjęcie na globie zobaczysz po wybraniu Mars Express VMC w „Dane”. Położenie każdego wyznaczyło KMD Labs z brzegu tarczy i szczegółów powierzchni: mediana błędu 10–30 km dla 20 z 21 zdjęć, 67 km dla 26 lis 2025, przy brzegu więcej. Dotyczy to powierzchni; wysokie chmury mogą być przesunięte o dziesiątki km. Zdjęcia pokazują światło widzialne, a mapy chmur głównie ultrafiolet: nie zawsze widać na nich te same chmury.',
     blocked: {
       heights: 'Zdjęcia VMC są tylko na globie i mapie 2D.',
       baseline: 'Zdjęcia VMC dotyczą pojedynczych dni: nie ma ich przy średniej sezonowej.',
@@ -322,6 +322,7 @@ export const PL: Dict = {
     nav: { overview: 'Początek', clouds: 'Chmury', earth: 'Ziemia', data: 'Dane i metoda', refs: 'Źródła' },
     langLabel: 'Język',
     toMap: 'Otwórz mapę',
+    toMapShort: 'Mapa',
     read: 'O chmurach i danych',
     lead: 'Dzienne mapy i obrazy chmur, pyłu i zimnego powietrza na Marsie z instrumentów MARCI, EXI, MCS, IUVS, TES, MOC i VMC oraz pojedyncze profile pionowe z ACS na jednym globie. Obejmują {recent} oraz osobne okresy archiwalne: {archive} [@bell2009,@jones2021,@mccleese2007,@mcclintock2015,@christensen2001,@malin2001,@vmc-psa,@acs-data].',
     byline: 'KMD Labs · dane do {date}',
@@ -634,8 +635,9 @@ export const PL: Dict = {
   baselineUnavailable: 'Niedostępne dla tego zbioru',
   gapOffBaseline: 'Wypełnianie luk nie dotyczy: poziom sezonowy jest już średnią i pokazujemy go taki, jaki jest',
   speciesUnavailable: 'Ten zbiór tego nie mierzy',
+  speciesOffNote: '{list}: ten zbiór tego nie mierzy',
   gaps: 'Luki',
-  gapNames: { raw: 'Surowe', A: 'A · Ostatnie', C: 'C · Interpolacja', D: 'D · Typowe', E: 'E · Model' },
+  gapNames: { raw: 'Surowe', A: 'Ostatnie', C: 'Interpolacja', D: 'Typowe', E: 'Model' },
   gapHints: {
     raw: 'Tylko to, co zaobserwowano danego dnia',
     A: 'Uzupełnij luki najnowszą obserwacją z ostatnich dni (starsze = bledsze)',
@@ -693,7 +695,7 @@ export const PL: Dict = {
     { term: 'Chmura orograficzna', def: 'Chmura powstająca tam, gdzie powietrze jest wypychane w górę przez wysoki teren, np. wulkany Tharsis [@wang2002].' },
     { term: 'Ls (długość areocentryczna Słońca)', def: 'Położenie Marsa na orbicie, używane jako miara pory roku: 0° równonoc wiosenna na północy, 90° przesilenie letnie, 180° równonoc jesienna, 270° przesilenie zimowe [@allison2000].' },
     { term: 'Rok marsjański (RM)', def: 'Kolejna numeracja lat na Marsie; 1. rok marsjański zaczął się 11 kwietnia 1955 r. [@piqueux2015].' },
-    { term: 'Mapa dzienna i luki', def: 'Każda mapa zawiera obserwacje z jednej ziemskiej doby. Luki między orbitami można wypełnić trybami A (ostatnie dni), C (interpolacja), D (typowa pora roku) lub E (model statystyczny); wypełnione komórki są oznaczone jako szacunki.' }
+    { term: 'Mapa dzienna i luki', def: 'Każda mapa zawiera obserwacje z jednej ziemskiej doby. Luki między orbitami można wypełnić trybami „Ostatnie” (ostatnie dni), „Interpolacja”, „Typowe” (typowa pora roku) lub „Model” (model statystyczny); wypełnione komórki są oznaczone jako szacunki.' }
   ],
   glossaryWind: { term: 'Smugi wiatru', def: 'To nie obserwacje z tego dnia: nikt nie mierzy wiatru na całym Marsie. Pokazują reanalizę (model klimatyczny zasilany pomiarami z orbity) tej samej pory roku w 33. roku marsjańskim [@openmars,@openmars-data].' },
   wind: {
