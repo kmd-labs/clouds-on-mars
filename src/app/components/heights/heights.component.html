@@ -23,8 +23,9 @@
   <div class="heights__legend" role="group" [attr.aria-label]="legendTitle()">
     <span class="heights__legend-title">{{ legendTitle() }}</span>
     <span class="heights__ramp" [style.background]="gradient()" aria-hidden="true"></span>
-    <span class="heights__ticks" aria-hidden="true">
+    <span class="heights__ticks" [class.heights__ticks--words]="qty() !== 'temp'" aria-hidden="true">
       @for (k of ticks(); track k.text) {
+        <i [style.left.%]="k.pos"></i>
         <span [style.left.%]="k.pos">{{ k.text }}</span>
       }
     </span>
@@ -42,6 +43,8 @@
     <b>{{ h.aboutTitle }}</b>
     <p><app-cited [text]="h.about" mode="author" /></p>
     <p><app-cited [text]="h.earthCaption" mode="author" /></p>
+    <!-- Phones on their side have no room under the chart: the key and the source are read here -->
+    <p class="heights__about-foot">{{ h.frost }}. <app-cited [text]="sourceLine()" mode="author" /></p>
   </aside>
 }
 </div>

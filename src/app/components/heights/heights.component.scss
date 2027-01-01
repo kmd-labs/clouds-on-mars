@@ -93,17 +93,78 @@
   font-variant-numeric: tabular-nums;
   color: color("text-dim");
 
+  // A mark at the value each label names
+  i {
+    position: absolute;
+    top: 0;
+    width: 1px;
+    height: 3px;
+    margin-left: -0.5px;
+    background: color("text-dim");
+
+    &:nth-last-of-type(1) {
+      margin-left: -1px;
+    }
+  }
+
   span {
     position: absolute;
+    top: 2px;
     transform: translateX(-50%);
     white-space: nowrap;
 
-    &:first-child {
+    &:first-of-type {
       transform: none;
     }
 
-    &:last-child {
+    &:last-of-type {
       transform: translateX(-100%);
+    }
+  }
+
+  // Words are wide: the middle one goes a line lower, on a longer mark, so the three never run together
+  &--words {
+    height: 28px;
+
+    i:nth-of-type(2) {
+      height: 15px;
+    }
+
+    span:first-of-type {
+      transform: translateX(-50%);
+    }
+
+    span:nth-of-type(2) {
+      top: 15px;
+    }
+  }
+}
+
+// Touch screens: the small switches are drawn taller and take 40px to hit
+@include respond-to("tablet") {
+  .heights__row {
+    row-gap: 10px;
+
+    // (the design system sets the small height with two classes: three here to win)
+    ::ng-deep .switcher.switcher--sm .switcher__option,
+    ::ng-deep app-button button {
+      position: relative;
+      height: 30px;
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset: -5px 0;
+      }
+    }
+
+    ::ng-deep app-button button {
+      width: 30px;
+      min-width: 30px;
+
+      &::after {
+        inset: -5px -6px;
+      }
     }
   }
 }
@@ -228,4 +289,81 @@
 // The footer lets the chart take the pointer; its citation links must still be clickable
 .heights__foot app-cited ::ng-deep a {
   pointer-events: auto;
+}
+
+.heights__about-foot {
+  display: none;
+}
+
+// Low screens: the comparison with Earth is in the "i" panel; the chart takes the room
+@media (max-height: 700px) {
+  .heights__caption {
+    display: none;
+  }
+}
+
+// Phones on their side: the controls in a column, the chart beside them, the notes in the "i" panel
+@media (orientation: landscape) and (max-height: 540px) {
+  .heights__top {
+    top: 56px;
+    gap: 6px;
+  }
+
+  .heights__bar {
+    width: 250px;
+    box-sizing: border-box;
+    padding: 6px 10px;
+    gap: 6px;
+  }
+
+  .heights__legend-title,
+  .heights__legend-tech,
+  .heights__note {
+    display: none;
+  }
+
+  .heights__about {
+    position: fixed;
+    top: 56px;
+    right: 16px;
+    max-height: calc(100dvh - var(--dock-inset, 150px) - 62px);
+  }
+
+  .heights__about-foot {
+    display: block;
+  }
+
+  .heights__foot > * {
+    display: none;
+  }
+}
+
+// Phones: the switches and the "i" stay on one row down to 360px
+@include respond-to("mobile") {
+  .heights__row {
+    column-gap: 6px;
+
+    ::ng-deep .switcher.switcher--sm .switcher__option {
+      padding: 0 6px;
+    }
+  }
+
+  // Short phones: as on their side, the notes move to the "i" panel
+  @media (max-height: 700px) {
+    .heights__legend-tech {
+      display: none;
+    }
+
+    .heights__about {
+      max-height: calc(100dvh - var(--dock-inset, 150px) - 200px);
+    }
+
+    .heights__about-foot {
+      display: block;
+    }
+
+    .heights__foot > * {
+      display: none;
+    }
+  }
 }

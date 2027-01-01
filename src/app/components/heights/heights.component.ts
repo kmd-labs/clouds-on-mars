@@ -306,16 +306,29 @@ export class HeightsComponent implements AfterViewInit, OnDestroy {
     // Plot rectangle: below the control bar, above the footer text and the dock
     const bar = this.barRef().nativeElement.getBoundingClientRect();
     const foot = this.footRef().nativeElement.getBoundingClientRect();
-    const rulerW = mobile ? 96 : 150;
+    // Earth ruler: as wide as its longest label needs. On phones a label of several words takes a line per word.
+    const comma = (v: number) => String(v).replace('.', t.htmlLang === 'pl' ? ',' : '.');
+    const lines = (name: string, value: string) => (mobile ? name.split(' ') : [`${name} ${value}`]);
+    const earth = [
+      ...EARTH_BARS.map(b => ({ km: (b.from + b.to) / 2, dy: 0, text: lines(h[b.id], b.from === b.to ? comma(b.from) : `${comma(b.from)}–${b.to}`) })),
+      { km: EVEREST_KM, dy: 4, text: lines(h.everest, comma(EVEREST_KM)) }
+    ];
+    ctx.font = `${fs}px ${font}`;
+    // Labels start right of the Everest peak marker, so they never run over it
+    const labelX = mobile ? 29 : 37;
+    const rulerW = labelX + Math.ceil(Math.max(...earth.flatMap(e => e.text.map(s => ctx.measureText(s).width))));
+    const edgeGap = mobile ? 8 : 16;
     const gap = mobile ? 6 : 14;
     const L = this.layout;
     L.w = W;
     L.h = H;
-    L.left = mobile ? 30 : 40;
-    L.top = Math.max(60, bar.bottom + 24);
-    L.bottom = Math.max(L.top + 120, foot.top - 22);
+    // Phones on their side: the controls stand left of the chart, not above it (as the stylesheet has them)
+    const side = H <= 540 && W > H;
+    L.left = side ? bar.right + 40 : mobile ? 32 : 48;
+    L.top = side ? 76 : Math.max(60, bar.bottom + 28);
+    L.bottom = Math.max(L.top + (side ? 80 : 120), foot.top - 22);
     L.rulerW = rulerW;
-    L.rulerX = W - 10 - rulerW;
+    L.rulerX = W - edgeGap - rulerW;
     L.right = L.rulerX - gap;
     const pw = L.right - L.left;
     const ph = L.bottom - L.top;
@@ -429,7 +442,7 @@ export class HeightsComponent implements AfterViewInit, OnDestroy {
     ctx.fillStyle = dim;
     const title = displayFont();
     ctx.font = `600 ${fs}px ${title}`;
-    ctx.fillText(h.axisHeight, L.left - (mobile ? 24 : 34), L.top - 8);
+    ctx.fillText(h.axisHeight, L.left, L.top - 9);
     ctx.font = `${fs}px ${font}`;
 
     // Olympus Mons: Mars's highest summit, for scale
@@ -464,8 +477,6 @@ export class HeightsComponent implements AfterViewInit, OnDestroy {
       ctx.lineTo(rx + (km % 20 === 0 ? 5 : 3), Math.round(yOf(km)) + 0.5);
     }
     ctx.stroke();
-    const labels: { y: number; text: string }[] = [];
-    const rangeText = (a: number, b: number) => (mobile ? '' : ` ${String(a).replace('.', t.htmlLang === 'pl' ? ',' : '.')}${a === b ? '' : `–${b}`}`);
     const bx = rx + 7;
     ctx.fillStyle = text;
     ctx.globalAlpha = 0.5;
@@ -474,23 +485,23 @@ export class HeightsComponent implements AfterViewInit, OnDestroy {
     ctx.globalAlpha = 1;
     ctx.fillStyle = text;
     ctx.beginPath();
-    ctx.moveTo(bx + 22, yOf(EVEREST_KM));
-    ctx.lineTo(bx + 18, yOf(EVEREST_KM) + 7);
-    ctx.lineTo(bx + 26, yOf(EVEREST_KM) + 7);
+    const peak = mobile ? 14 : 22;
+    ctx.moveTo(bx + peak, yOf(EVEREST_KM));
+    ctx.lineTo(bx + peak - 4, yOf(EVEREST_KM) + 7);
+    ctx.lineTo(bx + peak + 4, yOf(EVEREST_KM) + 7);
     ctx.closePath();
     ctx.fill();
-    for (const b of EARTH_BARS) labels.push({ y: yOf((b.from + b.to) / 2), text: h[b.id] + rangeText(b.from, b.to) });
-    labels.push({ y: yOf(EVEREST_KM) + 4, text: `${h.everest}${mobile ? '' : ' ' + String(EVEREST_KM).replace('.', t.htmlLang === 'pl' ? ',' : '.')}` });
-    labels.sort((a, b) => b.y - a.y);
+    const lineH = fs + 2;
+    const labels = earth.map(e => ({ y: yOf(e.km) + e.dy, text: e.text })).sort((a, b) => b.y - a.y);
     // Push crowded labels apart (bottom to top), keeping them on the page
-    const gapPx = fs + 3;
-    for (let i = 1; i < labels.length; i++) if (labels[i - 1].y - labels[i].y < gapPx) labels[i].y = labels[i - 1].y - gapPx;
+    for (let i = 1; i < labels.length; i++) {
+      const room = ((labels[i - 1].text.length + labels[i].text.length) / 2) * lineH + 1;
+      if (labels[i - 1].y - labels[i].y < room) labels[i].y = labels[i - 1].y - room;
+    }
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = text;
-    // Labels start right of the Everest peak marker (bx + 18…26), so they never run over it
-    const lx = bx + 30;
-    for (const l of labels) ctx.fillText(l.text, lx, l.y, Math.max(20, rulerW - 36));
+    for (const l of labels) l.text.forEach((s, i) => ctx.fillText(s, rx + labelX, l.y + (i - (l.text.length - 1) / 2) * lineH));
 
     const k = this.fadeMs ? (now - this.fadeFrom) / this.fadeMs : 1;
     if (k < 1 && this.previous.width === canvas.width && this.previous.height === canvas.height) {
