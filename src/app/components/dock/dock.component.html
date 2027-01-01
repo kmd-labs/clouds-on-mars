@@ -31,7 +31,7 @@
 @if (data.status() === 'ready') {
   <!-- Notices float just above the dock: they come and go as the days change, and must never change the dock's
        height (the globe frames itself on it). Polite live region. -->
-  <div class="dock__notices" aria-live="polite">
+  <div class="dock__notices" [class.dock__notices--wide]="screen.short()" aria-live="polite">
     @if (gapNote(); as note) {
       <p class="dock__notice"><lucide-icon [img]="icons.Info" [size]="13" aria-hidden="true"></lucide-icon>{{ note }}</p>
     }

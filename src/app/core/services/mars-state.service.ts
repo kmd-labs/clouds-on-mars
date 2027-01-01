@@ -148,8 +148,8 @@ export class MarsStateService {
   readonly shapePeriod = signal<ShapePeriod>('season');
   /** Mars Express VMC photos under the clouds (hash `ph`). Off by default. */
   readonly vmcOn = signal(false);
-  /** The day-night boundary of the picture's moment (terminator.service.ts). */
-  readonly terminatorOn = signal(false);
+  /** The day-night boundary of the picture's moment (terminator.service.ts; hash `tn=1`). On by default. */
+  readonly terminatorOn = signal(true);
   /** Which photo of a day that has two (hash `ph=2` is the second). */
   readonly vmcPick = signal(0);
   /** ExoMars TGO ACS profiles marked over the chosen dataset (hash `ac`). Off by default. */

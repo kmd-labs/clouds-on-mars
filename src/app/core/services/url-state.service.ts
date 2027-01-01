@@ -101,6 +101,7 @@ export class UrlStateService {
       this.state.style.set(style ?? LINK_DEFAULTS.style);
       this.state.indexMax.set(INDEX_SCALES.find(v => String(v) === p.get('cs')) ?? LINK_DEFAULTS.indexMax);
       this.state.basemap.set(base ?? LINK_DEFAULTS.basemap);
+      this.state.terminatorOn.set(p.get('tn') === '1');
     }
     this.state.shapesOn.set(p.get('sh') === '1');
     this.state.shapeMap.set(pick('oc', ['disk', 'wave'] as const) ?? 'off');
@@ -115,7 +116,6 @@ export class UrlStateService {
     if (this.state.acsOn()) this.acs.openedFromLink();
     // A photo or a profile in the link is what to turn to first
     if (this.state.shapesOn() && !this.state.vmcOn() && !this.state.acsOn()) this.twilight.openedFromLink(!hasTime(p.get('t') ?? ''));
-    this.state.terminatorOn.set(p.get('tn') === '1');
     if (p.get('m') === 'base') this.state.displayMode.set('base');
     // m=shot / m=day say which frames where they are not the dataset's own default. A time of day names a single
     // photo, so it does the same for a dataset that opens day by day; elsewhere it must not count as a choice

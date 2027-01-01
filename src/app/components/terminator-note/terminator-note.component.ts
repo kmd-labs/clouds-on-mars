@@ -3,6 +3,7 @@ import { LucideAngularModule, ChevronLeft, ChevronRight, SunMoon } from 'lucide-
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TerminatorService } from '../../core/services/terminator.service';
 import { MarsStateService } from '../../core/services/mars-state.service';
+import { ScreenService } from '../../core/services/screen.service';
 import { VmcService } from '../../core/services/vmc.service';
 import { InfoTipComponent } from '../info/info-tip.component';
 
@@ -17,7 +18,7 @@ import { InfoTipComponent } from '../info/info-tip.component';
   template: `
     @let t = i18n.t().terminator;
     @if (terminator.on()) {
-      <div class="tn" [class.tn--inline]="inline()">
+      <div class="tn" [class.tn--inline]="inline()" [class.tn--aside]="!inline() && screen.short()">
         <lucide-icon [img]="icons.SunMoon" [size]="13" aria-hidden="true"></lucide-icon>
         @if (view(); as v) {
           @if (v.shot) {
@@ -57,6 +58,7 @@ export class TerminatorNoteComponent {
   readonly i18n = inject(I18nService);
   readonly state = inject(MarsStateService);
   readonly terminator = inject(TerminatorService);
+  readonly screen = inject(ScreenService);
   readonly icons = { ChevronLeft, ChevronRight, SunMoon };
 
   private readonly vmc = inject(VmcService);

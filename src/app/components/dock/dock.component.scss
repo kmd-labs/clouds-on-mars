@@ -70,6 +70,12 @@ $label-col: 72px; // two 28 px step buttons + the slider's margin + its 8 px ins
   transform: translateX(-50%);
   pointer-events: none;
 
+  // Short screens: the whole width, so that a notice can stand beside the planet
+  &--wide {
+    width: 100%;
+    max-width: 100%;
+  }
+
   &:empty {
     display: none;
   }
