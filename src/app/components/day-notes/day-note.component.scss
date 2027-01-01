@@ -106,6 +106,10 @@ button {
       box-shadow: 0 0 5px var(--hud-glow);
     }
   }
+
+  .dn-btn__text {
+    margin-left: 4px; // room for the dot
+  }
 }
 
 @include touch.on {
